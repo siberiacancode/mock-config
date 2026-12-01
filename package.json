@@ -30,12 +30,11 @@
     "prepare": "lefthook install --reset-hooks-path"
   },
   "devDependencies": {
-    "@siberiacancode/eslint": "^2.18.0",
+    "@siberiacancode/eslint": "^2.19.1",
     "@siberiacancode/lefthook": "1.0.2",
-    "@siberiacancode/prettier": "^1.8.0",
-    "@types/node": "^26.1.1",
+    "@siberiacancode/oxfmt": "1.0.0",
+    "@types/node": "^26.6.11",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "lefthook": "^2.1.10",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

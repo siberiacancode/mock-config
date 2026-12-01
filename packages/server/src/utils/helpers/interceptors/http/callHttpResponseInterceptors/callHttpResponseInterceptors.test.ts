@@ -12,7 +12,6 @@ const createRequest = (value: PlainObject = {}) =>
   ({
     headers: {},
     cookies: {},
-    context: { orm: {} },
     ...value
   }) as Request;
 

@@ -14,7 +14,6 @@ import type {
   WsRequestArtifact
 } from '@/utils/types';
 
-import { createDatabaseRoutes } from '@/core/database';
 import {
   calculateGraphQLRouteConfigWeight,
   createGraphQLRoute,
@@ -59,8 +58,7 @@ export const createMockServer = (
     cors,
     staticPath,
     interceptors: serverInterceptors,
-    baseUrl: serverBaseUrl = '/',
-    database
+    baseUrl: serverBaseUrl = '/'
   } = mockServerSettings ?? {};
 
   server.use(bodyParser.urlencoded({ extended: false }));
@@ -83,7 +81,7 @@ export const createMockServer = (
     }).any()
   );
 
-  contextMiddleware(server, { database, ws });
+  contextMiddleware(server, { ws });
 
   cookieParseMiddleware(server);
 
@@ -95,11 +93,6 @@ export const createMockServer = (
 
   if (staticPath) {
     staticMiddleware(server, serverBaseUrl, staticPath);
-  }
-
-  if (database) {
-    const routerWithDatabaseRoutes = createDatabaseRoutes(express.Router(), database);
-    server.use(serverBaseUrl, routerWithDatabaseRoutes);
   }
 
   const components = mockServerSettings

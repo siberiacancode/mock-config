@@ -8,9 +8,9 @@ import type {
   InterceptorName
 } from '@/utils/types';
 
+import { callRequestLogger } from '@/core/logger';
 import { INTERCEPTOR_NAME } from '@/utils/constants';
 
-import { callRequestLogger } from '../../../logger';
 import { sleep } from '../../../sleep';
 
 interface CallHttpRequestInterceptorsParams {

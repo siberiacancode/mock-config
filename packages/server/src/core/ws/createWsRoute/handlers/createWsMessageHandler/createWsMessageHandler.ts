@@ -2,7 +2,8 @@ import type { RawData } from 'ws';
 
 import type { GraphqlTransportWsRequestArtifact, RawWsRequestArtifact } from '@/utils/types';
 
-import { callWsRequestInterceptors, getGraphqlTransportWsInput } from '@/utils/helpers';
+import { callWsRequestInterceptors } from '@/core/interceptors';
+import { getGraphqlTransportWsInput } from '@/utils/helpers';
 
 import type { WsHandlerContext } from '../types';
 

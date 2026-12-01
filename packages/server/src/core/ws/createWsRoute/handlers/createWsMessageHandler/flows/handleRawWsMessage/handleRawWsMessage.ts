@@ -6,7 +6,8 @@ import type {
   WsMessageParams
 } from '@/utils/types';
 
-import { callWsRequestInterceptors, callWsResponseInterceptors, sleep } from '@/utils/helpers';
+import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
+import { sleep } from '@/utils/helpers';
 
 import type { WsHandlerContext } from '../../../types';
 
