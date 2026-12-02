@@ -1,60 +1,43 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
-
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
+import { createMockServer, http, mock, startMockServer } from 'mock-config-server';
 
 const COOKIE_NAME = 'auth-token';
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
-      {
-        method: 'get',
-        path: '/session',
-        routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }],
-        interceptors: {
-          response: (data, params) => {
-            if (!params.getCookie(COOKIE_NAME)) {
-              params.setStatusCode(401);
-              return { error: 'unauthorized' };
-            }
+export const mockServerConfig = mock({
+  interceptors: [
+    http.response.all((data, params) => {
+      const path = params.request.path;
 
-            return data;
-          }
-        }
-      },
-      {
-        method: 'post',
-        path: '/logout',
-        routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }],
-        interceptors: {
-          response: (data, params) => {
-            params.clearCookie(COOKIE_NAME);
-            return data;
-          }
-        }
-      },
-      {
-        method: 'post',
-        path: '/signin',
-        routes: [
-          {
-            data: { success: true }
-          }
-        ],
-        interceptors: {
-          response: (data, params) => {
-            params.setCookie(COOKIE_NAME, 'mock-config-token', {
-              maxAge: 3600,
-              sameSite: true,
-              secure: true
-            });
-
-            return data;
-          }
-        }
+      if (path === '/session' && !params.getCookie(COOKIE_NAME)) {
+        params.setStatusCode(401);
+        return { error: 'unauthorized' };
       }
-    ]
-  }
-];
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+      if (path === '/logout') params.clearCookie(COOKIE_NAME);
+
+      if (path === '/signin') {
+        params.setCookie(COOKIE_NAME, 'mock-config-token', {
+          maxAge: 3600,
+          sameSite: true,
+          secure: true
+        });
+      }
+
+      return data;
+    })
+  ],
+  configs: [
+    {
+      method: 'get',
+      path: '/session',
+      routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }]
+    },
+    {
+      method: 'post',
+      path: '/logout',
+      routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }]
+    },
+    { method: 'post', path: '/signin', routes: [{ data: { success: true } }] }
+  ]
+});
+
+createMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

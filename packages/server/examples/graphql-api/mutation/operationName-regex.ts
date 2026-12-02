@@ -1,65 +1,61 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { createMockServer, mock, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
-      {
-        operationType: 'mutation',
-        operationName: /Create(User|Account)/,
-        routes: [
-          {
-            data: { id: 1, emoji: '🎉' }
-          },
-          {
-            data: { id: 2, emoji: '🔥' },
-            entities: {
-              variables: {
-                emoji: '🔥'
-              }
+export const mockServerConfig = mock({
+  configs: [
+    {
+      operationType: 'mutation',
+      identifier: /Create(User|Account)/,
+      routes: [
+        {
+          data: { data: { createUserAccount: { id: 1, emoji: '🎉' } } }
+        },
+        {
+          data: { data: { createUserAccount: { id: 2, emoji: '🔥' } } },
+          entities: {
+            variables: {
+              emoji: '🔥'
             }
           }
-        ]
-      },
-      {
-        operationType: 'mutation',
-        operationName: /Delete(User|Account)/,
-        routes: [
-          {
-            data: { success: true }
-          },
-          {
-            data: { success: false },
-            entities: {
-              variables: {
-                id: 2
-              }
+        }
+      ]
+    },
+    {
+      operationType: 'mutation',
+      identifier: /Delete(User|Account)/,
+      routes: [
+        {
+          data: { data: { deleteUserAccount: { success: true } } }
+        },
+        {
+          data: { data: { deleteUserAccount: { success: false } } },
+          entities: {
+            variables: {
+              id: 2
             }
           }
-        ]
-      },
-      {
-        operationType: 'mutation',
-        operationName: /Change(User|Account)/,
-        routes: [
-          {
-            data: { id: 1, emoji: '🎉' }
-          },
-          {
-            data: { id: 2, emoji: '🔥' },
-            entities: {
-              variables: {
-                id: 2,
-                emoji: '🔥'
-              }
+        }
+      ]
+    },
+    {
+      operationType: 'mutation',
+      identifier: /Change(User|Account)/,
+      routes: [
+        {
+          data: { data: { changeUserAccount: { id: 1, emoji: '🎉' } } }
+        },
+        {
+          data: { data: { changeUserAccount: { id: 2, emoji: '🔥' } } },
+          entities: {
+            variables: {
+              id: 2,
+              emoji: '🔥'
             }
           }
-        ]
-      }
-    ]
-  }
-];
+        }
+      ]
+    }
+  ]
+});
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+createMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

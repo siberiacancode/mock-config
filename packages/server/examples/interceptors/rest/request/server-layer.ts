@@ -1,14 +1,12 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { createMockServer, http, mock, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
+export const mockServerConfig = mock(
   {
-    interceptors: {
-      request: (params) => {
+    interceptors: [
+      http.request.all((params) => {
         console.log(params.getHeaders());
-      }
-    }
+      })
+    ]
   },
   {
     configs: [
@@ -23,7 +21,7 @@ export const mockServerConfig: FlatMockServerConfig = [
       }
     ]
   }
-];
+);
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+createMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

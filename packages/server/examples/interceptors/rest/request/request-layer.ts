@@ -1,27 +1,24 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { createMockServer, http, mock, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
-      {
-        method: 'get',
-        path: '/users',
-        routes: [
-          {
-            data: [{ id: 1, emoji: '🎉' }]
-          }
-        ],
-        interceptors: {
-          request: (params) => {
-            console.log(params.getHeaders());
-          }
+// Request and route interceptors are configured on the containing component in the current API.
+export const mockServerConfig = mock({
+  interceptors: [
+    http.request.all((params) => {
+      console.log(params.getHeaders());
+    })
+  ],
+  configs: [
+    {
+      method: 'get',
+      path: '/users',
+      routes: [
+        {
+          data: [{ id: 1, emoji: '🎉' }]
         }
-      }
-    ]
-  }
-];
+      ]
+    }
+  ]
+});
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+createMockServer(mockServerConfig);
+startMockServer(mockServerConfig);
