@@ -37,7 +37,7 @@ const createServer = (
 
   // ✅ important: contextMiddleware does it in real server, tests use bare express app
   server.use((request, _, next) => {
-    request.context = { orm: {}, broadcast: vi.fn() };
+    request.context = { broadcast: vi.fn() };
     request.queries = request.query as Record<string, string | string[]>;
     request.cookies = parseCookie(request.headers.cookie ?? '');
     next();

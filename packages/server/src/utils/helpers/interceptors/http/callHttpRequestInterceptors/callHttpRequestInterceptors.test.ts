@@ -10,7 +10,6 @@ const createRequest = (value: object) =>
   ({
     headers: {},
     cookies: {},
-    context: { orm: {} },
     ...value
   }) as Request;
 

@@ -1,6 +1,6 @@
 import type { ConnectionWsRequestArtifact, WsConnectionParams } from '@/utils/types';
 
-import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/utils/helpers';
+import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
 
 import type { WsHandlerContext } from '../types';
 

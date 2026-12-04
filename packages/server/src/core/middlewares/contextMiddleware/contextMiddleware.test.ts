@@ -64,12 +64,12 @@ describe('contextMiddleware: request context', () => {
     expect((await supertest(server).get('/')).body).toStrictEqual({ visits: 1 });
   });
 
-  it('Should share orm and broadcast between requests', async () => {
+  it('Should share broadcast between requests', async () => {
     const { server } = await createServer();
     const broadcasts: unknown[] = [];
     server.use((request, response) => {
       broadcasts.push(request.context.broadcast);
-      response.json({ hasOrm: !!request.context.orm });
+      response.json({});
     });
 
     await supertest(server).get('/');

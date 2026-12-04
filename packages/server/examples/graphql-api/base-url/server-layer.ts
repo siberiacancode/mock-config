@@ -1,8 +1,6 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { createMockServer, mock, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
+export const mockServerConfig = mock(
   {
     baseUrl: '/graphql'
   },
@@ -10,16 +8,16 @@ export const mockServerConfig: FlatMockServerConfig = [
     configs: [
       {
         operationType: 'query',
-        operationName: 'GetUsers',
+        identifier: 'GetUsers',
         routes: [
           {
-            data: [{ id: 1, emoji: '🎉' }]
+            data: { data: { users: [{ id: 1, emoji: '🎉' }] } }
           }
         ]
       }
     ]
   }
-];
+);
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+createMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

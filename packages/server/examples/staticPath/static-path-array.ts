@@ -1,18 +1,14 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { createMockServer, mock, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
+export const mockServerConfig = mock({
+  staticPath: [
+    '/images',
+    {
+      path: '/images',
+      prefix: '/files'
+    }
+  ]
+});
 
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    staticPath: [
-      '/images',
-      {
-        path: '/images',
-        prefix: '/files'
-      }
-    ]
-  }
-];
-
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+createMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

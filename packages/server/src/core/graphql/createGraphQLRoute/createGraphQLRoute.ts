@@ -7,10 +7,9 @@ import type {
   Interceptor
 } from '@/utils/types';
 
+import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
 import {
   asyncHandler,
-  callHttpRequestInterceptors,
-  callHttpResponseInterceptors,
   getGraphQLInput,
   normalizeUrl,
   parseGraphQLQuery,

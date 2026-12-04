@@ -5,19 +5,11 @@ import type { WebSocketServer } from 'ws';
 import { Buffer } from 'node:buffer';
 import { WebSocket } from 'ws';
 
-import type {
-  ApiContext,
-  DatabaseConfig,
-  GraphQLOperationType,
-  RestMethod,
-  WsSocket
-} from '@/utils/types';
+import type { ApiContext, GraphQLOperationType, RestMethod, WsSocket } from '@/utils/types';
 
-import { createOrm, createStorage } from '@/core/database';
 import { getGraphQLInput, parseCookie, parseGraphQLQuery, parseQuery } from '@/utils/helpers';
 
 export interface RequestContext {
-  orm: Partial<ReturnType<typeof createOrm>>;
   broadcast: (data: unknown) => void;
   [key: string]: any;
 }
@@ -33,10 +25,7 @@ declare module 'http' {
   }
 }
 
-export const contextMiddleware = (
-  server: Express,
-  { database, ws }: { database?: DatabaseConfig; ws: WebSocketServer }
-) => {
+export const contextMiddleware = (server: Express, { ws }: { ws: WebSocketServer }) => {
   const broadcast = (data: unknown) => {
     if (data === undefined) return;
 
@@ -65,15 +54,8 @@ export const contextMiddleware = (
   let requestId = 0;
   let connectionId = 0;
   const context: RequestContext = {
-    orm: {},
     broadcast: (payload: unknown) => broadcast(payload)
   };
-
-  if (database) {
-    const storage = createStorage(database.data);
-    const orm = createOrm(storage);
-    context.orm = orm;
-  }
 
   const addContext = (request: IncomingMessage) => {
     requestId += 1;

@@ -105,7 +105,7 @@ export const init = async (argv: MockServerCliArgv) => {
         : 'npx';
 
     console.info('\n');
-    console.info(color.bold('🎉 Thanks for using mock-config-server! 🎉'));
+    console.info(color.bold('🎉 Thanks for using mock-config!'));
     console.info(`start command: ${color.bold(color.green(`${packageManager} mcs`))}`);
   } catch (cancelled: any) {
     console.info(cancelled?.message);

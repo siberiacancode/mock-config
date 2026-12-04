@@ -5,7 +5,6 @@ export * from './files';
 export * from './graphql';
 export * from './interceptors';
 export * from './is';
-export * from './logger';
 export * from './request';
 export * from './sleep';
 export * from './url';

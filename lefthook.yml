@@ -1,6 +1,39 @@
 extends:
   - ./node_modules/@siberiacancode/lefthook/dist/lefthook.yml
 
+pre-commit:
+  jobs:
+    - name: linter
+      skip: true
+
+    - name: format
+      skip: true
+
+    - name: lint-server
+      glob: 'packages/server/**/*.{js,mjs,cjs,ts,tsx,mts,cts}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: lint-playground
+      glob: 'packages/playground/**/*.{js,mjs,cjs,ts,tsx,mts,cts}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: lint-shared
+      glob: 'packages/shared/**/*.{js,mjs,cjs,ts,tsx,mts,cts}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: lint-docs
+      glob: 'packages/docs/**/*.{js,mjs,cjs,ts,tsx,jsx,mts,cts}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: oxfmt
+      glob: '*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,yml,yaml,css,scss,html}'
+      run: pnpm exec oxfmt {staged_files}
+      stage_fixed: true
+
 pre-push:
   jobs:
     - name: unit-test
