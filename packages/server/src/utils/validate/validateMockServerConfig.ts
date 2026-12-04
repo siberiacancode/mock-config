@@ -8,6 +8,7 @@ import { getMostSpecificPathFromError } from './getMostSpecificPathFromError';
 import { getValidationMessageFromPath } from './getValidationMessageFromPath';
 import { graphqlRequestConfigSchema } from './graphqlRequestConfigSchema/graphqlRequestConfigSchema';
 import { graphqlSubscriptionRequestConfigSchema } from './graphqlSubscriptionConfigSchema/graphqlSubscriptionConfigSchema';
+import { hostSchema } from './hostSchema/hostSchema';
 import { interceptorsSchema } from './interceptorsSchema/interceptorsSchema';
 import { portSchema } from './portSchema/portSchema';
 import { restRequestConfigSchema } from './restRequestConfigSchema/restRequestConfigSchema';
@@ -24,6 +25,7 @@ export const validateMockServerConfig = (mockServerConfig: PlainObject) => {
 
   const mockServerSettingsSchema = z.strictObject({
     baseUrl: baseUrlSchema.optional(),
+    host: hostSchema.optional(),
     port: portSchema.optional(),
     staticPath: staticPathSchema.optional(),
     interceptors: plainObjectSchema(interceptorsSchema).optional(),

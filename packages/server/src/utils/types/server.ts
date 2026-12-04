@@ -20,6 +20,7 @@ export type BaseUrl = `/${string}`;
 export interface BaseServerConfig {
   baseUrl?: BaseUrl;
   cors?: Cors;
+  host?: string;
   interceptors?: Interceptor[];
   port?: Port;
   staticPath?: StaticPath;
@@ -27,6 +28,7 @@ export interface BaseServerConfig {
 
 export type MockServerCliArgv = Arguments<{
   baseUrl?: string;
+  host?: string;
   port?: number;
   staticPath?: string;
   config?: string;
@@ -58,6 +60,7 @@ export interface MockServerComponent {
 export interface MockServerSettings {
   baseUrl?: BaseUrl;
   cors?: Cors;
+  host?: string;
   interceptors?: Interceptor[];
   port?: Port;
   staticPath?: StaticPath;
