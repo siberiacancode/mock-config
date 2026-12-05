@@ -15,11 +15,10 @@ export const startMockServer = (mockServerConfig: MockServerConfig) => {
   const { host = DEFAULT.HOST, port = DEFAULT.PORT } = mockServerSettings;
 
   const server = mockServer.listen(port, host, () => {
-    console.info(
-      color.green(
-        `🎉 Mock Server is running at http://${host.includes(':') ? `[${host}]` : host}:${port}`
-      )
-    );
+    const address = server.address();
+    const serverPort = address && typeof address !== 'string' ? address.port : port;
+    const serverHost = host.includes(':') ? `[${host}]` : host;
+    console.info(color.green(`🎉 Mock Server is running at http://${serverHost}:${serverPort}`));
   });
 
   // ✅ important: add destroy method for closing keep-alive connections after server shutdown

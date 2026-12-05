@@ -1,4 +1,4 @@
-import { createMockServer, http, mock, startMockServer } from 'mock-config-server';
+import { graphql, http, mock, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock(
   {
@@ -11,19 +11,8 @@ export const mockServerConfig = mock(
     ]
   },
   {
-    configs: [
-      {
-        operationType: 'query',
-        identifier: 'GetUsers',
-        routes: [
-          {
-            data: { data: { users: [{ id: 1, emoji: '🎉' }] } }
-          }
-        ]
-      }
-    ]
+    configs: [graphql.query('GetUsers', { data: { users: [{ id: 1, emoji: '🎉' }] } })]
   }
 );
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);

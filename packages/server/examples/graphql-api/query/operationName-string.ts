@@ -1,43 +1,32 @@
-import { createMockServer, mock, startMockServer } from 'mock-config-server';
+import { graphql, mock, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   configs: [
-    {
-      operationType: 'query',
-      identifier: 'GetUsers',
-      routes: [
-        {
-          data: { data: { users: [{ id: 1, emoji: '🎉' }] } }
-        },
-        {
-          data: { data: { users: [{ id: 2, emoji: '🔥' }] } },
-          entities: {
-            queries: {
-              emoji: '🔥'
-            }
+    graphql.query('GetUsers', { data: { users: [{ id: 1, emoji: '🎉' }] } }),
+    graphql.query(
+      'GetUsers',
+      { data: { users: [{ id: 2, emoji: '🔥' }] } },
+      {
+        match: {
+          queries: {
+            emoji: '🔥'
           }
         }
-      ]
-    },
-    {
-      operationType: 'query',
-      identifier: 'GetUser',
-      routes: [
-        {
-          data: { data: { user: { id: 1, emoji: '🎉' } } }
-        },
-        {
-          data: { data: { user: { id: 2, emoji: '🔥' } } },
-          entities: {
-            variables: {
-              id: 2
-            }
+      }
+    ),
+    graphql.query('GetUser', { data: { user: { id: 1, emoji: '🎉' } } }),
+    graphql.query(
+      'GetUser',
+      { data: { user: { id: 2, emoji: '🔥' } } },
+      {
+        match: {
+          variables: {
+            id: 2
           }
         }
-      ]
-    }
+      }
+    )
   ]
 });
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);

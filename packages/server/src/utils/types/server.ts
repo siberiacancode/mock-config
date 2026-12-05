@@ -57,14 +57,7 @@ export interface MockServerComponent {
   name?: string;
 }
 
-export interface MockServerSettings {
-  baseUrl?: BaseUrl;
-  cors?: Cors;
-  host?: string;
-  interceptors?: Interceptor[];
-  port?: Port;
-  staticPath?: StaticPath;
-}
+export interface MockServerSettings extends BaseServerConfig {}
 
 export type MockServerConfig = [
   option: MockServerComponent | MockServerSettings,

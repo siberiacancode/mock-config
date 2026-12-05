@@ -19,7 +19,9 @@ const sortArray = (array: PlainObject[], key: string, order: Order) =>
     const valueA = flattenedA[key];
     const valueB = flattenedB[key];
 
-    if (valueA === undefined || valueB === undefined) return 0;
+    if (valueA == null && valueB == null) return 0;
+    if (valueA == null) return 1;
+    if (valueB == null) return -1;
 
     if (typeof valueA === 'string' && typeof valueB === 'string') {
       return order === 'asc' ? valueA.localeCompare(valueB) : valueB.localeCompare(valueA);
@@ -34,19 +36,12 @@ export const sort = (array: PlainObject[], queries: ParsedUrlQuery) => {
 
   const result = [...array];
 
-  if (Array.isArray(_sort)) {
-    const orders = Array.isArray(_order) ? _order : [_order];
+  const keys = Array.isArray(_sort) ? _sort : [_sort];
+  const orders = Array.isArray(_order) ? _order : [_order];
 
-    _sort.forEach((key, index) => {
-      const order = getOrder(orders[index]);
-      sortArray(result, key, order);
-    });
-
-    return result;
-  }
-
-  const order = getOrder(Array.isArray(_order) ? _order[0] : _order);
-  sortArray(result, _sort, order);
+  keys.forEach((key, index) => {
+    sortArray(result, key, getOrder(orders[index]));
+  });
 
   return result;
 };

@@ -1,4 +1,4 @@
-import { createMockServer, http, mock, startMockServer } from 'mock-config-server';
+import { http, mock, rest, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   interceptors: [
@@ -6,18 +6,7 @@ export const mockServerConfig = mock({
       console.log(params.getHeaders());
     })
   ],
-  configs: [
-    {
-      method: 'get',
-      path: '/users',
-      routes: [
-        {
-          data: [{ id: 1, emoji: '🎉' }]
-        }
-      ]
-    }
-  ]
+  configs: [rest.get('/users', [{ id: 1, emoji: '🎉' }])]
 });
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);

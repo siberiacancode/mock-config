@@ -1,43 +1,32 @@
-import { createMockServer, mock, startMockServer } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   configs: [
-    {
-      method: 'post',
-      path: /^\/us(.+?)rs$/,
-      routes: [
-        {
-          data: { id: 1, emoji: '🎉' }
-        },
-        {
-          data: { id: 2, emoji: '🔥' },
-          entities: {
-            body: {
-              emoji: '🔥'
-            }
+    rest.post(/^\/us(.+?)rs$/, { id: 1, emoji: '🎉' }),
+    rest.post(
+      /^\/us(.+?)rs$/,
+      { id: 2, emoji: '🔥' },
+      {
+        match: {
+          body: {
+            emoji: '🔥'
           }
         }
-      ]
-    },
-    {
-      method: 'post',
-      path: '/users?',
-      routes: [
-        {
-          data: { id: 1, emoji: '🎉' }
-        },
-        {
-          data: { id: 2, emoji: '🔥' },
-          entities: {
-            body: {
-              emoji: '🔥'
-            }
+      }
+    ),
+    rest.post(/^\/users?$/, { id: 1, emoji: '🎉' }),
+    rest.post(
+      /^\/users?$/,
+      { id: 2, emoji: '🔥' },
+      {
+        match: {
+          body: {
+            emoji: '🔥'
           }
         }
-      ]
-    }
+      }
+    )
   ]
 });
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);

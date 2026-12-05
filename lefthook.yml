@@ -1,14 +1,14 @@
-extends:
-  - ./node_modules/@siberiacancode/lefthook/dist/lefthook.yml
+assert_lefthook_installed: true
+glob_matcher: doublestar
+
+commit-msg:
+  jobs:
+    - name: commit-msg
+      run: bash node_modules/@siberiacancode/lefthook/dist/hooks/commit-msg.sh {1}
 
 pre-commit:
+  parallel: true
   jobs:
-    - name: linter
-      skip: true
-
-    - name: format
-      skip: true
-
     - name: lint-server
       glob: 'packages/server/**/*.{js,mjs,cjs,ts,tsx,mts,cts}'
       run: pnpm exec eslint --fix {staged_files}
@@ -29,8 +29,8 @@ pre-commit:
       run: pnpm exec eslint --fix {staged_files}
       stage_fixed: true
 
-    - name: oxfmt
-      glob: '*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,yml,yaml,css,scss,html}'
+    - name: format
+      glob: '**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,yml,yaml,css,scss,html}'
       run: pnpm exec oxfmt {staged_files}
       stage_fixed: true
 

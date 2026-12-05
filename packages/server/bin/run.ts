@@ -23,8 +23,7 @@ export const run = async (
         ...mockServerSettings,
         ...(baseUrl && { baseUrl }),
         host,
-        ...(port && { port }),
-        ...(!port && { port: await getPort({ port, portRange: [7777, 9000], host }) }),
+        port: port ?? (await getPort({ port: 0, portRange: [DEFAULT.PORT, 9000], host })),
         ...(staticPath && { staticPath })
       },
       ...(mockServerSettings ? mockServerComponents : mockServerConfig)

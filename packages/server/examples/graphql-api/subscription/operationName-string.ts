@@ -1,0 +1,8 @@
+import { graphql, mock, startMockServer } from 'mock-config-server';
+
+export const mockServerConfig = mock({
+  baseUrl: '/graphql',
+  configs: [graphql.subscription('OnMessage', { data: { message: 'Hello from subscription' } })]
+});
+
+startMockServer(mockServerConfig);

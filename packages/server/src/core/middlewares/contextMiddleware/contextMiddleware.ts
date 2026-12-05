@@ -53,15 +53,11 @@ export const contextMiddleware = (server: Express, { ws }: { ws: WebSocketServer
 
   let requestId = 0;
   let connectionId = 0;
-  const context: RequestContext = {
-    broadcast: (payload: unknown) => broadcast(payload)
-  };
-
   const addContext = (request: IncomingMessage) => {
     requestId += 1;
     request.id = requestId;
     request.timestamp = Date.now();
-    request.context = { ...context };
+    request.context = { broadcast };
   };
 
   server.use((request, _response, next) => {

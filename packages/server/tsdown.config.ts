@@ -8,7 +8,7 @@ export default defineConfig([
     unbundle: true,
     outDir: 'dist',
     sourcemap: false,
-    target: 'node20.19',
+    target: 'node22.12',
     copy: [
       { from: 'bin/templates/ts', to: 'dist/bin', flatten: false },
       { from: 'bin/templates/js', to: 'dist/bin', flatten: false }

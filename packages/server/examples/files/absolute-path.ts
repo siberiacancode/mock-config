@@ -1,4 +1,4 @@
-import { createMockServer, mock, rest, startMockServer } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   configs: [
@@ -7,5 +7,4 @@ export const mockServerConfig = mock({
   ]
 });
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);

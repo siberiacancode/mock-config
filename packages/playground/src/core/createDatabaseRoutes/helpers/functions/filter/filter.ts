@@ -9,12 +9,12 @@ const OPERATORS = {
   gte: (a: unknown, b: unknown) => Number(a) >= Number(b),
   lt: (a: unknown, b: unknown) => Number(a) < Number(b),
   lte: (a: unknown, b: unknown) => Number(a) <= Number(b),
-  cn: (a: unknown, b: unknown) => String(a).includes(String(b)),
-  ncn: (a: unknown, b: unknown) => !String(a).includes(String(b)),
-  sw: (a: unknown, b: unknown) => String(a).startsWith(String(b)),
-  nsw: (a: unknown, b: unknown) => !String(a).startsWith(String(b)),
-  ew: (a: unknown, b: unknown) => String(a).endsWith(String(b)),
-  new: (a: unknown, b: unknown) => !String(a).endsWith(String(b)),
+  cn: (a: unknown, b: unknown) => a != null && String(a).includes(String(b)),
+  ncn: (a: unknown, b: unknown) => a == null || !String(a).includes(String(b)),
+  sw: (a: unknown, b: unknown) => a != null && String(a).startsWith(String(b)),
+  nsw: (a: unknown, b: unknown) => a == null || !String(a).startsWith(String(b)),
+  ew: (a: unknown, b: unknown) => a != null && String(a).endsWith(String(b)),
+  new: (a: unknown, b: unknown) => a == null || !String(a).endsWith(String(b)),
   some: (a: unknown, b: unknown) =>
     Array.isArray(a) && a.some((element: unknown) => `${element}` === `${b}`)
 } as const;

@@ -1,4 +1,4 @@
-import { createMockServer, mock, startMockServer } from 'mock-config-server';
+import { mock, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   staticPath: [
@@ -10,5 +10,4 @@ export const mockServerConfig = mock({
   ]
 });
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);

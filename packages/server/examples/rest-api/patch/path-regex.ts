@@ -1,49 +1,25 @@
-import { createMockServer, mock, startMockServer } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   configs: [
-    {
-      method: 'patch',
-      path: '/users?/:id',
-      routes: [
-        {
-          data: { id: 1, emoji: '🎉' }
-        },
-        {
-          data: { id: 2, emoji: '🔥' },
-          entities: {
-            params: {
-              id: 2
-            },
-            body: {
-              emoji: '🔥'
-            }
+    rest.patch('/user/:id', { id: 1, emoji: '🎉' }),
+    rest.patch(
+      '/user/:id',
+      { id: 2, emoji: '🔥' },
+      {
+        match: {
+          params: {
+            id: '2'
+          },
+          body: {
+            emoji: '🔥'
           }
         }
-      ]
-    },
-    {
-      method: 'patch',
-      path: /\/users?\/\d+/,
-      routes: [
-        {
-          data: { id: 1, emoji: '🎉' }
-        },
-        {
-          data: { id: 2, emoji: '🔥' },
-          entities: {
-            params: {
-              id: 2
-            },
-            body: {
-              emoji: '🔥'
-            }
-          }
-        }
-      ]
-    }
+      }
+    ),
+    rest.patch(/^\/users?\/\d+$/, { id: 1, emoji: '🎉' }),
+    rest.patch(/^\/users?\/2$/, { id: 2, emoji: '🔥' }, { match: { body: { emoji: '🔥' } } })
   ]
 });
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);

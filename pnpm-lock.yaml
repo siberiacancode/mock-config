@@ -181,9 +181,6 @@ importers:
       express:
         specifier: ^4.21.2
         version: 4.22.1
-      express-urlrewrite:
-        specifier: ^2.0.3
-        version: 2.0.3(supports-color@5.5.0)
       flat:
         specifier: ^6.0.1
         version: 6.0.1

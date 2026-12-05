@@ -1,26 +1,20 @@
-import { createMockServer, mock, startMockServer } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   configs: [
-    {
-      method: 'delete',
-      path: '/users/:id',
-      routes: [
-        {
-          data: { success: true }
-        },
-        {
-          data: { success: false },
-          entities: {
-            params: {
-              id: 2
-            }
+    rest.delete('/users/:id', { success: true }),
+    rest.delete(
+      '/users/:id',
+      { success: false },
+      {
+        match: {
+          params: {
+            id: '2'
           }
         }
-      ]
-    }
+      }
+    )
   ]
 });
 
-createMockServer(mockServerConfig);
 startMockServer(mockServerConfig);
