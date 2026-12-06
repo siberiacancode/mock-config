@@ -1,3 +1,4 @@
+import { vitest } from '@siberiacancode/vitest';
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
@@ -18,16 +19,13 @@ export default defineConfig({
     }
   ],
   test: {
-    globals: true,
-    environment: 'node',
-    clearMocks: true,
-    restoreMocks: true,
-    mockReset: true,
+    ...vitest,
     coverage: {
       enabled: true,
       provider: 'v8',
       reporter: ['text']
     },
+    environment: 'node',
     typecheck: {
       checker: 'tsrs',
       ignoreSourceErrors: true

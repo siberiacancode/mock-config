@@ -1,13 +1,15 @@
+import { oxfmt } from '@siberiacancode/oxfmt';
 import { defineConfig } from 'vite-plus';
-
-import oxfmtConfig from './oxfmt.config.mts';
 
 export default defineConfig({
   check: {
     fmt: false,
     lint: false
   },
-  fmt: oxfmtConfig,
+  fmt: {
+    ...oxfmt,
+    ignorePatterns: ['**/dist', '**/node_modules', '**/cache', '**/pnpm-lock.yaml']
+  },
   lint: {
     ignorePatterns: [
       'packages/server/examples/**',
