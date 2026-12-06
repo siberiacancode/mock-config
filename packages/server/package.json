@@ -42,15 +42,15 @@
   "scripts": {
     "prepublishOnly": "git diff --exit-code",
     "prepare": "pnpm build",
-    "build": "pnpm type && tsdown",
+    "build": "pnpm type && vp pack",
     "start": "pnpm build && node ./dist/bin/bin.mjs",
     "dev": "nodemon --watch src --watch bin --watch mock-server.config.* -e js,ts --exec \"pnpm start\"",
-    "type": "tsc --noEmit",
-    "unit-test": "vitest --typecheck && pnpm smoke-test",
+    "type": "vp check",
+    "unit-test": "vp test --typecheck && pnpm smoke-test",
     "smoke-test": "pnpm build && node --test test/dist.smoke.mjs",
     "lint": "eslint . --fix",
     "lint-inspector": "npx @eslint/config-inspector",
-    "format": "oxfmt \"**/*.{ts,js}\"",
+    "format": "vp fmt .",
     "pretty": "pnpm lint && pnpm format"
   },
   "dependencies": {
@@ -75,12 +75,10 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@siberiacancode/vitest": "^2.6.0",
     "@types/multer": "^2.3.0",
     "@types/supertest": "^6.0.3",
     "nodemon": "^3.1.14",
     "shx": "^0.4.0",
-    "supertest": "^7.3.2",
-    "tsdown": "^0.22.2"
+    "supertest": "^7.3.2"
   }
 }
