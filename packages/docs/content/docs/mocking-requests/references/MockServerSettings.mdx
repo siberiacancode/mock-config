@@ -15,10 +15,9 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       type: 'Cors',
       typeDescriptionLink: './Cors'
     },
-    database: {
-      description: 'Database settings for the server',
-      type: 'DatabaseConfig',
-      typeDescriptionLink: './Database'
+    host: {
+      description: 'The host to listen on. Defaults to 127.0.0.1 (local access only). Set 0.0.0.0 for access from other IPv4 interfaces, such as Docker.',
+      type: 'string'
     },
     interceptors: {
       description: 'Interceptors applied to all requests',

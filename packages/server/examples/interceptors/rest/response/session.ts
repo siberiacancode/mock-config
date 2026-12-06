@@ -1,60 +1,39 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
-
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
 const COOKIE_NAME = 'auth-token';
-export const mockServerConfig: FlatMockServerConfig = [
+
+export const mockServerConfig = mock(
+  {
+    interceptors: [
+      rest.response.all((data, params) => {
+        const path = params.request.path.replace(/\/+$/, '') || '/';
+
+        if (path === '/session' && !params.getCookie(COOKIE_NAME)) {
+          params.setStatusCode(401);
+          return { error: 'unauthorized' };
+        }
+
+        if (path === '/logout') params.clearCookie(COOKIE_NAME);
+
+        if (path === '/signin') {
+          params.setCookie(COOKIE_NAME, 'mock-config-token', {
+            maxAge: 3600,
+            sameSite: true,
+            secure: true
+          });
+        }
+
+        return data;
+      })
+    ]
+  },
   {
     configs: [
-      {
-        method: 'get',
-        path: '/session',
-        routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }],
-        interceptors: {
-          response: (data, params) => {
-            if (!params.getCookie(COOKIE_NAME)) {
-              params.setStatusCode(401);
-              return { error: 'unauthorized' };
-            }
-
-            return data;
-          }
-        }
-      },
-      {
-        method: 'post',
-        path: '/logout',
-        routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }],
-        interceptors: {
-          response: (data, params) => {
-            params.clearCookie(COOKIE_NAME);
-            return data;
-          }
-        }
-      },
-      {
-        method: 'post',
-        path: '/signin',
-        routes: [
-          {
-            data: { success: true }
-          }
-        ],
-        interceptors: {
-          response: (data, params) => {
-            params.setCookie(COOKIE_NAME, 'mock-config-token', {
-              maxAge: 3600,
-              sameSite: true,
-              secure: true
-            });
-
-            return data;
-          }
-        }
-      }
+      rest.get('/session', { id: 1, emoji: '🎉', role: 'admin' }),
+      rest.post('/logout', { id: 1, emoji: '🎉', role: 'admin' }),
+      rest.post('/signin', { success: true })
     ]
   }
-];
+);
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

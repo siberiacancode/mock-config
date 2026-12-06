@@ -2,14 +2,8 @@ import type { Express } from 'express';
 
 import type { Interceptor, RestMethod, RestParams, RestRequestArtifact } from '@/utils/types';
 
-import {
-  asyncHandler,
-  callHttpRequestInterceptors,
-  callHttpResponseInterceptors,
-  normalizeUrl,
-  sleep,
-  urlJoin
-} from '@/utils/helpers';
+import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
+import { asyncHandler, normalizeUrl, sleep, urlJoin } from '@/utils/helpers';
 
 import {
   generatePathRegex,

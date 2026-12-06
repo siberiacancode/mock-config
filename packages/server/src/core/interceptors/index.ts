@@ -85,3 +85,8 @@ export const ws = {
   request: wsRequest('ws.request', WS_NAMES),
   response: wsResponse('ws.response', WS_NAMES)
 };
+
+export * from './http/callHttpRequestInterceptors/callHttpRequestInterceptors';
+export * from './http/callHttpResponseInterceptors/callHttpResponseInterceptors';
+export * from './ws/callWsRequestInterceptors/callWsRequestInterceptors';
+export * from './ws/callWsResponseInterceptors/callWsResponseInterceptors';

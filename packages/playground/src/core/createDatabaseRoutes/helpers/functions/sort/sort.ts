@@ -2,6 +2,8 @@ import type { ParsedUrlQuery } from 'node:querystring';
 
 import { flatten } from 'flat';
 
+import type { PlainObject } from '@/shared/types';
+
 type Order = 'asc' | 'desc';
 const DEFAULT_ORDER = 'asc';
 
@@ -10,43 +12,36 @@ const getOrder = (order?: string) => {
   return DEFAULT_ORDER;
 };
 
-const sortArray = (array: any[], key: string, order: Order) =>
+const sortArray = (array: PlainObject[], key: string, order: Order) =>
   array.sort((a, b) => {
-    const flattenedA = flatten<any, any>(a);
-    const flattenedB = flatten<any, any>(b);
+    const flattenedA = flatten<PlainObject, PlainObject>(a);
+    const flattenedB = flatten<PlainObject, PlainObject>(b);
+    const valueA = flattenedA[key];
+    const valueB = flattenedB[key];
 
-    if (!flattenedA[key] || !flattenedB[key]) return 0;
+    if (valueA == null && valueB == null) return 0;
+    if (valueA == null) return 1;
+    if (valueB == null) return -1;
 
-    if (typeof flattenedA[key] === 'string' && typeof flattenedB[key] === 'string') {
-      return order === 'asc'
-        ? flattenedA[key].localeCompare(flattenedB[key])
-        : flattenedB[key].localeCompare(flattenedA[key]);
+    if (typeof valueA === 'string' && typeof valueB === 'string') {
+      return order === 'asc' ? valueA.localeCompare(valueB) : valueB.localeCompare(valueA);
     }
 
-    return order === 'asc'
-      ? Number(flattenedA[key]) - Number(flattenedB[key])
-      : Number(flattenedB[key]) - Number(flattenedA[key]);
+    return order === 'asc' ? Number(valueA) - Number(valueB) : Number(valueB) - Number(valueA);
   });
 
-export const sort = (array: any[], queries: ParsedUrlQuery) => {
+export const sort = (array: PlainObject[], queries: ParsedUrlQuery) => {
   const { _sort, _order = DEFAULT_ORDER } = queries;
   if (!_sort) return array;
 
   const result = [...array];
 
-  if (Array.isArray(_sort)) {
-    const orders = Array.isArray(_order) ? _order : [_order];
+  const keys = Array.isArray(_sort) ? _sort : [_sort];
+  const orders = Array.isArray(_order) ? _order : [_order];
 
-    _sort.forEach((key, index) => {
-      const order = getOrder(orders[index]);
-      sortArray(result, key, order);
-    });
-
-    return result;
-  }
-
-  const order = getOrder(Array.isArray(_order) ? _order[0] : _order);
-  sortArray(result, _sort, order);
+  keys.forEach((key, index) => {
+    sortArray(result, key, getOrder(orders[index]));
+  });
 
   return result;
 };

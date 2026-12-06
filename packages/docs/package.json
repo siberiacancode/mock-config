@@ -9,8 +9,8 @@
     "prod": "next build && node server.ts",
     "postinstall": "fumadocs-mdx",
     "lint": "eslint . --fix",
-    "format": "prettier --write .",
-    "type": "tsc --noEmit",
+    "format": "vp fmt .",
+    "type": "vp check",
     "pretty": "pnpm type && pnpm lint && pnpm format"
   },
   "dependencies": {

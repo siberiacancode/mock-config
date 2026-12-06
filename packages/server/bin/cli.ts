@@ -38,6 +38,10 @@ export const cli = () => {
     .epilogue('More info: https://github.com/siberiacancode/mock-config-server#readme')
     .options({
       ...initOptions,
+      host: {
+        description: 'Set host for server',
+        type: 'string'
+      },
       config: {
         alias: 'c',
         description: 'Set path to config file',

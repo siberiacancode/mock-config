@@ -1,27 +1,12 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { graphql, http, mock, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
+export const mockServerConfig = mock({
+  interceptors: [
+    http.request.all((params) => {
+      console.log(params.getHeaders());
+    })
+  ],
+  configs: [graphql.query('GetUsers', { data: { users: [{ id: 1, emoji: '🎉' }] } })]
+});
 
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    interceptors: {
-      request: (params) => {
-        console.log(params.getHeaders());
-      }
-    },
-    configs: [
-      {
-        operationType: 'query',
-        operationName: 'GetUsers',
-        routes: [
-          {
-            data: [{ id: 1, emoji: '🎉' }]
-          }
-        ]
-      }
-    ]
-  }
-];
-
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

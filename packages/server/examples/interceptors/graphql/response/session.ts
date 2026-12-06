@@ -1,60 +1,41 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
-
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
+import { graphql, mock, startMockServer } from 'mock-config-server';
 
 const COOKIE_NAME = 'auth-token';
-export const mockServerConfig: FlatMockServerConfig = [
+
+export const mockServerConfig = mock(
+  {
+    interceptors: [
+      graphql.response.query((data, params) => {
+        const operationName =
+          params.request.body?.operationName ??
+          params.request.body?.query?.match(/(?:query|mutation)\s+(\w+)/)?.[1];
+
+        if (operationName === 'GetSession' && !params.getCookie(COOKIE_NAME)) {
+          params.setStatusCode(401);
+          return { data: { error: 'unauthorized' } };
+        }
+
+        if (operationName === 'Logout') params.clearCookie(COOKIE_NAME);
+
+        if (operationName === 'SignIn') {
+          params.setCookie(COOKIE_NAME, 'mock-config-token', {
+            maxAge: 3600,
+            sameSite: true,
+            secure: true
+          });
+        }
+
+        return data;
+      })
+    ]
+  },
   {
     configs: [
-      {
-        operationType: 'query',
-        operationName: 'GetSession',
-        routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }],
-        interceptors: {
-          response: (data, params) => {
-            if (!params.getCookie(COOKIE_NAME)) {
-              params.setStatusCode(401);
-              return { error: 'unauthorized' };
-            }
-
-            return data;
-          }
-        }
-      },
-      {
-        operationType: 'query',
-        operationName: 'Logout',
-        routes: [{ data: { id: 1, emoji: '🎉', role: 'admin' } }],
-        interceptors: {
-          response: (data, params) => {
-            params.clearCookie(COOKIE_NAME);
-            return data;
-          }
-        }
-      },
-      {
-        operationType: 'query',
-        operationName: 'SignIn',
-        routes: [
-          {
-            data: { success: true }
-          }
-        ],
-        interceptors: {
-          response: (data, params) => {
-            params.setCookie(COOKIE_NAME, 'mock-config-token', {
-              maxAge: 3600,
-              sameSite: true,
-              secure: true
-            });
-
-            return data;
-          }
-        }
-      }
+      graphql.query('GetSession', { data: { session: { id: 1, emoji: '🎉', role: 'admin' } } }),
+      graphql.query('Logout', { data: { logout: { id: 1, emoji: '🎉', role: 'admin' } } }),
+      graphql.query('SignIn', { data: { signIn: { success: true } } })
     ]
   }
-];
+);
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

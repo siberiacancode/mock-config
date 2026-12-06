@@ -3,7 +3,11 @@ packages:
 allowBuilds:
   '@tailwindcss/oxide': true
   esbuild: true
+  lefthook: true
   sharp: true
 publicHoistPattern:
   - eslint
-  - prettier
+  - vitest
+  - lefthook
+  - oxfmt
+  - tsrs

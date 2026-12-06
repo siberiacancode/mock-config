@@ -47,7 +47,7 @@ export const build = async (argv: MockServerCliArgv) => {
               result.outputFiles![0].text,
               path.dirname(configFilePath)
             );
-            instance = run(mockConfig, argv);
+            instance = await run(mockConfig, argv);
           }
         });
       }

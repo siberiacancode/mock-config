@@ -18,7 +18,8 @@ Starts a mock server in the current directory using a configuration file `mock-s
 | Option         | Short | Description                                                          | Default value                 |
 | -------------- | ----- | -------------------------------------------------------------------- | ----------------------------- |
 | `--baseUrl`    | `-b`  | Specify the base URL path from config. Must start with `/`.          | `/`                           |
-| `--port`       | `-p`  | Specify the server port from config.                                 | `31299`                       |
+| `--host`       |       | Set the server host. Overrides the config value.                     | `127.0.0.1`                   |
+| `--port`       | `-p`  | Set the server port. Overrides the config value.                     | Free port in `7777–9000`; random if full |
 | `--staticPath` | `-s`  | Specify the static assets path from the config. Must start with `/`. |                               |
 | `--config`     | `-c`  | Set path to the config file.                                         | `mock-server.config.(js\|ts)` |
 | `--watch`      | `-w`  | Enables server restart when config file changes.                     | `false`                       |

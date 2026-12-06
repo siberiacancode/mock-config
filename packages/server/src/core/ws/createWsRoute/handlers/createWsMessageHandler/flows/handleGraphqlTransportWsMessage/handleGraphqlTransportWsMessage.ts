@@ -10,12 +10,8 @@ import type {
   WsInterceptorMeta
 } from '@/utils/types';
 
-import {
-  callWsRequestInterceptors,
-  callWsResponseInterceptors,
-  parseGraphQLQuery,
-  sleep
-} from '@/utils/helpers';
+import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
+import { parseGraphQLQuery, sleep } from '@/utils/helpers';
 
 import type { WsHandlerContext } from '../../../types';
 

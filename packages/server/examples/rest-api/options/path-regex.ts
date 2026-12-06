@@ -1,47 +1,32 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
+export const mockServerConfig = mock({
+  configs: [
+    rest.options(/^\/users?$/, { success: true }),
+    rest.options(
+      /^\/users?$/,
+      { success: false },
       {
-        method: 'options',
-        path: '/users?',
-        routes: [
-          {
-            data: { success: true }
-          },
-          {
-            data: { success: false },
-            entities: {
-              headers: {
-                cors: true
-              }
-            }
+        match: {
+          headers: {
+            cors: 'true'
           }
-        ]
-      },
-      {
-        method: 'options',
-        path: /^\/us(.+?)rs$/,
-        routes: [
-          {
-            data: { success: true }
-          },
-          {
-            data: { success: false },
-            entities: {
-              headers: {
-                cors: true
-              }
-            }
-          }
-        ]
+        }
       }
-    ]
-  }
-];
+    ),
+    rest.options(/^\/us(.+?)rs$/, { success: true }),
+    rest.options(
+      /^\/us(.+?)rs$/,
+      { success: false },
+      {
+        match: {
+          headers: {
+            cors: 'true'
+          }
+        }
+      }
+    )
+  ]
+});
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

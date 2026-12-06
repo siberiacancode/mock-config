@@ -1,47 +1,32 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
+export const mockServerConfig = mock({
+  configs: [
+    rest.post(/^\/us(.+?)rs$/, { id: 1, emoji: '🎉' }),
+    rest.post(
+      /^\/us(.+?)rs$/,
+      { id: 2, emoji: '🔥' },
       {
-        method: 'post',
-        path: /^\/us(.+?)rs$/,
-        routes: [
-          {
-            data: { id: 1, emoji: '🎉' }
-          },
-          {
-            data: { id: 2, emoji: '🔥' },
-            entities: {
-              body: {
-                emoji: '🔥'
-              }
-            }
+        match: {
+          body: {
+            emoji: '🔥'
           }
-        ]
-      },
-      {
-        method: 'post',
-        path: '/users?',
-        routes: [
-          {
-            data: { id: 1, emoji: '🎉' }
-          },
-          {
-            data: { id: 2, emoji: '🔥' },
-            entities: {
-              body: {
-                emoji: '🔥'
-              }
-            }
-          }
-        ]
+        }
       }
-    ]
-  }
-];
+    ),
+    rest.post(/^\/users?$/, { id: 1, emoji: '🎉' }),
+    rest.post(
+      /^\/users?$/,
+      { id: 2, emoji: '🔥' },
+      {
+        match: {
+          body: {
+            emoji: '🔥'
+          }
+        }
+      }
+    )
+  ]
+});
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

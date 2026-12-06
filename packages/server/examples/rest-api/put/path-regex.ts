@@ -1,53 +1,17 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
+export const mockServerConfig = mock({
+  configs: [
+    rest.put<{ body: { emoji?: string } }>(/^\/users?\/\d+$/, (params) => {
+      const id = params.request.path.match(/\/(\d+)$/)?.[1];
 
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
-      {
-        method: 'put',
-        path: '/users?/:id',
-        routes: [
-          {
-            data: { id: 1, emoji: '🎉' }
-          },
-          {
-            data: { id: 2, emoji: '🔥' },
-            entities: {
-              params: {
-                id: 2
-              },
-              body: {
-                emoji: '🔥'
-              }
-            }
-          }
-        ]
-      },
-      {
-        method: 'put',
-        path: /\/users?\/\d+/,
-        routes: [
-          {
-            data: { id: 1, emoji: '🎉' }
-          },
-          {
-            data: { id: 2, emoji: '🔥' },
-            entities: {
-              params: {
-                id: 2
-              },
-              body: {
-                emoji: '🔥'
-              }
-            }
-          }
-        ]
+      if (id === '2' && params.request.body?.emoji === '🔥') {
+        return { id: 2, emoji: '🔥' };
       }
-    ]
-  }
-];
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+      return { id: 1, emoji: '🎉' };
+    })
+  ]
+});
+
+startMockServer(mockServerConfig);

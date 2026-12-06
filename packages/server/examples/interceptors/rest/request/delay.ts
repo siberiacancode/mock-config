@@ -1,29 +1,16 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { http, mock, rest, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
+export const mockServerConfig = mock(
   {
-    interceptors: {
-      request: async (params) => {
+    interceptors: [
+      http.request.all(async (params) => {
         await params.setDelay(1000);
-      }
-    }
+      })
+    ]
   },
   {
-    configs: [
-      {
-        method: 'get',
-        path: '/users',
-        routes: [
-          {
-            data: [{ id: 1, emoji: '🎉' }]
-          }
-        ]
-      }
-    ]
+    configs: [rest.get('/users', [{ id: 1, emoji: '🎉' }])]
   }
-];
+);
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

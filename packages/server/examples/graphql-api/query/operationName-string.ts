@@ -1,47 +1,32 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { graphql, mock, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
+export const mockServerConfig = mock({
+  configs: [
+    graphql.query('GetUsers', { data: { users: [{ id: 1, emoji: '🎉' }] } }),
+    graphql.query(
+      'GetUsers',
+      { data: { users: [{ id: 2, emoji: '🔥' }] } },
       {
-        operationType: 'query',
-        operationName: 'GetUsers',
-        routes: [
-          {
-            data: [{ id: 1, emoji: '🎉' }]
-          },
-          {
-            data: [{ id: 2, emoji: '🔥' }],
-            entities: {
-              query: {
-                emoji: '🔥'
-              }
-            }
+        match: {
+          queries: {
+            emoji: '🔥'
           }
-        ]
-      },
-      {
-        operationType: 'query',
-        operationName: 'GetUser',
-        routes: [
-          {
-            data: { id: 1, emoji: '🎉' }
-          },
-          {
-            data: { id: 2, emoji: '🔥' },
-            entities: {
-              variables: {
-                id: 2
-              }
-            }
-          }
-        ]
+        }
       }
-    ]
-  }
-];
+    ),
+    graphql.query('GetUser', { data: { user: { id: 1, emoji: '🎉' } } }),
+    graphql.query(
+      'GetUser',
+      { data: { user: { id: 2, emoji: '🔥' } } },
+      {
+        match: {
+          variables: {
+            id: 2
+          }
+        }
+      }
+    )
+  ]
+});
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

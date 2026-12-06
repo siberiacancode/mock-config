@@ -1,47 +1,22 @@
-import type { FlatMockServerConfig } from 'mock-config-server';
+import { mock, rest, startMockServer } from 'mock-config-server';
 
-import { createFlatMockServer, startFlatMockServer } from 'mock-config-server';
-
-export const mockServerConfig: FlatMockServerConfig = [
-  {
-    configs: [
+export const mockServerConfig = mock({
+  configs: [
+    rest.delete('/user/:id', { success: true }),
+    rest.delete(
+      '/user/:id',
+      { success: false },
       {
-        method: 'delete',
-        path: '/users?/:id',
-        routes: [
-          {
-            data: { success: true }
-          },
-          {
-            data: { success: false },
-            entities: {
-              params: {
-                id: 2
-              }
-            }
+        match: {
+          params: {
+            id: '2'
           }
-        ]
-      },
-      {
-        method: 'delete',
-        path: /\/users?\/\d+/,
-        routes: [
-          {
-            data: { success: true }
-          },
-          {
-            data: { success: false },
-            entities: {
-              params: {
-                id: 2
-              }
-            }
-          }
-        ]
+        }
       }
-    ]
-  }
-];
+    ),
+    rest.delete(/^\/users?\/2$/, { success: false }),
+    rest.delete(/^\/users?\/\d+$/, { success: true })
+  ]
+});
 
-createFlatMockServer(mockServerConfig);
-startFlatMockServer(mockServerConfig);
+startMockServer(mockServerConfig);

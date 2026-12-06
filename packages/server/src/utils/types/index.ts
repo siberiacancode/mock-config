@@ -1,6 +1,5 @@
 export * from './context';
 export * from './cors';
-export * from './database';
 export * from './entities';
 export * from './files';
 export * from './graphql';

@@ -2,7 +2,6 @@ import type { Express } from 'express';
 import type { Arguments } from 'yargs';
 
 import type { Cors } from './cors';
-import type { Database, DatabaseConfig, Orm } from './database';
 import type { GraphQLRequestConfig } from './graphql';
 import type { GraphqlTransportWsRequestConfig } from './graphql-transport-ws';
 import type { Interceptor } from './interceptors';
@@ -21,6 +20,7 @@ export type BaseUrl = `/${string}`;
 export interface BaseServerConfig {
   baseUrl?: BaseUrl;
   cors?: Cors;
+  host?: string;
   interceptors?: Interceptor[];
   port?: Port;
   staticPath?: StaticPath;
@@ -28,6 +28,7 @@ export interface BaseServerConfig {
 
 export type MockServerCliArgv = Arguments<{
   baseUrl?: string;
+  host?: string;
   port?: number;
   staticPath?: string;
   config?: string;
@@ -40,7 +41,6 @@ declare global {
   namespace Express {
     interface Request {
       context: {
-        orm: Orm<Database>;
         broadcast: <Response>(response: Response) => void;
       };
       queries: Queries;
@@ -57,14 +57,7 @@ export interface MockServerComponent {
   name?: string;
 }
 
-export interface MockServerSettings {
-  baseUrl?: BaseUrl;
-  cors?: Cors;
-  database?: DatabaseConfig;
-  interceptors?: Interceptor[];
-  port?: Port;
-  staticPath?: StaticPath;
-}
+export interface MockServerSettings extends BaseServerConfig {}
 
 export type MockServerConfig = [
   option: MockServerComponent | MockServerSettings,
