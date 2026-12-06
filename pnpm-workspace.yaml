@@ -10,3 +10,4 @@ publicHoistPattern:
   - vitest
   - lefthook
   - oxfmt
+  - tsrs

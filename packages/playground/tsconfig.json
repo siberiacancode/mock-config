@@ -12,5 +12,5 @@
     "noFallthroughCasesInSwitch": true,
     "sourceMap": true
   },
-  "exclude": ["node_modules"]
+  "exclude": ["dist", "node_modules"]
 }
