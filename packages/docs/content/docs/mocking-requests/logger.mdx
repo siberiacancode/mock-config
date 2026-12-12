@@ -10,49 +10,38 @@ In `mock-config-server` you can log requests and responses using the `log` funct
 ## Quick Example
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock, rest } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    configs: [
-      {
-        path: '/posts',
-        method: 'get',
-        routes: [
-          {
-            interceptors: {
-              request: ({ log }) => {
-                log({
-                  options: {
-                    id: true,
-                    type: true,
-                    timestamp: true,
-                    method: true,
-                    url: true
-                  }
-                });
-              },
-              response: (data, { log }) => {
-                log({
-                  options: {
-                    type: true,
-                    statusCode: true,
-                    method: true,
-                    url: true
-                  },
-                  rewrite: ({ type, statusCode, method, url }) => {
-                    console.info(`${type} ${method}: ${url} => ${statusCode}`);
-                  }
-                });
-                return data;
-              }
-            }
-          }
-        ]
-      }
-    ]
-  }
-];
+export const mockServerConfig = mock({
+  configs: [rest.get('/posts', [])],
+  interceptors: [
+    rest.request.get(({ log }) => {
+      log({
+        options: {
+          id: true,
+          type: true,
+          timestamp: true,
+          method: true,
+          url: true
+        }
+      });
+    }),
+    rest.response.get((data, { log }) => {
+      log({
+        options: {
+          type: true,
+          statusCode: true,
+          method: true,
+          url: true
+        },
+        rewrite: ({ type, statusCode, method, url }) => {
+          console.info(`${type} ${method}: ${url} => ${statusCode}`);
+        }
+      });
+      return data;
+    })
+  ]
+});
 ```
 
 ## How It Works
@@ -162,51 +151,40 @@ For mapped entities (`headers`, `cookies`, `query`, `params`), you can pass `Rec
 - Whitelist has priority if both `true` and `false` are present.
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock, rest } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    configs: [
-      {
-        path: '/posts',
-        method: 'get',
-        routes: [
-          {
-            interceptors: {
-              request: ({ log }) => {
-                log({
-                  // whitelist: only query1 and query2 will be logged
-                  options: {
-                    query: {
-                      query1: true,
-                      query2: true
-                    }
-                  }
-                });
-                log({
-                  // whitelist: only cookie1 and cookie2 will be logged
-                  options: {
-                    cookies: {
-                      cookie1: true,
-                      cookie2: true,
-                      cookie3: false
-                    }
-                  }
-                });
-                log({
-                  // blacklist: all headers will be logged except header1
-                  options: {
-                    headers: {
-                      header1: false
-                    }
-                  }
-                });
-              }
-            }
+export const mockServerConfig = mock({
+  configs: [rest.get('/posts', [])],
+  interceptors: [
+    rest.request.get(({ log }) => {
+      log({
+        // whitelist: only query1 and query2 will be logged
+        options: {
+          queries: {
+            query1: true,
+            query2: true
           }
-        ]
-      }
-    ]
-  }
-];
+        }
+      });
+      log({
+        // whitelist: only cookie1 and cookie2 will be logged
+        options: {
+          cookies: {
+            cookie1: true,
+            cookie2: true,
+            cookie3: false
+          }
+        }
+      });
+      log({
+        // blacklist: all headers will be logged except header1
+        options: {
+          headers: {
+            header1: false
+          }
+        }
+      });
+    })
+  ]
+});
 ```

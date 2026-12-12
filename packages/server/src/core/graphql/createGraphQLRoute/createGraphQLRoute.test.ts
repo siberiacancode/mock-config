@@ -16,10 +16,10 @@ import type {
 } from '@/utils/types';
 
 import { graphql as graphqlInterceptors } from '@/core/interceptors';
-import { parseCookie, urlJoin } from '@/utils/helpers';
+import { calculateMatchWeight, getBaseUrl, parseCookie } from '@/utils/helpers';
 
 import { createGraphQLRoute } from './createGraphQLRoute';
-import { calculateGraphQLRouteConfigWeight, prepareGraphQLRequestArtifacts } from './helpers';
+import { prepareGraphQLRequestArtifacts } from './helpers';
 
 interface GraphqlConfig {
   baseUrl?: BaseUrl;
@@ -51,11 +51,11 @@ const createServer = (
       graphql.configs.reduce((acc, config) => {
         config.routes.forEach((route) => {
           acc.push({
-            baseUrl: urlJoin(baseUrl ?? '/', graphql?.baseUrl ?? '/') as BaseUrl,
+            baseUrl: getBaseUrl(baseUrl, graphql?.baseUrl),
             operationType: config.operationType,
             identifier: config.identifier,
             config: route,
-            weight: calculateGraphQLRouteConfigWeight(route),
+            weight: calculateMatchWeight(route.entities),
             componentInterceptors: graphql.interceptors
           });
         });

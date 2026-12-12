@@ -55,8 +55,7 @@ export const createWsMessageHandler =
         ...context,
         artifacts: rawArtifacts,
         event,
-        frame,
-        requestPathname
+        frame
       });
       return;
     }

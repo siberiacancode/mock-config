@@ -53,7 +53,7 @@ Query parameters describe additional request data, not the route path itself. Us
 When using a string path, you can use special tokens to represent dynamic matching behavior:
 
 - `:id` for a named path parameter
-- `*` for a wildcard segment
+- `*` for the rest of the path, including zero or more segments
 
 ```ts
 rest.get('/users/:id', () => {});

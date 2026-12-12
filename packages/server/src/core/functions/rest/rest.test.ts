@@ -7,15 +7,12 @@ describe('rest', () => {
     const result = rest.get('/users', 'value');
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: 'value',
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: 'value',
+      match: {},
+      settings: {}
     });
   });
 
@@ -24,15 +21,12 @@ describe('rest', () => {
     const result = rest.get('/users', response);
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: response,
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: response,
+      match: {},
+      settings: {}
     });
   });
 
@@ -43,15 +37,12 @@ describe('rest', () => {
     const result = rest.get('/users', response);
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: response,
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: response,
+      match: {},
+      settings: {}
     });
   });
 
@@ -60,15 +51,12 @@ describe('rest', () => {
     const result = rest.get('/users', handler);
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: handler,
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: handler,
+      match: {},
+      settings: {}
     });
   });
 
@@ -84,15 +72,12 @@ describe('rest', () => {
     );
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: expect.any(Function),
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: expect.any(Function),
+      match: {},
+      settings: {}
     });
   });
 
@@ -100,15 +85,12 @@ describe('rest', () => {
     const result = rest.get('/users', rest.file('/tmp/user.json'));
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: expect.any(Function),
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: expect.any(Function),
+      match: {},
+      settings: {}
     });
   });
 
@@ -120,15 +102,12 @@ describe('rest', () => {
     const result = rest.get('/users', handler);
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: expect.any(Function),
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: expect.any(Function),
+      match: {},
+      settings: {}
     });
   });
 
@@ -138,10 +117,10 @@ describe('rest', () => {
       return { count: 2 };
     });
 
-    const [route] = result.routes as [{ data: (params: any) => unknown }];
-    const firstResponse = route.data({});
-    const secondResponse = route.data({});
-    const thirdResponse = route.data({});
+    const routeData = result.data as (params: any) => unknown;
+    const firstResponse = routeData({});
+    const secondResponse = routeData({});
+    const thirdResponse = routeData({});
 
     expect(firstResponse).toStrictEqual({ count: 1 });
     expect(secondResponse).toStrictEqual({ count: 2 });
@@ -155,15 +134,12 @@ describe('rest', () => {
       const result = (rest[method] as any)('/users', { ok: true });
 
       expect(result).toStrictEqual({
+        kind: 'rest',
         method,
         path: '/users',
-        routes: [
-          {
-            data: { ok: true },
-            entities: {},
-            settings: {}
-          }
-        ]
+        data: { ok: true },
+        match: {},
+        settings: {}
       });
     });
   });
@@ -172,15 +148,12 @@ describe('rest', () => {
     const result = rest.get('/users', { ok: true }, { delay: 150, status: 200 });
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: { ok: true },
-          entities: {},
-          settings: { delay: 150, status: 200 }
-        }
-      ]
+      data: { ok: true },
+      match: {},
+      settings: { delay: 150, status: 200 }
     });
   });
 
@@ -200,19 +173,16 @@ describe('rest', () => {
     );
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users',
-      routes: [
-        {
-          data: { ok: true },
-          entities: {
-            headers: {
-              key: 'value'
-            }
-          },
-          settings: { delay: 150, status: 200 }
+      data: { ok: true },
+      match: {
+        headers: {
+          key: 'value'
         }
-      ]
+      },
+      settings: { delay: 150, status: 200 }
     });
   });
 
@@ -220,15 +190,12 @@ describe('rest', () => {
     const result = rest.sse('/users/stream', () => undefined);
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'get',
       path: '/users/stream',
-      routes: [
-        {
-          data: expect.any(Function),
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: expect.any(Function),
+      match: {},
+      settings: {}
     });
   });
 
@@ -236,15 +203,12 @@ describe('rest', () => {
     const result = rest.stream('/users/stream', () => undefined);
 
     expect(result).toStrictEqual({
+      kind: 'rest',
       method: 'post',
       path: '/users/stream',
-      routes: [
-        {
-          data: expect.any(Function),
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: expect.any(Function),
+      match: {},
+      settings: {}
     });
   });
 
@@ -254,8 +218,7 @@ describe('rest', () => {
       client.close();
     });
 
-    const [route] = result.routes as [{ data: (params: any) => unknown }];
-    const routeData = route.data;
+    const routeData = result.data as (params: any) => unknown;
     const setHeader = vi.fn();
     const write = vi.fn();
     const end = vi.fn();
@@ -283,8 +246,7 @@ describe('rest', () => {
       client.close();
     });
 
-    const [route] = result.routes as [{ data: (params: any) => unknown }];
-    const routeData = route.data;
+    const routeData = result.data as (params: any) => unknown;
     const setHeader = vi.fn();
     const write = vi.fn();
     const end = vi.fn();

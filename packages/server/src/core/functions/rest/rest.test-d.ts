@@ -1,5 +1,3 @@
-import type { Response as ExpressResponse } from 'express';
-
 import { describe, expectTypeOf, it } from 'vitest';
 
 import { rest } from './rest';
@@ -11,23 +9,26 @@ describe('rest types', () => {
       params: { params: string };
       queries: { queries: string };
       response: { response: string };
-    }>('/users/:id', ({ request }) => {
-      expectTypeOf(request.body).toEqualTypeOf<{ body: string }>();
-      expectTypeOf(request.params).toEqualTypeOf<{ params: string }>();
-      expectTypeOf(request.queries).toEqualTypeOf<{ queries: string }>();
-      expectTypeOf(request.res).toEqualTypeOf<ExpressResponse<{ response: string }> | undefined>();
+    }>('/users/:id', ({ request, body, params, queries, setCookie, clearCookie, attachment }) => {
+      expectTypeOf(request).toEqualTypeOf<Request>();
+      expectTypeOf(body).toEqualTypeOf<{ body: string }>();
+      expectTypeOf(params).toEqualTypeOf<{ params: string }>();
+      expectTypeOf(queries).toEqualTypeOf<{ queries: string }>();
 
-      return { response: 'value' };
+      const response = Response.json({ response: 'value' });
+      expectTypeOf(setCookie(response, 'key', 'value')).toEqualTypeOf<void>();
+      expectTypeOf(clearCookie(response, 'key')).toEqualTypeOf<void>();
+      expectTypeOf(attachment(response, 'users.csv')).toEqualTypeOf<void>();
+      return response;
     });
+
+    // @ts-expect-error handlers must return a Response
+    rest.get('/users', () => ({ id: 1 }));
   });
 
   it('Should type inline responses and handlers with reserved config fields', () => {
     interface FileResponse {
       file: '/tmp/user.json';
-    }
-
-    interface PollingResponse {
-      polling: [{ response: 'ordinary response data' }];
     }
 
     interface PollingResponse {
@@ -42,15 +43,22 @@ describe('rest types', () => {
       polling: [{ response: 'ordinary response data' }]
     });
 
-    rest.get<{ response: FileResponse }>('/users/file-handler', () => ({
-      file: '/tmp/user.json'
-    }));
+    rest.get<{ response: FileResponse }>('/users/file-handler', () =>
+      Response.json({
+        file: '/tmp/user.json'
+      })
+    );
 
-    rest.get<{ response: PollingResponse }>('/users/polling-handler', () => ({
-      polling: [{ response: 'ordinary response data' }]
-    }));
+    rest.get<{ response: PollingResponse }>('/users/polling-handler', () =>
+      Response.json({
+        polling: [{ response: 'ordinary response data' }]
+      })
+    );
 
-    rest.get<{ response: PollingResponse }>('/users/polling-generator', function* () {
+    rest.get<{ response: PollingResponse }>('/users/polling-generator', function* (): Generator<
+      PollingResponse,
+      PollingResponse
+    > {
       yield {
         polling: [{ response: 'ordinary response data' }]
       };

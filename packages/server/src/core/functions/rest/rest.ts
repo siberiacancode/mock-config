@@ -2,12 +2,12 @@ import type {
   BaseRestRequestConfig,
   Data,
   MaybePromise,
+  OldRestParams,
   RestEntitiesByEntityName,
   RestFileResponse,
   RestMethod,
   RestParams,
   RestRequestConfig,
-  RestRouteConfig,
   RestSettings
 } from '@/utils/types';
 
@@ -20,11 +20,11 @@ import { createFileHandler, createPollingHandler, formatSsePayload } from './hel
 const REST_FILE_CONFIG = Symbol('mock-config-server.rest.file');
 const REST_POLLING_CONFIG = Symbol('mock-config-server.rest.polling');
 
-interface RestRequestInput {
-  body?: unknown;
+interface RestRequestInput<Method extends RestMethod = RestMethod> {
+  body?: Method extends 'get' ? never : unknown;
   params?: unknown;
   queries?: unknown;
-  response?: Data;
+  response?: unknown;
 }
 
 type RestFactorySettings<Method extends RestMethod> = RestSettings & {
@@ -33,14 +33,14 @@ type RestFactorySettings<Method extends RestMethod> = RestSettings & {
 
 type RestInlineResponse<Input extends RestRequestInput> = Input['response'] extends Data
   ? Input['response']
-  : Data;
+  : boolean | number | string | Record<string, unknown> | unknown[] | null | void;
 
-type RestFunction<
+type OldRestFunction<
   Method extends RestMethod,
   Input extends RestRequestInput,
   AdditionalParams = {}
 > = (
-  params: RestParams<
+  params: OldRestParams<
     Method,
     Input['queries'],
     Input['body'],
@@ -50,18 +50,19 @@ type RestFunction<
     AdditionalParams
 ) => MaybePromise<RestInlineResponse<Input>>;
 
+type RestHandlerParams<Method extends RestMethod, Input extends RestRequestInput> = RestParams<
+  Method,
+  Input extends { queries: infer Queries } ? Queries : RestParams['queries'],
+  Input extends { body: infer Body } ? Body : any,
+  Input extends { params: infer Params } ? Params : RestParams['params']
+>;
+
 type RestGeneratorFunction<Method extends RestMethod, Input extends RestRequestInput> = (
-  params: RestParams<
-    Method,
-    Input['queries'],
-    Input['body'],
-    Input['params'],
-    RestInlineResponse<Input>
-  >
+  params: RestHandlerParams<Method, Input>
 ) => Generator<
   RestInlineResponse<Input>,
   RestInlineResponse<Input> | void,
-  RestParams<Method, Input['queries'], Input['body'], Input['params'], RestInlineResponse<Input>>
+  RestHandlerParams<Method, Input>
 >;
 
 interface RestFileObject {
@@ -71,7 +72,7 @@ interface RestFileObject {
 
 type RestPollingItem<Method extends RestMethod, Input extends RestRequestInput> =
   | { file: RestFileResponse; time?: number }
-  | { handler: RestFunction<Method, Input>; time?: number }
+  | { handler: OldRestFunction<Method, Input>; time?: number }
   | { response: RestInlineResponse<Input>; time?: number };
 
 type RestPolling<Method extends RestMethod, Input extends RestRequestInput> = RestPollingItem<
@@ -85,8 +86,8 @@ interface RestPollingObject<Method extends RestMethod, Input extends RestRequest
 }
 
 type RestConfig<Method extends RestMethod, Input extends RestRequestInput> =
+  | ((params: RestHandlerParams<Method, Input>) => MaybePromise<Response>)
   | RestFileObject
-  | RestFunction<Method, Input>
   | RestGeneratorFunction<Method, Input>
   | RestInlineResponse<Input>
   | RestPollingObject<Method, Input>;
@@ -94,35 +95,41 @@ type RestConfig<Method extends RestMethod, Input extends RestRequestInput> =
 const resolveConfigType = <Method extends RestMethod, Input extends RestRequestInput>(
   config: RestConfig<Method, Input>
 ) => {
-  if (typeof config === 'function' && isGeneratorFunction(config))
-    return { type: 'generator' as const, config };
-  if (typeof config === 'function') return { type: 'handler' as const, config };
-  if (typeof config !== 'object' || config === null) return { type: 'data' as const, config };
-  if (REST_POLLING_CONFIG in config) return { type: 'polling' as const, config };
-  if (REST_FILE_CONFIG in config) return { type: 'file' as const, config };
+  if (typeof config === 'function') {
+    if (isGeneratorFunction(config)) return { type: 'generator' as const, config };
+
+    return { type: 'handler' as const, config };
+  }
+
+  if (typeof config === 'object' && config !== null) {
+    if (REST_POLLING_CONFIG in config) return { type: 'polling' as const, config };
+    if (REST_FILE_CONFIG in config) return { type: 'file' as const, config };
+  }
+
   return { type: 'data' as const, config };
 };
 
 const createConfigResolver = <Method extends RestMethod, Input extends RestRequestInput>(
   config: RestConfig<Method, Input>,
   factorySettings: RestFactorySettings<Method> = {}
-): RestRouteConfig<Method> => {
+): Pick<BaseRestRequestConfig<Method>, 'data' | 'match' | 'settings'> => {
   const resolvedConfig = resolveConfigType(config);
-  const { match: entities = {}, ...settings } = factorySettings;
+  const { match = {}, ...settings } = factorySettings;
 
   switch (resolvedConfig.type) {
+    case 'handler':
     case 'data': {
       return {
         data: resolvedConfig.config,
-        entities,
+        match,
         settings
       };
     }
 
     case 'file': {
       return {
-        data: createFileHandler<Method>(resolvedConfig.config.file),
-        entities,
+        data: createFileHandler(resolvedConfig.config.file),
+        match,
         settings
       };
     }
@@ -142,7 +149,7 @@ const createConfigResolver = <Method extends RestMethod, Input extends RestReque
         }
 
         if ('file' in item) {
-          return { data: createFileHandler<Method>(item.file), time: item.time };
+          return { data: createFileHandler(item.file), time: item.time };
         }
 
         throw new Error(`Unexpected polling item kind: ${JSON.stringify(item, null, 2)}`);
@@ -150,7 +157,7 @@ const createConfigResolver = <Method extends RestMethod, Input extends RestReque
 
       return {
         data: createPollingHandler(normalizedPolling),
-        entities,
+        match,
         settings
       };
     }
@@ -158,15 +165,7 @@ const createConfigResolver = <Method extends RestMethod, Input extends RestReque
     case 'generator': {
       const config = resolvedConfig.config as RestGeneratorFunction<Method, Input>;
       const generator = createGenerator(config);
-      return { data: generator, entities, settings };
-    }
-
-    case 'handler': {
-      return {
-        data: resolvedConfig.config,
-        entities,
-        settings
-      };
+      return { data: generator, match, settings };
     }
 
     default: {
@@ -176,15 +175,16 @@ const createConfigResolver = <Method extends RestMethod, Input extends RestReque
 };
 
 const createRestFactory = <Method extends RestMethod>(method: Method) => {
-  function createRequestConfig<Input extends RestRequestInput = RestRequestInput>(
+  function createRequestConfig<Input extends RestRequestInput<Method> = RestRequestInput<Method>>(
     path: RestRequestConfig['path'],
     config: RestConfig<Method, Input>,
     settings?: RestFactorySettings<Method>
   ): BaseRestRequestConfig<Method> {
     return {
+      kind: 'rest',
       method,
       path,
-      routes: [createConfigResolver(config, settings)]
+      ...createConfigResolver(config, settings)
     };
   }
 
@@ -205,14 +205,14 @@ interface RestSseClient<Response extends string> {
 
 const createSseRestFactory = <Method extends 'get' | 'post'>(method: Method) => {
   function createSseRequestConfig<
-    Input extends RestRequestInput = RestRequestInput,
+    Input extends RestRequestInput<Method> = RestRequestInput<Method>,
     Response extends string = string
   >(
     path: RestRequestConfig['path'],
-    handler: RestFunction<Method, Input, { client: RestSseClient<Response> }>,
+    handler: OldRestFunction<Method, Input, { client: RestSseClient<Response> }>,
     settings?: RestFactorySettings<Method>
   ): BaseRestRequestConfig<Method> {
-    const wrapperHandler: RestFunction<Method, Input> = (params) => {
+    const wrapperHandler: OldRestFunction<Method, Input> = (params) => {
       params.setHeader('connection', 'keep-alive');
       params.setHeader('content-type', 'text/event-stream');
       params.setHeader('cache-control', 'no-cache');
@@ -231,24 +231,29 @@ const createSseRestFactory = <Method extends 'get' | 'post'>(method: Method) => 
       return handler({ ...params, client });
     };
 
+    const { match = {}, ...routeSettings } = settings ?? {};
+
     return {
+      kind: 'rest',
       method,
       path,
-      routes: [createConfigResolver(wrapperHandler, settings)]
+      data: wrapperHandler,
+      match,
+      settings: routeSettings
     };
   }
 
   return createSseRequestConfig;
 };
 
-const file = <Path extends RestFileResponse>(path: Path): RestFileObject => ({
+const file = (path: RestFileResponse): RestFileObject => ({
   [REST_FILE_CONFIG]: true,
   file: path
 });
 
 const polling = <
   Method extends RestMethod = RestMethod,
-  Input extends RestRequestInput = RestRequestInput
+  Input extends RestRequestInput<Method> = RestRequestInput<Method>
 >(
   value: RestPollingObject<Method, Input>['polling']
 ): RestPollingObject<Method, Input> => ({

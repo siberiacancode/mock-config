@@ -6,7 +6,7 @@ import { matchGraphQLRequestArtifacts } from './matchGraphQLRequestArtifacts';
 
 const makeArtifact = (overrides: Partial<GraphQLRequestArtifact>): GraphQLRequestArtifact =>
   ({
-    baseUrl: '/',
+    baseUrl: '',
     operationType: 'query',
     identifier: 'GetUsers',
     config: { data: { ok: true } },
@@ -31,7 +31,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'GetUsers' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'mutation',
         operationName: 'GetUsers'
       }
@@ -43,7 +43,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'query { User { name } }' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         query: `query  {
           User  {  name  }
@@ -57,7 +57,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: /^\{User\{name\}\}$/ })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         query: `query {
           User { name }
@@ -71,7 +71,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'GetUsers' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         operationName: 'GetUsers'
       }
@@ -83,7 +83,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'GetUsers' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         query: 'query GetUsers { users { id } }',
         operationName: 'GetUsers'
@@ -96,7 +96,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: /^Get(.+?)sers$/g })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         operationName: 'GetUsers'
       }
@@ -108,7 +108,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'user:created' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         eventName: 'user:created'
       }
@@ -120,7 +120,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'users' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         query: 'query GetUsers { users { id } }',
         eventName: 'users'
@@ -136,7 +136,7 @@ describe('matchGraphQLRequestArtifacts', () => {
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [artifact],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         query: 'query GetUsers { users { id } }',
         operationName: 'GetOther',

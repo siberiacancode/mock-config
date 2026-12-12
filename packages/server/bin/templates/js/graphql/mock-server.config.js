@@ -9,7 +9,7 @@ const users = [
 ];
 
 export default mock(
-  { port: 7777, baseUrl: '/' },
+  { port: 7777 },
   {
     name: 'graphql',
     baseUrl: '/graphql',

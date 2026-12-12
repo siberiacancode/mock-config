@@ -11,9 +11,9 @@ import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/cor
 import {
   asyncHandler,
   getGraphQLInput,
-  normalizeUrl,
   parseGraphQLQuery,
-  sleep
+  sleep,
+  trimTrailingSlashes
 } from '@/utils/helpers';
 
 import { isGraphQLRequestMatchedByEntities, matchGraphQLRequestArtifacts } from './helpers';
@@ -50,7 +50,7 @@ export const createGraphQLRoute = ({
       const matchedRequestArtifacts = matchGraphQLRequestArtifacts({
         artifacts: graphQLRequestArtifacts,
         meta: {
-          path: normalizeUrl(request.path),
+          path: trimTrailingSlashes(request.path),
           query: graphQLInput.query,
           eventName: query.eventName,
           operationType: query.operationType,

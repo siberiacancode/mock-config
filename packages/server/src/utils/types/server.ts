@@ -27,10 +27,10 @@ export interface BaseServerConfig {
 }
 
 export type MockServerCliArgv = Arguments<{
-  baseUrl?: string;
+  baseUrl?: BaseUrl;
   host?: string;
   port?: number;
-  staticPath?: string;
+  staticPath?: `/${string}`;
   config?: string;
   watch?: boolean;
 }>;
@@ -48,6 +48,10 @@ declare global {
   }
 }
 
+export interface MockServerEngine {
+  handleRequest: (request: Request) => Promise<Response>;
+}
+
 export interface MockServerComponent {
   baseUrl?: BaseUrl;
   configs: Array<
@@ -59,7 +63,7 @@ export interface MockServerComponent {
 
 export interface MockServerSettings extends BaseServerConfig {}
 
-export type MockServerConfig = [
-  option: MockServerComponent | MockServerSettings,
-  ...mockServerComponents: MockServerComponent[]
-];
+export interface MockServerConfig {
+  components: MockServerComponent[];
+  settings: MockServerSettings;
+}

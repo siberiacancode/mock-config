@@ -5,10 +5,10 @@ import type { RestRequestArtifact } from '@/utils/types';
 import { matchRestRequestArtifacts } from './matchRestRequestArtifacts';
 
 const makeArtifact = (overrides: Partial<RestRequestArtifact>): RestRequestArtifact => ({
-  baseUrl: '/',
+  baseUrl: '',
   method: 'get',
   path: '/users',
-  config: { data: { ok: true } },
+  data: { ok: true },
   weight: 0,
   ...overrides
 });
@@ -24,6 +24,7 @@ describe('matchRestRequestArtifacts', () => {
       ],
       meta: { method: 'get', path: '/v2/users' }
     });
+
     expect(matched).toHaveLength(0);
   });
 
@@ -32,6 +33,7 @@ describe('matchRestRequestArtifacts', () => {
       artifacts: [makeArtifact({ method: 'post' })],
       meta: { method: 'get', path: '/users' }
     });
+
     expect(matched).toHaveLength(0);
   });
 
@@ -39,12 +41,13 @@ describe('matchRestRequestArtifacts', () => {
     const matched = matchRestRequestArtifacts({
       artifacts: [
         makeArtifact({
-          baseUrl: '/',
+          baseUrl: '',
           path: /^\/us(.+?)rs$/
         })
       ],
       meta: { method: 'get', path: '/users' }
     });
+
     expect(matched).toHaveLength(1);
   });
 
@@ -58,6 +61,7 @@ describe('matchRestRequestArtifacts', () => {
       ],
       meta: { method: 'get', path: '/api/users' }
     });
+
     expect(matched).toHaveLength(1);
   });
 
@@ -71,6 +75,7 @@ describe('matchRestRequestArtifacts', () => {
       ],
       meta: { method: 'get', path: '/api/users' }
     });
+
     expect(matched).toHaveLength(0);
   });
 
@@ -84,6 +89,7 @@ describe('matchRestRequestArtifacts', () => {
       ],
       meta: { method: 'get', path: '/api/users/1' }
     });
+
     expect(matched).toHaveLength(1);
   });
 
@@ -97,6 +103,7 @@ describe('matchRestRequestArtifacts', () => {
       ],
       meta: { method: 'get', path: '/api/users/profile/details' }
     });
+
     expect(matched).toHaveLength(1);
   });
 
@@ -110,6 +117,7 @@ describe('matchRestRequestArtifacts', () => {
       ],
       meta: { method: 'get', path: '/api/users/1/profile/details' }
     });
+
     expect(matched).toHaveLength(1);
   });
 
@@ -118,6 +126,7 @@ describe('matchRestRequestArtifacts', () => {
       artifacts: [makeArtifact({ path: '/users' })],
       meta: { method: 'get', path: '/user' }
     });
+
     expect(matched).toHaveLength(0);
   });
 });

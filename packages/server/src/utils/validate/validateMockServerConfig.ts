@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { PlainObject } from '@/utils/types';
+import type { MockServerConfig } from '@/utils/types';
 
 import { baseUrlSchema } from './baseUrlSchema/baseUrlSchema';
 import { corsSchema } from './corsSchema/corsSchema';
@@ -16,13 +16,7 @@ import { staticPathSchema } from './staticPathSchema/staticPathSchema';
 import { plainObjectSchema } from './utils';
 import { wsRequestConfigSchema } from './wsRequestConfigSchema/wsRequestConfigSchema';
 
-export const validateMockServerConfig = (mockServerConfig: PlainObject) => {
-  if (!mockServerConfig.length) {
-    throw new Error(
-      'Config should contain at least one element; see our doc (https://github.com/siberiacancode/mock-config-server) for more information'
-    );
-  }
-
+export const validateMockServerConfig = (mockServerConfig: MockServerConfig) => {
   const mockServerSettingsSchema = z.strictObject({
     baseUrl: baseUrlSchema.optional(),
     host: hostSchema.optional(),
@@ -46,9 +40,10 @@ export const validateMockServerConfig = (mockServerConfig: PlainObject) => {
     )
   });
 
-  const mockServerConfigSchema = z
-    .tuple([plainObjectSchema(mockServerSettingsSchema).or(mockServerComponentSchema)])
-    .rest(mockServerComponentSchema);
+  const mockServerConfigSchema = z.strictObject({
+    settings: plainObjectSchema(mockServerSettingsSchema),
+    components: z.array(mockServerComponentSchema)
+  });
 
   const validationMockServerConfigSchemaResult = mockServerConfigSchema.safeParse(mockServerConfig);
 

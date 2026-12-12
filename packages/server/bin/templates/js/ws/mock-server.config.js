@@ -1,7 +1,7 @@
 import { mock, ws } from 'mock-config-server';
 
 export default mock(
-  { port: 7777, baseUrl: '/' },
+  { port: 7777 },
   {
     name: 'ws',
     baseUrl: '/ws',

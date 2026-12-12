@@ -3,7 +3,6 @@ import type { ExecutionResult } from 'graphql';
 
 import type { MappedEntity, VariablesEntity } from './entities';
 import type { Interceptor } from './interceptors';
-import type { BaseUrl } from './server';
 import type { MaybePromise } from './utils';
 import type { PlainObject } from './values';
 
@@ -72,7 +71,9 @@ export type GraphQLDataResponseFunction = (
   params: GraphQLParams
 ) => MaybePromise<GraphQLExecutionResult>;
 export type GraphQLDataResponse =
-  GraphQLDataResponseFunction | GraphQLDataResponseGenerator | GraphQLExecutionResult;
+  | GraphQLDataResponseFunction
+  | GraphQLDataResponseGenerator
+  | GraphQLExecutionResult;
 
 export interface GraphQLRouteConfig {
   data: GraphQLDataResponse;
@@ -87,7 +88,7 @@ export interface GraphQLRequestConfig {
 }
 
 export interface GraphQLRequestArtifact {
-  baseUrl: BaseUrl;
+  baseUrl: string;
   componentInterceptors?: Interceptor[];
   config: GraphQLRouteConfig;
   identifier: GraphQLIdentifier;

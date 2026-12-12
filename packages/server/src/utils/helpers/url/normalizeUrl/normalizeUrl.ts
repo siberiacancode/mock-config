@@ -1,7 +1,5 @@
-export const normalizeUrl = (url: string) => {
-  if (!url || url === '/') return '/';
+const TRAILING_SLASHES = /\/+$/;
 
-  const normalizedUrl = url.replace(/\/+$/g, '');
+export const trimTrailingSlashes = (url: string) => url.replace(TRAILING_SLASHES, '');
 
-  return normalizedUrl || '/';
-};
+export const normalizeUrl = (url: string) => trimTrailingSlashes(url) || '/';

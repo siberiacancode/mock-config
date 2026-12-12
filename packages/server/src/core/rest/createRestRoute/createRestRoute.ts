@@ -1,12 +1,19 @@
 import type { Express } from 'express';
 
-import type { Interceptor, RestMethod, RestParams, RestRequestArtifact } from '@/utils/types';
+import type {
+  Data,
+  Interceptor,
+  OldRestDataResponseFunction,
+  OldRestParams,
+  RestMethod,
+  RestRequestArtifact
+} from '@/utils/types';
 
 import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
-import { asyncHandler, normalizeUrl, sleep, urlJoin } from '@/utils/helpers';
+import { asyncHandler, normalizeUrl, sleep } from '@/utils/helpers';
 
 import {
-  generatePathRegex,
+  extractPathParams,
   isRestRequestMatchedByEntities,
   matchRestRequestArtifacts
 } from './helpers';
@@ -16,22 +23,6 @@ interface CreateRestRoutesParams {
   server: Express;
   serverInterceptors?: Interceptor[];
 }
-
-const extractPathParams = (artifact: RestRequestArtifact, path: string) => {
-  if (artifact.path instanceof RegExp) return {};
-
-  const fullPath = urlJoin(artifact.baseUrl, artifact.path);
-  const keys = fullPath.match(/:[^/]+/g)?.map((key) => key.slice(1)) ?? [];
-  if (!keys.length) return {};
-
-  const match = path.match(generatePathRegex(fullPath));
-  if (!match) return {};
-
-  return keys.reduce<Record<string, string>>((acc, key, index) => {
-    acc[key] = decodeURIComponent(match[index + 1]);
-    return acc;
-  }, {});
-};
 
 export const createRestRoute = ({
   server,
@@ -48,19 +39,20 @@ export const createRestRoute = ({
 
       const previousParams = { ...request.params };
 
+      const requestPath = normalizeUrl(request.path);
       const matchedRequestArtifacts = matchRestRequestArtifacts({
         artifacts: restRequestArtifacts,
         meta: {
           method: requestMethod,
-          path: normalizeUrl(request.path)
+          path: requestPath
         }
       });
 
       if (!matchedRequestArtifacts.length) return next();
 
       const matchedRouteConfig = matchedRequestArtifacts.find((artifact) => {
-        request.params = extractPathParams(artifact, request.path);
-        return isRestRequestMatchedByEntities(request, artifact.config.entities);
+        request.params = extractPathParams(artifact, requestPath);
+        return isRestRequestMatchedByEntities(request, artifact.match);
       });
 
       if (!matchedRouteConfig) {
@@ -73,8 +65,8 @@ export const createRestRoute = ({
         matchedRouteConfig.componentInterceptors ?? []
       );
 
-      if (matchedRouteConfig.config.settings?.status) {
-        response.statusCode = matchedRouteConfig.config.settings.status;
+      if (matchedRouteConfig.settings?.status) {
+        response.statusCode = matchedRouteConfig.settings.status;
       }
 
       // ✅ important:
@@ -82,11 +74,11 @@ export const createRestRoute = ({
       // this code should place before response interceptors for giving opportunity to rewrite 'Cache-Control' header
       if (request.method === 'GET') response.set('Cache-control', 'no-store');
 
-      const params: RestParams = {
+      const params: OldRestParams = {
         request,
         response,
         next,
-        entities: matchedRouteConfig.config.entities ?? {},
+        entities: matchedRouteConfig.match ?? {},
         broadcast: (payload) => {
           request.context.broadcast(payload);
         },
@@ -122,14 +114,13 @@ export const createRestRoute = ({
         }
       };
 
-      const resolvedData =
-        typeof matchedRouteConfig.config.data === 'function'
-          ? await matchedRouteConfig.config.data(params)
-          : matchedRouteConfig.config.data;
+      const routeData: Data | OldRestDataResponseFunction = matchedRouteConfig.data;
+      const resolvedData = typeof routeData === 'function' ? await routeData(params) : routeData;
 
       if (response.headersSent) {
         return;
       }
+
       const data = await callHttpResponseInterceptors(
         {
           data: resolvedData,
@@ -143,8 +134,8 @@ export const createRestRoute = ({
         }
       );
 
-      if (matchedRouteConfig.config.settings?.delay) {
-        await sleep(matchedRouteConfig.config.settings.delay);
+      if (matchedRouteConfig.settings?.delay) {
+        await sleep(matchedRouteConfig.settings.delay);
       }
 
       if (response.headersSent) {

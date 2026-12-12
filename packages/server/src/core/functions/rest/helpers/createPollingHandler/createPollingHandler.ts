@@ -1,8 +1,8 @@
-import type { RestDataResponseFunction, RestMethod, RestPollingItem } from '@/utils/types';
+import type { OldRestDataResponseFunction, RestMethod, RestPollingItem } from '@/utils/types';
 
 export const createPollingHandler = <Method extends RestMethod>(
   polling: RestPollingItem<Method>[]
-): RestDataResponseFunction<Method> => {
+): OldRestDataResponseFunction<Method> => {
   let pollingIndex = 0;
   let timeoutInProgress = false;
 

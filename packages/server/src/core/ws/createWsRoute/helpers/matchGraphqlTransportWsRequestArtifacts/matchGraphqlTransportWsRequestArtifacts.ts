@@ -2,8 +2,6 @@ import { parse, print, stripIgnoredCharacters } from 'graphql';
 
 import type { GraphqlTransportWsRequestArtifact } from '@/utils/types';
 
-import { normalizeUrl } from '@/utils/helpers';
-
 const normalizeGraphQLDocument = (value: string) => {
   try {
     return stripIgnoredCharacters(print(parse(value)));
@@ -28,9 +26,7 @@ export const matchGraphqlTransportWsRequestArtifacts = ({
   meta
 }: MatchGraphqlTransportWsRequestArtifactsParams) =>
   artifacts.filter((artifact) => {
-    if (normalizeUrl(meta.path) !== normalizeUrl(artifact.baseUrl)) {
-      return false;
-    }
+    if (meta.path !== artifact.baseUrl) return false;
 
     if (artifact.operationType !== meta.operationType) return false;
 

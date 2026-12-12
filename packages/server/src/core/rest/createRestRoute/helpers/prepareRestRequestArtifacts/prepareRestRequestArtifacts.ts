@@ -1,43 +1,15 @@
 import type { RestRequestArtifact } from '@/utils/types';
 
-const getPathPartPriority = (part: string) => {
-  if (part.includes('*')) return 2;
-  if (part.startsWith(':')) return 1;
-  return 0;
-};
+import { normalizeUrl } from '@/utils/helpers';
 
-export const prepareRestRequestArtifacts = (requestArtifacts: RestRequestArtifact[]) => {
-  const sortedByPathRequestArtifacts = requestArtifacts
-    .toSorted((first, second) => second.weight - first.weight)
-    .toSorted(({ path: firstPath }, { path: secondPath }) => {
-      // ✅ important:
-      // do not compare RegExp paths with string paths
-      if (firstPath instanceof RegExp || secondPath instanceof RegExp) return 0;
+import { comparePathPriority } from '../comparePathPriority/comparePathPriority';
 
-      const firstPathParts = firstPath.split('/');
-      const secondPathParts = secondPath.split('/');
-      const minimalPathPartsLength = Math.min(firstPathParts.length, secondPathParts.length);
+const getArtifactFullPath = ({ baseUrl, path }: RestRequestArtifact) =>
+  typeof path === 'string' ? normalizeUrl(baseUrl + path) : path;
 
-      // ✅ important:
-      // prioritize more specific path parts: static segment > route parameter > wildcard
-      for (let i = 0; i < minimalPathPartsLength; i += 1) {
-        const firstPathPart = firstPathParts[i];
-        const secondPathPart = secondPathParts[i];
-
-        if (firstPathPart === secondPathPart) continue;
-
-        const firstPathPartPriority = getPathPartPriority(firstPathPart);
-        const secondPathPartPriority = getPathPartPriority(secondPathPart);
-
-        if (firstPathPartPriority !== secondPathPartPriority) {
-          return firstPathPartPriority - secondPathPartPriority;
-        }
-
-        return 0;
-      }
-
-      return 0;
-    });
-
-  return sortedByPathRequestArtifacts;
-};
+export const prepareRestRequestArtifacts = (requestArtifacts: RestRequestArtifact[]) =>
+  requestArtifacts.toSorted(
+    (first, second) =>
+      comparePathPriority(getArtifactFullPath(first), getArtifactFullPath(second)) ||
+      second.weight - first.weight
+  );

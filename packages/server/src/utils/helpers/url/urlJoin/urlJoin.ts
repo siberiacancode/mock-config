@@ -1,4 +1,6 @@
-import path from 'node:path';
+import { join } from 'pathe';
+
+const WINDOWS_LONG_PATH_PREFIX = /^\\\\\?\\/;
 
 export const urlJoin = (...paths: string[]) =>
-  path.posix.join(...paths.map((path) => path.replace(/^\\\\\?\\/, '').replace(/\\/g, '/')));
+  join(...paths.map((path) => path.replace(WINDOWS_LONG_PATH_PREFIX, '').replaceAll('\\', '/')));

@@ -14,7 +14,7 @@ const users: User[] = [
 ];
 
 export default mock(
-  { port: 7777, baseUrl: '/' },
+  { port: 7777 },
   {
     name: 'rest',
     configs: [

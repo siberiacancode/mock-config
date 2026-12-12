@@ -15,7 +15,6 @@ import type {
 import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
 import type { GraphqlTransportWsRouteConfig } from './graphql-transport-ws';
 import type { Interceptor } from './interceptors';
-import type { BaseUrl } from './server';
 import type { MaybePromise } from './utils';
 import type { Data } from './values';
 
@@ -48,7 +47,7 @@ export interface WsFrameText {
 export type WsFrame = WsFrameBinary | WsFrameText;
 
 interface BaseWsRequestArtifact {
-  baseUrl: BaseUrl;
+  baseUrl: string;
   componentInterceptors?: Interceptor[];
   weight: number;
 }
@@ -190,10 +189,16 @@ export interface GraphqlTransportWsRequestArtifact extends BaseWsRequestArtifact
 /* unions */
 
 export type WsRouteConfig =
-  WsCloseRouteConfig | WsConnectionRouteConfig | WsErrorRouteConfig | WsRawRouteConfig;
+  | WsCloseRouteConfig
+  | WsConnectionRouteConfig
+  | WsErrorRouteConfig
+  | WsRawRouteConfig;
 
 export type WsRequestConfig =
-  WsCloseRequestConfig | WsConnectionRequestConfig | WsErrorRequestConfig | WsRawRequestConfig;
+  | WsCloseRequestConfig
+  | WsConnectionRequestConfig
+  | WsErrorRequestConfig
+  | WsRawRequestConfig;
 
 export type WsRequestArtifact =
   | CloseWsRequestArtifact
