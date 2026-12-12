@@ -9,21 +9,18 @@ For more details about CORS, [see](https://developer.mozilla.org/ru/docs/Web/HTT
 ## Quick Example
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    cors: {
-      origin: ['http://localhost:3000', /\.example\.com$/],
-      methods: ['GET'],
-      allowedHeaders: ['accept'],
-      exposedHeaders: ['accept'],
-      maxAge: 3600,
-      credentials: true
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  cors: {
+    origin: ['http://localhost:3000', /\.example\.com$/],
+    methods: ['GET'],
+    allowedHeaders: ['accept'],
+    exposedHeaders: ['accept'],
+    maxAge: 3600,
+    credentials: true
+  }
+});
 ```
 
 ## Parameters
@@ -34,16 +31,13 @@ Type: <code>((request: Request) => <a href='./references/Cors#CorsOrigin'>CorsOr
 Defines which origins are allowed to access the server. Use a string for a single origin, a RegExp for pattern matching, an array for multiple origins, or a function for dynamic rules.
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    cors: {
-      origin: ['https://example.com', /\.example\.com$/]
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  cors: {
+    origin: ['https://example.com', /\.example\.com$/]
+  }
+});
 ```
 
 ### methods
@@ -52,16 +46,14 @@ Type: `Array<GET | POST | DELETE | PUT | PATCH | OPTIONS>`
 Allowed HTTP methods. Defaults to `GET,OPTIONS,PUT,PATCH,POST,DELETE`. Include `OPTIONS` if you expect preflight requests.
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    cors: {
-      methods: ['GET', 'POST', 'OPTIONS']
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  cors: {
+    origin: 'https://app.example.com',
+    methods: ['GET', 'POST', 'OPTIONS']
+  }
+});
 ```
 
 ### allowedHeaders
@@ -70,16 +62,14 @@ Type: `string[]`
 Allowed request headers. Default is `*`. List the headers your client actually sends.
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    cors: {
-      allowedHeaders: ['Content-Type', 'Authorization']
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  cors: {
+    origin: 'https://app.example.com',
+    allowedHeaders: ['Content-Type', 'Authorization']
+  }
+});
 ```
 
 ### exposedHeaders
@@ -88,16 +78,14 @@ Type: `string[]`
 Response headers exposed to browser JavaScript. Default is `*`. Use this when the frontend needs to read custom response headers.
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    cors: {
-      exposedHeaders: ['X-Request-Id']
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  cors: {
+    origin: 'https://app.example.com',
+    exposedHeaders: ['X-Request-Id']
+  }
+});
 ```
 
 ### credentials
@@ -106,17 +94,14 @@ Type: `boolean`
 Whether to expose the response to frontend JavaScript when using credentials. Default is `true`. Enable when you use `credentials: "include"` on the client (cookies, auth).
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    cors: {
-      origin: 'https://app.example.com',
-      credentials: true
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  cors: {
+    origin: 'https://app.example.com',
+    credentials: true
+  }
+});
 ```
 
 ### maxAge
@@ -125,14 +110,12 @@ Type: `number`
 How long the preflight response can be cached (in seconds). Default is `3600`. Increasing `maxAge` reduces preflight requests.
 
 ```typescript
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    cors: {
-      maxAge: 600
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  cors: {
+    origin: 'https://app.example.com',
+    maxAge: 600
+  }
+});
 ```

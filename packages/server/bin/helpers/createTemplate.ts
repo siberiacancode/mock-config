@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { APP_PATH, DEFAULT } from '@/utils/constants';
+import { DEFAULT } from '@/utils/constants';
+
+import { APP_PATH } from '../../src/utils/constants/appPath';
 
 interface CreateTemplateOptions {
   apiType: 'full' | 'graphql-playground' | 'graphql' | 'rest-playground' | 'rest' | 'ws';
@@ -24,12 +26,11 @@ export const createTemplate = (options: CreateTemplateOptions) => {
     );
   }
 
+  const baseUrl = options.baseUrl === '/' ? '' : `, baseUrl: '${options.baseUrl}'`;
   mockServerConfig = mockServerConfig.replace(
     `port: ${DEFAULT.PORT}`,
-    `port: ${options.port.toString()}`
+    `port: ${options.port}${baseUrl}`
   );
-
-  mockServerConfig = mockServerConfig.replace("baseUrl: '/'", `baseUrl: '${options.baseUrl}'`);
 
   fs.writeFileSync(`${APP_PATH}/mock-server.config.${language}`, mockServerConfig);
 };

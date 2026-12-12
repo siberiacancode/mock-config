@@ -1,5 +1,3 @@
-import type { Request } from 'express';
-
 import type { Entries, RestEntitiesByEntityName, RestRequestArtifact } from '@/utils/types';
 
 import { isComparator, resolveEntityValues } from '@/utils/helpers';
@@ -7,22 +5,29 @@ import { isComparator, resolveEntityValues } from '@/utils/helpers';
 import { equals } from '../../../../entities';
 
 export const isRestRequestMatchedByEntities = (
-  request: Request,
-  entities: RestRequestArtifact['config']['entities']
+  request: {
+    body?: unknown;
+    cookies: Record<string, unknown>;
+    headers: Record<string, unknown>;
+    params: Record<string, unknown>;
+    queries: Record<string, unknown>;
+  },
+  match: RestRequestArtifact['match']
 ) => {
-  if (!entities) return true;
+  if (!match) return true;
 
-  const entityEntries = Object.entries(entities) as Entries<Required<RestEntitiesByEntityName>>;
+  const entityEntries = Object.entries(match) as Entries<Required<RestEntitiesByEntityName>>;
 
   return entityEntries.every(([entityName, valueOrComparator]) => {
-    const actualEntity = request[entityName];
-
     if (isComparator(valueOrComparator)) {
-      return resolveEntityValues({ actual: actualEntity, comparator: valueOrComparator });
+      return resolveEntityValues({ actual: request[entityName], comparator: valueOrComparator });
     }
 
     if (entityName === 'body') {
-      return resolveEntityValues({ actual: actualEntity, comparator: equals(valueOrComparator) });
+      return resolveEntityValues({
+        actual: request[entityName],
+        comparator: equals(valueOrComparator)
+      });
     }
 
     const mappedEntityEntries = Object.entries(valueOrComparator) as Entries<
@@ -30,12 +35,10 @@ export const isRestRequestMatchedByEntities = (
     >;
 
     return mappedEntityEntries.every(([entityPropertyKey, valueOrComparator]) => {
-      // ✅ important:
-      // transform header keys to lower case
-      // because browsers send headers in lowercase
+      // Fetch and Express expose header names in lowercase.
       const actualPropertyKey =
         entityName === 'headers' ? entityPropertyKey.toLowerCase() : entityPropertyKey;
-      const actualPropertyValue = actualEntity[actualPropertyKey];
+      const actualPropertyValue = request[entityName][actualPropertyKey];
 
       const comparator = isComparator(valueOrComparator)
         ? valueOrComparator

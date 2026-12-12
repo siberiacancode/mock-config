@@ -11,11 +11,7 @@ import { sleep } from '@/utils/helpers';
 
 import type { WsHandlerContext } from '../../../types';
 
-import {
-  isRawRequestMatchedByEntities,
-  matchRawRequestArtifacts,
-  sendWsData
-} from '../../../../helpers';
+import { isRawRequestMatchedByEntities, sendWsData } from '../../../../helpers';
 
 export const RAW_WS_META: WsInterceptorMeta = {
   type: 'ws',
@@ -27,7 +23,6 @@ interface HandleRawWsMessageParams extends WsHandlerContext {
   artifacts: RawWsRequestArtifact[];
   event: WsEventContext;
   frame: WsFrame;
-  requestPathname: string;
 }
 
 export const handleRawWsMessage = async ({
@@ -35,17 +30,15 @@ export const handleRawWsMessage = async ({
   frame,
   handshake,
   artifacts,
-  requestPathname,
   serverInterceptors,
   socket,
   broadcast,
   send,
   setDelay
 }: HandleRawWsMessageParams) => {
-  const matchedArtifact = matchRawRequestArtifacts({
-    artifacts,
-    meta: { path: requestPathname }
-  }).find((artifact) => isRawRequestMatchedByEntities(frame, artifact.config.entities));
+  const matchedArtifact = artifacts.find((artifact) =>
+    isRawRequestMatchedByEntities(frame, artifact.config.entities)
+  );
 
   if (!matchedArtifact) return;
 

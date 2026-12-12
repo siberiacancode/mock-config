@@ -7,7 +7,7 @@ import { matchGraphqlTransportWsRequestArtifacts } from './matchGraphqlTransport
 const makeArtifact = (overrides: Partial<GraphqlTransportWsRequestArtifact>) =>
   ({
     type: 'graphql-ws',
-    baseUrl: '/',
+    baseUrl: '',
     operationType: 'subscription',
     identifier: 'Users',
     config: { data: { ok: true } },
@@ -32,7 +32,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'Users' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'query',
         operationName: 'Users'
       }
@@ -44,7 +44,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'subscription Users { id }' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         query: 'subscription  Users  {  id  }'
       }
@@ -56,7 +56,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: /^subscription.*Users\{id\}$/ })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         query: 'subscription  Users  {  id  }'
       }
@@ -68,7 +68,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'Users' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         operationName: 'Users'
       }
@@ -80,7 +80,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'Users' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         query: 'subscription Users { id }',
         operationName: 'Users'
@@ -93,7 +93,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: /^users$/g })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         operationName: 'users'
       }
@@ -105,7 +105,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'users:created' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         eventName: 'users:created'
       }
@@ -117,7 +117,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [makeArtifact({ identifier: 'users' })],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         query: 'subscription UsersSub { users { id } }',
         eventName: 'users'
@@ -133,7 +133,7 @@ describe('matchGraphqlTransportWsRequestArtifacts', () => {
     const matched = matchGraphqlTransportWsRequestArtifacts({
       artifacts: [artifact],
       meta: {
-        path: '/',
+        path: '',
         operationType: 'subscription',
         operationName: 'Other',
         eventName: 'users:created'

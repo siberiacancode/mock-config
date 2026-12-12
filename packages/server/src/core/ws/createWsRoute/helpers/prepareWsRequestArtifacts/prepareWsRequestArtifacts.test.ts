@@ -6,7 +6,7 @@ import { prepareWsRequestArtifacts } from './prepareWsRequestArtifacts';
 
 const makeArtifact = (overrides: Partial<WsRequestArtifact>): WsRequestArtifact =>
   ({
-    baseUrl: '/',
+    baseUrl: '',
     type: 'graphql-ws',
     operationType: 'subscription',
     identifier: 'Subscription',

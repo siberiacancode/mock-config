@@ -1,4 +1,4 @@
-import { mock, rest, startMockServer } from 'mock-config-server';
+import { createMockServer, mock, nodeAdapter, rest } from 'mock-config-server';
 
 interface User {
   id: number;
@@ -17,11 +17,13 @@ export const mockServerConfig = mock({
       params: { id: string };
       body: UpdateUserBody;
       response: User;
-    }>('/users/:id', ({ request }) => ({
-      id: Number(request.params.id),
-      name: request.body.name,
-      role: request.body.role
-    })),
+    }>('/users/:id', ({ body, params }) =>
+      Response.json({
+        id: Number(params.id),
+        name: body.name,
+        role: body.role
+      })
+    ),
     rest.get<{ queries: { role: User['role'] }; response: User[] }>(
       '/users',
       [{ id: 1, name: 'John', role: 'admin' }],
@@ -30,4 +32,7 @@ export const mockServerConfig = mock({
   ]
 });
 
-startMockServer(mockServerConfig);
+const engine = createMockServer(mockServerConfig);
+const server = nodeAdapter(engine);
+
+server.listen(3000);

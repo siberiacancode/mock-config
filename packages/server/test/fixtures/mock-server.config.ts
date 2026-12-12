@@ -1,13 +1,6 @@
+import { mock } from '../../index';
 import { healthResponse } from './health-response';
 
-export default [
-  {
-    configs: [
-      {
-        method: 'get',
-        path: '/health',
-        routes: [{ data: healthResponse }]
-      }
-    ]
-  }
-];
+export default mock({
+  configs: [{ kind: 'rest', method: 'get', path: '/health', data: healthResponse }]
+});

@@ -1,8 +1,12 @@
-import type { CookieOptions, Response as ExpressResponse, Request } from 'express';
+import type { Cookies, SerializeOptions } from 'cookie';
+import type {
+  CookieOptions,
+  Request as ExpressRequest,
+  Response as ExpressResponse
+} from 'express';
 
 import type { BodyEntity, MappedEntity } from './entities';
 import type { Interceptor } from './interceptors';
-import type { BaseUrl } from './server';
 import type { MaybePromise } from './utils';
 import type { Data } from './values';
 
@@ -14,7 +18,7 @@ export type RestEntity<EntityName extends RestEntityName = RestEntityName> =
   EntityName extends 'body' ? BodyEntity : MappedEntity;
 
 export type RestEntityNamesByMethod = {
-  [key in RestMethod]: RestEntityName;
+  [Method in RestMethod]: Method extends 'get' ? Exclude<RestEntityName, 'body'> : RestEntityName;
 };
 export type RestEntitiesByEntityName<Method extends RestMethod = RestMethod> = {
   [EntityName in RestEntityNamesByMethod[Method]]?: RestEntity<EntityName>;
@@ -25,10 +29,32 @@ export interface RestSettings {
   readonly status?: number;
 }
 
+export type RestParams<
+  Method extends RestMethod = RestMethod,
+  Queries = Record<string, string | string[]>,
+  Body = any,
+  Params = Record<string, string>
+> = {
+  context: Record<string, unknown>;
+  cookies: Cookies;
+  match: RestEntitiesByEntityName<Method>;
+  params: Params;
+  queries: Queries;
+  request: Request;
+  attachment: (response: Response, filename: string) => void;
+  clearCookie: (response: Response, name: string, options?: SerializeOptions) => void;
+  setCookie: (response: Response, name: string, value: string, options?: SerializeOptions) => void;
+  setDelay: (delay: number) => Promise<void>;
+} & (Method extends 'get' ? {} : { body: Body });
+
+export type RestDataResponseFunction<Method extends RestMethod = RestMethod> = (
+  params: RestParams<Method>
+) => MaybePromise<Response>;
+
 type RestCookieValue = string | undefined;
 type RestHeaderValue = number | string | string[] | undefined;
 
-export interface RestParams<
+export interface OldRestParams<
   Method extends RestMethod = RestMethod,
   Queries = Record<string, unknown>,
   Body = Record<string, unknown>,
@@ -36,7 +62,7 @@ export interface RestParams<
   Response = any
 > {
   entities: RestEntitiesByEntityName<Method>;
-  request: Omit<Request<Params, Response, Body, Queries>, 'queries'> & { queries: Queries };
+  request: Omit<ExpressRequest<Params, Response, Body, Queries>, 'queries'> & { queries: Queries };
   response: ExpressResponse;
   appendHeader: (field: string, value?: string | string[]) => void;
   attachment: (filename: string) => void;
@@ -55,34 +81,28 @@ export interface RestParams<
 }
 
 export interface RestPollingItem<Method extends RestMethod = RestMethod> {
-  data: RestDataResponse<Method>;
+  data: Data | OldRestDataResponseFunction<Method>;
   time?: number;
 }
 
-export type RestDataResponseGenerator<Method extends RestMethod = RestMethod> = (
-  params: RestParams<Method>
-) => Generator<Data, Data | void, RestParams<Method>>;
-
-export type RestDataResponseFunction<Method extends RestMethod = RestMethod> = (
-  params: RestParams<Method>
+export type OldRestDataResponseFunction<Method extends RestMethod = RestMethod> = (
+  params: OldRestParams<Method>
 ) => MaybePromise<Data>;
 export type RestDataResponse<Method extends RestMethod = RestMethod> =
-  Data | RestDataResponseFunction<Method> | RestDataResponseGenerator<Method>;
+  | Data
+  | RestDataResponseFunction<Method>;
 
 export type RestFileResponse = string;
-
-export interface RestRouteConfig<Method extends RestMethod> {
-  data: RestDataResponse<Method>;
-  entities?: RestEntitiesByEntityName<Method>;
-  settings?: RestSettings;
-}
 
 export type RestPathString = `/${string}`;
 
 export interface BaseRestRequestConfig<Method extends RestMethod> {
+  data: RestDataResponse<Method>;
+  kind: 'rest';
+  match?: RestEntitiesByEntityName<Method>;
   method: Method;
   path: RegExp | RestPathString;
-  routes: RestRouteConfig<Method>[];
+  settings?: RestSettings;
 }
 
 type RestGetRequestConfig = BaseRestRequestConfig<'get'>;
@@ -100,10 +120,12 @@ export type RestRequestConfig =
   | RestPutRequestConfig;
 
 export interface RestRequestArtifact {
-  baseUrl: BaseUrl;
+  baseUrl: string;
   componentInterceptors?: Interceptor[];
-  config: RestRouteConfig<RestMethod>;
+  data: RestDataResponse<RestMethod>;
+  match?: RestEntitiesByEntityName<RestMethod>;
   method: RestMethod;
   path: RegExp | RestPathString;
+  settings?: RestSettings;
   weight: number;
 }

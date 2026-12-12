@@ -8,28 +8,23 @@ import { DEFAULT } from '@/utils/constants';
 import type { MockServerCliArgv, MockServerConfig } from '../src';
 
 export const run = async (
-  mockServerConfig: MockServerConfig,
+  { settings, components }: MockServerConfig,
   { baseUrl, staticPath, ...options }: MockServerCliArgv
 ) => {
   try {
-    const [option, ...mockServerComponents] = mockServerConfig;
-    const mockServerSettings = !('configs' in option) ? option : undefined;
+    const host = options.host ?? settings.host ?? DEFAULT.HOST;
+    const port = options.port ?? settings.port;
 
-    const host = options.host ?? mockServerSettings?.host ?? DEFAULT.HOST;
-    const port = options.port ?? mockServerSettings?.port;
-
-    const mergedMockServerConfig = [
-      {
-        ...mockServerSettings,
+    return startMockServer({
+      components,
+      settings: {
+        ...settings,
         ...(baseUrl && { baseUrl }),
         host,
         port: port ?? (await getPort({ port: 0, portRange: [DEFAULT.PORT, 9000], host })),
         ...(staticPath && { staticPath })
-      },
-      ...(mockServerSettings ? mockServerComponents : mockServerConfig)
-    ] as MockServerConfig;
-
-    return startMockServer(mergedMockServerConfig);
+      }
+    });
   } catch (error: any) {
     console.error(error.message);
   }

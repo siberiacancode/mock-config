@@ -6,13 +6,13 @@ description: Introduction to mock-config-server
 <img src='/mock-config/configSchemaLight.svg' className='dark:hidden' />
 <img src='/mock-config/configSchemaDark.svg' className='hidden dark:block' />
 
-The global mock configuration is represented as an array in which the first element is either `settings` or a `component`, and all subsequent elements are components.
+Pass your components to `mock()`. It returns an object with the global `settings` and an ordered array of `components`.
 
 ## Settings
 
 `Settings` define global parameters for the mock server. They enable you to configure features such as CORS, logging, artificial delays, and other operational options that apply to the entire server.
 
-Settings are optional and can be placed as the first element in your configuration array. For detailed information, refer to the [Settings](./settings) section.
+Pass settings as the first argument to `mock()` or omit them to use the defaults. For detailed information, refer to the [Settings](./settings) section.
 
 ## Components
 

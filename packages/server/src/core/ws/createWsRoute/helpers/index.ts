@@ -1,6 +1,5 @@
 export * from './broadcastWsData/broadcastWsData';
 export * from './calculateGraphqlTransportWsRouteConfigWeight/calculateGraphqlTransportWsRouteConfigWeight';
-export * from './calculateWsRouteConfigWeight/calculateWsRouteConfigWeight';
 export * from './createWsFrame/createWsFrame';
 export * from './isCloseRequestMatchedByEntities/isCloseRequestMatchedByEntities';
 export * from './isConnectionRequestMatchedByEntities/isConnectionRequestMatchedByEntities';
@@ -8,7 +7,6 @@ export * from './isErrorRequestMatchedByEntities/isErrorRequestMatchedByEntities
 export * from './isGraphqlTransportWsRequestMatchedByEntities/isGraphqlTransportWsRequestMatchedByEntities';
 export * from './isRawRequestMatchedByEntities/isRawRequestMatchedByEntities';
 export * from './matchGraphqlTransportWsRequestArtifacts/matchGraphqlTransportWsRequestArtifacts';
-export * from './matchRawRequestArtifacts/matchRawRequestArtifacts';
 export * from './prepareWsRequestArtifacts/prepareWsRequestArtifacts';
 export * from './sendGraphqlTransportWsComplete/sendGraphqlTransportWsComplete';
 export * from './sendGraphqlTransportWsData/sendGraphqlTransportWsData';

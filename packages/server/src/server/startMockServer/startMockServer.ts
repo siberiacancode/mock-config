@@ -5,14 +5,12 @@ import type { MockServerConfig } from '@/utils/types';
 import { destroyerMiddleware } from '@/core/middlewares';
 import { DEFAULT } from '@/utils/constants';
 
-import { createMockServer } from '../createMockServer/createMockServer';
+import { createOldServer } from './createOldServer';
 
 export const startMockServer = (mockServerConfig: MockServerConfig) => {
-  const mockServer = createMockServer(mockServerConfig);
+  const mockServer = createOldServer(mockServerConfig);
 
-  const [option] = mockServerConfig;
-  const mockServerSettings = !('configs' in option) ? option : {};
-  const { host = DEFAULT.HOST, port = DEFAULT.PORT } = mockServerSettings;
+  const { host = DEFAULT.HOST, port = DEFAULT.PORT } = mockServerConfig.settings;
 
   const server = mockServer.listen(port, host, () => {
     const address = server.address();

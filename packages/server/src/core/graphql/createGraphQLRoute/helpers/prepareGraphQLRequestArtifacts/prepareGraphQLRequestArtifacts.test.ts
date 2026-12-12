@@ -6,7 +6,7 @@ import { prepareGraphQLRequestArtifacts } from './prepareGraphQLRequestArtifacts
 
 const makeArtifact = (overrides: Partial<GraphQLRequestArtifact>): GraphQLRequestArtifact =>
   ({
-    baseUrl: '/',
+    baseUrl: '',
     operationType: 'query',
     identifier: 'Query',
     config: { data: { ok: true } },

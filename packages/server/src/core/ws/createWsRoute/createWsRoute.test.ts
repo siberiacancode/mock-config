@@ -23,15 +23,11 @@ import type {
 } from '@/utils/types';
 
 import { ws as wsInterceptors } from '@/core/interceptors';
-import { parseCookie, parseQuery, urlJoin } from '@/utils/helpers';
+import { calculateMatchWeight, getBaseUrl, parseCookie, parseQuery } from '@/utils/helpers';
 
 import { haveEntries, regExp } from '../../entities';
 import { createWsRoute } from './createWsRoute';
-import {
-  calculateGraphqlTransportWsRouteConfigWeight,
-  calculateWsRouteConfigWeight,
-  prepareWsRequestArtifacts
-} from './helpers';
+import { calculateGraphqlTransportWsRouteConfigWeight, prepareWsRequestArtifacts } from './helpers';
 
 export interface WsRawRequestConfig {
   routes: WsRawRouteConfig[];
@@ -104,7 +100,7 @@ const createServer = async (
         if ('type' in config && config.type === 'graphql-ws') {
           config.routes.forEach((route) => {
             acc.push({
-              baseUrl: urlJoin(baseUrl ?? '/', ws.baseUrl ?? '/'),
+              baseUrl: getBaseUrl(baseUrl, ws.baseUrl),
               type: 'graphql-ws',
               operationType: 'subscription',
               identifier: config.identifier,
@@ -119,10 +115,10 @@ const createServer = async (
 
         config.routes.forEach((route) => {
           acc.push({
-            baseUrl: urlJoin(baseUrl ?? '/', ws.baseUrl ?? '/'),
+            baseUrl: getBaseUrl(baseUrl, ws.baseUrl),
             type: config.type,
             config: route,
-            weight: calculateWsRouteConfigWeight(route),
+            weight: calculateMatchWeight(route.entities),
             componentInterceptors: ws.interceptors
           } as unknown as WsRequestArtifact);
         });

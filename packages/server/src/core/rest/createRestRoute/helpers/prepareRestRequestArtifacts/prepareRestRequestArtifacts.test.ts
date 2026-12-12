@@ -5,10 +5,10 @@ import type { RestRequestArtifact } from '@/utils/types';
 import { prepareRestRequestArtifacts } from './prepareRestRequestArtifacts';
 
 const makeArtifact = (overrides: Partial<RestRequestArtifact>): RestRequestArtifact => ({
-  baseUrl: '/',
+  baseUrl: '',
   method: 'get',
   path: '/users',
-  config: { data: { ok: true } },
+  data: { ok: true },
   weight: 0,
   ...overrides
 });
@@ -19,7 +19,8 @@ describe('prepareRestRequestArtifacts', () => {
       makeArtifact({ weight: 1 }),
       makeArtifact({ weight: 5 })
     ]);
-    expect(prepared.map((a) => a.weight)).toEqual([5, 1]);
+
+    expect(prepared.map((artifact) => artifact.weight)).toEqual([5, 1]);
   });
 
   it('Should prefer static segment over parameter at first differing segment', () => {
@@ -27,6 +28,7 @@ describe('prepareRestRequestArtifacts', () => {
       makeArtifact({ path: '/users/:id' }),
       makeArtifact({ path: '/users/id' })
     ]);
+
     expect(prepared[0].path).toBe('/users/id');
     expect(prepared[1].path).toBe('/users/:id');
   });
@@ -36,6 +38,7 @@ describe('prepareRestRequestArtifacts', () => {
       makeArtifact({ path: '/users/:id', weight: 100 }),
       makeArtifact({ path: '/users/me', weight: 1 })
     ]);
+
     expect(prepared[0].path).toBe('/users/me');
     expect(prepared[1].path).toBe('/users/:id');
   });
@@ -45,6 +48,7 @@ describe('prepareRestRequestArtifacts', () => {
       makeArtifact({ path: '/first' }),
       makeArtifact({ path: '/second' })
     ]);
+
     expect(prepared[0].path).toBe('/first');
     expect(prepared[1].path).toBe('/second');
   });
@@ -54,6 +58,7 @@ describe('prepareRestRequestArtifacts', () => {
       makeArtifact({ path: '/users/*' }),
       makeArtifact({ path: '/users/:id' })
     ]);
+
     expect(prepared[0].path).toBe('/users/:id');
     expect(prepared[1].path).toBe('/users/*');
   });
@@ -63,6 +68,7 @@ describe('prepareRestRequestArtifacts', () => {
       makeArtifact({ path: '/users/**' }),
       makeArtifact({ path: '/users/me' })
     ]);
+
     expect(prepared[0].path).toBe('/users/me');
     expect(prepared[1].path).toBe('/users/**');
   });
@@ -72,6 +78,7 @@ describe('prepareRestRequestArtifacts', () => {
       makeArtifact({ path: /^\/x$/ }),
       makeArtifact({ path: /^\/y$/ })
     ]);
+
     expect(prepared[0].path).toStrictEqual(/^\/x$/);
     expect(prepared[1].path).toStrictEqual(/^\/y$/);
   });

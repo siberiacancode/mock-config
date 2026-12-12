@@ -4,8 +4,9 @@ import express from 'express';
 
 import type { BaseUrl, StaticPath } from '@/utils/types';
 
-import { APP_PATH } from '@/utils/constants';
 import { urlJoin } from '@/utils/helpers';
+
+import { APP_PATH } from '../../../utils/constants/appPath';
 
 export const staticMiddleware = (server: Express, baseUrl: BaseUrl, staticPath: StaticPath) => {
   const isStaticPathArray = Array.isArray(staticPath);

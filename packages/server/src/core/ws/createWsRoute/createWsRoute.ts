@@ -12,7 +12,7 @@ import type {
   WsSocket
 } from '@/utils/types';
 
-import { sleep } from '@/utils/helpers';
+import { isPathWithinBaseUrl, sleep, trimTrailingSlashes } from '@/utils/helpers';
 
 import {
   createWsCloseHandler,
@@ -54,13 +54,7 @@ export const createWsRoute = ({
       }
     };
 
-    const [requestPathname] = handshake.url!.split('?');
-    const matchedRequestArtifacts = wsRequestArtifacts.filter((artifact) => {
-      if (artifact.baseUrl === '/') return true;
-      return (
-        requestPathname === artifact.baseUrl || requestPathname.startsWith(`${artifact.baseUrl}/`)
-      );
-    });
+    const requestPathname = trimTrailingSlashes(handshake.url!.split('?')[0]);
 
     const {
       connectionArtifacts,
@@ -68,8 +62,10 @@ export const createWsRoute = ({
       rawArtifacts,
       closeArtifacts,
       errorArtifacts
-    } = matchedRequestArtifacts.reduce(
+    } = wsRequestArtifacts.reduce(
       (acc, artifact) => {
+        if (!isPathWithinBaseUrl(requestPathname, artifact.baseUrl)) return acc;
+
         if (artifact.type === 'connection') acc.connectionArtifacts.push(artifact);
         if (artifact.type === 'graphql-ws') acc.graphqlTransportWsArtifacts.push(artifact);
         if (artifact.type === 'raw') acc.rawArtifacts.push(artifact);

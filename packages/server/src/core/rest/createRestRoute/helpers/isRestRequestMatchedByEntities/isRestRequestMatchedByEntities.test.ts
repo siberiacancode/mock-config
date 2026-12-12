@@ -1,19 +1,16 @@
-import type { Request } from 'express';
-
 import { describe, expect, it } from 'vitest';
 
 import { equals, regExp } from '../../../../entities';
 import { isRestRequestMatchedByEntities } from './isRestRequestMatchedByEntities';
 
-const createRequest = (value: object = {}) =>
-  ({
-    body: {},
-    cookies: {},
-    headers: {},
-    params: {},
-    queries: {},
-    ...value
-  }) as unknown as Request;
+const createRequest = (value: object = {}) => ({
+  body: {},
+  cookies: {},
+  headers: {},
+  params: {},
+  queries: {},
+  ...value
+});
 
 describe('isRestRequestMatchedByEntities', () => {
   it('Should match route configuration without entities', () => {

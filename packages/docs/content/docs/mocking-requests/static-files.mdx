@@ -22,41 +22,32 @@ You can also pass `staticPath` to the CLI via `--staticPath` (or `-s`).
 Minimal setup:
 
 ```ts
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    staticPath: '/images'
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  staticPath: '/images'
+});
 ```
 
 Static files with a prefix:
 
 ```ts
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    staticPath: {
-      path: '/images',
-      prefix: '/files'
-    }
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  staticPath: {
+    path: '/images',
+    prefix: '/files'
+  }
+});
 ```
 
 Multiple sources:
 
 ```ts
-import type { MockServerConfig } from 'mock-config-server';
+import { mock } from 'mock-config-server';
 
-export const mockServerConfig: MockServerConfig = [
-  {
-    staticPath: ['/images', { path: '/assets', prefix: '/static' }]
-  },
-  ...
-];
+export const mockServerConfig = mock({
+  staticPath: ['/images', { path: '/assets', prefix: '/static' }]
+});
 ```
