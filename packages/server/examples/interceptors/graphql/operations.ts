@@ -17,13 +17,21 @@ export const mockServerConfig = mock({
     graphql.request.all(onRequest('all')),
     graphql.request.query(onRequest('query')),
     graphql.request.mutation(onRequest('mutation')),
+    graphql.request.subscription(({ connection, request }) => {
+      console.log('GraphQL subscription request:', connection.id, request.url);
+    }),
     graphql.response.all(onResponse('all')),
     graphql.response.query(onResponse('query')),
-    graphql.response.mutation(onResponse('mutation'))
+    graphql.response.mutation(onResponse('mutation')),
+    graphql.response.subscription((payload, { connection }) => ({
+      ...payload,
+      extensions: { ...payload.extensions, connectionId: connection.id }
+    }))
   ],
   configs: [
     graphql.query('GetItem', { data: { item: { id: 1 } } }),
-    graphql.mutation('UpdateItem', { data: { updateItem: { id: 1 } } })
+    graphql.mutation('UpdateItem', { data: { updateItem: { id: 1 } } }),
+    graphql.subscription('OnItem', { data: { item: { id: 1 } } })
   ]
 });
 

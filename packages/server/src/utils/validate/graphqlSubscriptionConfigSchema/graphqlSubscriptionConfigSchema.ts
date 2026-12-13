@@ -1,12 +1,15 @@
 import { z } from 'zod';
 
-import { interceptorsSchema } from '../interceptorsSchema/interceptorsSchema';
-import { plainObjectSchema } from '../utils';
-import { subscriptionRouteConfigSchema } from './subscriptionRouteConfigSchema/subscriptionRouteConfigSchema';
+import { settingsSchema } from '../settingsSchema/settingsSchema';
+import { plainObjectSchema, variablesMatchSchema } from '../utils';
 
 export const graphqlSubscriptionRequestConfigSchema = z.strictObject({
+  kind: z.literal('graphql-subscription'),
   identifier: z.union([z.string(), z.instanceof(RegExp)]),
   operationType: z.literal('subscription'),
-  routes: z.array(subscriptionRouteConfigSchema),
-  interceptors: plainObjectSchema(interceptorsSchema).optional()
+  data: z.union([z.function(), z.record(z.unknown())]),
+  match: plainObjectSchema(
+    z.strictObject({ variables: variablesMatchSchema.optional() })
+  ).optional(),
+  settings: plainObjectSchema(settingsSchema.pick({ delay: true })).optional()
 });

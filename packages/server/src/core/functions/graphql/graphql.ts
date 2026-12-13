@@ -8,13 +8,11 @@ import type {
   GraphQLPollingObject,
   GraphQLRequestConfig,
   GraphQLSettings,
+  GraphqlTransportWsDataResponse,
   GraphqlTransportWsExecutionResult,
   GraphqlTransportWsMatch,
-  GraphqlTransportWsParams,
   GraphqlTransportWsRequestConfig,
-  GraphqlTransportWsRouteConfig,
-  GraphqlTransportWsSettings,
-  MaybePromise
+  GraphqlTransportWsSettings
 } from '@/utils/types';
 
 import { graphql as graphqlInterceptors } from '@/core/interceptors';
@@ -67,14 +65,6 @@ type GraphqlTransportWsInlineResponse<Input extends GraphqlTransportWsRequestInp
     ? Input['response']
     : GraphqlTransportWsExecutionResult;
 
-type GraphqlTransportWsFunction<Input extends GraphqlTransportWsRequestInput> = (
-  params: GraphqlTransportWsParams
-) => MaybePromise<GraphqlTransportWsInlineResponse<Input>>;
-
-type GraphqlTransportWsConfig<Input extends GraphqlTransportWsRequestInput> =
-  | GraphqlTransportWsFunction<Input>
-  | GraphqlTransportWsInlineResponse<Input>;
-
 const createGraphQLFactory = <Operation extends GraphQLOperationType>(operationType: Operation) => {
   function createRequestConfig(
     identifier: GraphQLIdentifier,
@@ -104,63 +94,20 @@ const createGraphQLFactory = <Operation extends GraphQLOperationType>(operationT
   return createRequestConfig;
 };
 
-const resolveSubscriptionConfigType = <Input extends GraphqlTransportWsRequestInput>(
-  config: GraphqlTransportWsConfig<Input>
-) => {
-  if (typeof config === 'function') return { type: 'handler' as const, config };
-
-  return { type: 'data' as const, config };
-};
-
-const createSubscriptionRouteConfig = <Input extends GraphqlTransportWsRequestInput>(
-  config: GraphqlTransportWsConfig<Input>,
-  factorySettings: GraphqlTransportWsFactorySettings = {}
-): GraphqlTransportWsRouteConfig => {
-  const resolvedConfig = resolveSubscriptionConfigType(config);
-  const { match = {}, ...settings } = factorySettings;
-
-  switch (resolvedConfig.type) {
-    case 'data': {
-      return {
-        data: resolvedConfig.config,
-        entities: match,
-        settings
-      };
-    }
-
-    case 'handler': {
-      return {
-        data: resolvedConfig.config,
-        entities: match,
-        settings
-      };
-    }
-
-    default: {
-      throw new Error(
-        `Unexpected subscription route config kind: ${JSON.stringify(config, null, 2)}`
-      );
-    }
-  }
-};
-
-const createGraphqlTransportWsFactory = () => {
-  function createRequestConfig<
-    Input extends GraphqlTransportWsRequestInput = GraphqlTransportWsRequestInput
-  >(
-    identifier: GraphQLIdentifier,
-    config: GraphqlTransportWsConfig<Input>,
-    settings?: GraphqlTransportWsFactorySettings
-  ): GraphqlTransportWsRequestConfig {
-    return {
-      identifier,
-      operationType: 'subscription',
-      routes: [createSubscriptionRouteConfig(config, settings)]
-    };
-  }
-
-  return createRequestConfig;
-};
+const subscription = <
+  Input extends GraphqlTransportWsRequestInput = GraphqlTransportWsRequestInput
+>(
+  identifier: GraphQLIdentifier,
+  data: GraphqlTransportWsDataResponse<GraphqlTransportWsInlineResponse<Input>>,
+  { match = {}, ...settings }: GraphqlTransportWsFactorySettings = {}
+): GraphqlTransportWsRequestConfig => ({
+  kind: 'graphql-subscription',
+  operationType: 'subscription',
+  identifier,
+  data,
+  match,
+  settings
+});
 
 const polling = <Input extends GraphQLRequestInput = GraphQLRequestInput>(
   value: GraphQLPollingObject<GraphQLHandlerParams<Input>, GraphQLInlineResponse<Input>>['polling']
@@ -174,5 +121,5 @@ export const graphql = {
   mutation: createGraphQLFactory('mutation'),
   polling,
   query: createGraphQLFactory('query'),
-  subscription: createGraphqlTransportWsFactory()
+  subscription
 };

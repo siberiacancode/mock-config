@@ -23,7 +23,7 @@ When a client starts a subscription, Mock Config calls the handler once. The han
 - `next(payload)` — sends a data event to the client
 - `complete()` — closes the subscription and signals the client that no more events will arrive
 
-The subscription remains open until `complete()` is called or the client disconnects.
+The subscription remains open until the handler calls `complete()`, the client unsubscribes, or the connection closes.
 
 ## Static Subscription
 
@@ -35,7 +35,7 @@ graphql.subscription('OnUserCreated', {
 });
 ```
 
-Mock Config automatically sends the response as a single `next` event and then sends `complete`.
+Mock Config sends the response as a single `next` event. Use a handler to send `complete` explicitly.
 
 ## Streaming Multiple Events
 
@@ -84,7 +84,7 @@ Combine a `match` condition with a `handler` function for matched dynamic subscr
 graphql.subscription(
   'OnUserCreated',
   async ({ next, complete, variables, setDelay }) => {
-    next({ data: { userCreated: { id: 1, teamId: variables?.teamId } } });
+    next({ data: { userCreated: { id: 1, teamId: variables.teamId } } });
     await setDelay(300);
     complete();
   },

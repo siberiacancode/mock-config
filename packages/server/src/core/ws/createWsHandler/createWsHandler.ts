@@ -16,7 +16,13 @@ import type {
 
 import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
 import { WS_CLOSE_CODE } from '@/utils/constants';
-import { collectFields, isPathWithinBaseUrl, sleep } from '@/utils/helpers';
+import {
+  collectFields,
+  getGraphqlTransportWsInput,
+  isPathWithinBaseUrl,
+  sleep,
+  trimTrailingSlashes
+} from '@/utils/helpers';
 
 import {
   createWsFrame,
@@ -25,7 +31,10 @@ import {
   isErrorRequestMatched,
   isRawRequestMatched
 } from '../createWsRoute/helpers';
+import { handleGraphqlTransportWsMessage } from './handleGraphqlTransportWsMessage';
 import { serializeMessage } from './serializeMessage';
+
+const GRAPHQL_TRANSPORT_WS = 'graphql-transport-ws';
 
 type WsRoute = WsArtifacts[keyof WsArtifacts][number];
 
@@ -48,6 +57,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
   };
 
   const handleConnection: MockServerEngine['handleConnection'] = (request, transport) => {
+    const activeSubscriptions = new Map<string, symbol>();
     const connection: WsConnection = {
       id: ++connectionId,
       timestamp: Date.now(),
@@ -59,6 +69,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       },
       close(code, reason) {
         if (!clients.has(transport)) return;
+        activeSubscriptions.clear();
         transport.close(code, reason);
         clients.delete(transport);
       }
@@ -68,6 +79,12 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
     const cookies = parseCookie(request.headers.get('cookie') ?? '');
     const queries = collectFields(url.searchParams);
     const headers = Object.fromEntries(request.headers);
+
+    const path = trimTrailingSlashes(url.pathname);
+    const protocol = request.headers.get('sec-websocket-protocol')?.split(',')[0].trim();
+    const subscriptions = artifacts.subscriptions.filter(({ baseUrl }) => baseUrl === path);
+    const supportsSubscriptions =
+      subscriptions.length > 0 && (!protocol || protocol === GRAPHQL_TRANSPORT_WS);
 
     const matchesPath = ({ baseUrl }: { baseUrl: string }) =>
       isPathWithinBaseUrl(url.pathname, baseUrl);
@@ -147,6 +164,26 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
         await opened;
 
         const params = createEventParams();
+        if (supportsSubscriptions && typeof message === 'string') {
+          const input = getGraphqlTransportWsInput(message);
+          if (input) {
+            if (!clients.has(transport)) return;
+
+            return handleGraphqlTransportWsMessage({
+              activeSubscriptions,
+              artifacts: subscriptions,
+              headers,
+              input,
+              params,
+              path,
+              raw: message,
+              serverInterceptors
+            });
+          }
+        }
+
+        if (supportsSubscriptions && protocol === GRAPHQL_TRANSPORT_WS) return;
+
         const frame = createWsFrame(message);
 
         await dispatch(
@@ -160,6 +197,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       async onClose(code, reason) {
         // ✅ important: Stop broadcasts to this client even while the open handler is pending.
         clients.delete(transport);
+        activeSubscriptions.clear();
         await opened;
 
         const params = { ...createEventParams(), code, reason };

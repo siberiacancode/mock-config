@@ -1,8 +1,7 @@
 import type { Cookies } from 'cookie';
 
 import type { WsEventContext } from './context';
-import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
-import type { GraphqlTransportWsRouteConfig } from './graphql-transport-ws';
+import type { GraphqlTransportWsRequestConfig } from './graphql-transport-ws';
 import type { Interceptor } from './interceptors';
 import type {
   PropertyMatch,
@@ -124,11 +123,7 @@ export type WsRequestConfig = {
 
 export type WsArtifacts = {
   [Type in keyof WsEvents]: (BaseWsRequestConfig<Type> & BaseWsRequestArtifact)[];
-};
+} & { subscriptions: GraphqlTransportWsRequestArtifact[] };
 
-export interface GraphqlTransportWsRequestArtifact extends BaseWsRequestArtifact {
-  config: GraphqlTransportWsRouteConfig;
-  identifier: GraphQLIdentifier;
-  operationType: GraphQLTransportWsOperationType;
-  type: 'graphql-ws';
-}
+export interface GraphqlTransportWsRequestArtifact
+  extends BaseWsRequestArtifact, GraphqlTransportWsRequestConfig {}
