@@ -14,28 +14,29 @@ export default mock(
     name: 'graphql',
     baseUrl: '/graphql',
     configs: [
-      graphql.query('GetUsers', { data: { users } }),
-      graphql.query('GetUser', ({ variables }) => {
-        const id = variables.id;
+      graphql.query('GetUsers', () => ({ data: { users } })),
+      graphql.query('GetUser', (params) => {
+        const id = params.request.body.variables.id;
         const user = users[Number(id) - 1];
         if (!user) {
-          return Response.json({ errors: [{ message: 'Not found' }] }, { status: 404 });
+          params.setStatusCode(404);
+          return { data: { user: null } };
         }
-        return Response.json({ data: { user } });
+        return { data: { user } };
       }),
-      graphql.mutation('CreateUser', ({ variables }) => {
-        const user = variables;
+      graphql.mutation('CreateUser', (params) => {
+        const user = params.request.body.variables;
         users.push(user);
-        return Response.json({ data: { createUser: user } });
+        return { data: { createUser: user } };
       }),
-      graphql.mutation('ChangeUser', ({ variables }) => {
-        const user = variables;
+      graphql.mutation('ChangeUser', (params) => {
+        const user = params.request.body.variables;
         users[Number(user.id) - 1] = user;
-        return Response.json({ data: { changeUser: user } });
+        return { data: { changeUser: user } };
       }),
-      graphql.mutation('DeleteUser', ({ variables }) => {
-        users.splice(Number(variables.id) - 1, 1);
-        return Response.json({ data: { deleteUser: true } });
+      graphql.mutation('DeleteUser', (params) => {
+        users.splice(Number(params.request.body.variables.id) - 1, 1);
+        return { data: { deleteUser: true } };
       })
     ]
   }

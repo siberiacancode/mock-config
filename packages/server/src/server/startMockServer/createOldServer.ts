@@ -10,6 +10,7 @@ import type {
   RestRequestArtifact
 } from '@/utils/types';
 
+import { prepareGraphQLRequestArtifacts } from '@/core/graphql';
 import {
   contextMiddleware,
   cookieParseMiddleware,
@@ -18,11 +19,7 @@ import {
   staticMiddleware
 } from '@/core/middlewares';
 import { createRestRoute, prepareRestRequestArtifacts } from '@/core/rest';
-import {
-  calculateGraphqlTransportWsRouteConfigWeight,
-  createWsRoute,
-  prepareWsRequestArtifacts
-} from '@/core/ws';
+import { calculateGraphqlTransportWsRouteConfigWeight, createWsRoute } from '@/core/ws';
 import {
   asyncHandler,
   calculateMatchWeight,
@@ -156,7 +153,7 @@ export const createOldServer = (
     createWsRoute({
       server: ws,
       engine: createMockServer(mockServerConfig),
-      wsRequestArtifacts: prepareWsRequestArtifacts(wsRequestArtifacts),
+      wsRequestArtifacts: prepareGraphQLRequestArtifacts(wsRequestArtifacts),
       serverInterceptors
     });
   }

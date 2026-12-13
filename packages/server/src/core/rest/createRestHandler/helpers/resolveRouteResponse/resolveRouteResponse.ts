@@ -9,8 +9,8 @@ import type {
 import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
 import { sleep } from '@/utils/helpers';
 
+import { responseHelpers } from '../../../../http/response';
 import { resolveRestData } from '../createRestData/createRestData';
-import { responseHelpers } from '../responseHelpers/responseHelpers';
 
 export const resolveRouteResponse = async (
   request: Request,

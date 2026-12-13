@@ -17,5 +17,10 @@ export const getGraphQLInput = (input: unknown, isGet: boolean) => {
 
   if (variables != null && !isPlainObject(variables)) return null;
 
-  return { query, operationName: operationName || undefined, variables: variables ?? {} };
+  return {
+    query,
+    body: isGet ? undefined : input,
+    operationName: isGet && operationName === '' ? undefined : operationName,
+    variables: variables ?? undefined
+  };
 };

@@ -18,23 +18,6 @@ describe('graphql', () => {
     });
   });
 
-  it('Should treat an unbranded polling key as inline response data', () => {
-    const response = {
-      data: { ok: true },
-      polling: [{ response: { data: { ok: 'ordinary response data' } } }]
-    };
-    const result = graphql.query('GetUsers', response);
-
-    expect(result).toStrictEqual({
-      identifier: 'GetUsers',
-      operationType: 'query',
-      kind: 'graphql',
-      data: response,
-      match: {},
-      settings: {}
-    });
-  });
-
   it('Should build config for handler', () => {
     const handler = vi.fn().mockResolvedValue(Response.json({ data: { ok: true } }));
     const result = graphql.query('GetUsers', handler);
@@ -63,12 +46,6 @@ describe('graphql', () => {
       match: {},
       settings: {}
     });
-  });
-
-  it('Should reject malformed polling items when building the config', () => {
-    for (const item of [{}, { handler: 1 }, { response: null }, { response: [] }]) {
-      expect(() => graphql.polling([item as never])).toThrow(TypeError);
-    }
   });
 
   it('Should build config for generator resolver', () => {

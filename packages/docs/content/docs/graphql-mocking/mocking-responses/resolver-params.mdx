@@ -37,6 +37,17 @@ graphql.mutation('RefreshSession', ({ cookies, setCookie, clearCookie }) => {
 });
 ```
 
+## Notify WebSocket clients
+
+Use `broadcast` to send a message to all connected WebSocket clients of this engine.
+
+```ts
+graphql.mutation('UpdateUser', ({ variables, broadcast }) => {
+  broadcast({ event: 'user-updated', id: variables.id });
+  return Response.json({ data: { updateUser: { id: variables.id } } });
+});
+```
+
 ## Delay a response
 
 ```ts

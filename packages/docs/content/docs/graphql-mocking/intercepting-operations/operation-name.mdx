@@ -67,8 +67,8 @@ The event name is `users`. Useful when the client sends queries without an expli
 A RegExp identifier is tested against all three values — operation name, full query, and event name. The handler matches if the expression satisfies any of them:
 
 ```ts
-graphql.query(/^Get/, { data: {} });
-graphql.query(/users/, { data: { users: [] } });
+graphql.query(/^Get[A-Za-z0-9_]*$/, { data: {} });
+graphql.query(/^users$/, { data: { users: [] } });
 ```
 
 ## Priority
@@ -77,7 +77,7 @@ When multiple handlers match, Mock Config checks the weight of their `match` con
 
 ```ts
 graphql.query('GetUsers', { data: { users: [] } });
-graphql.query(/^Get/, { data: {} });
+graphql.query(/^Get[A-Za-z0-9_]*$/, { data: {} });
 ```
 
 Both handlers have the same weight. A `GetUsers` request uses the first handler because it was declared first. Reversing the declarations would let the regular expression handle `GetUsers` too.

@@ -34,8 +34,8 @@ export type GraphQLExecutionResult<
 
 export interface GraphQLParams<
   Queries = RestParams['queries'],
-  Body = any,
-  Variables = PlainObject
+  Body = PlainObject | undefined,
+  Variables extends object = PlainObject
 > extends Pick<
   RestParams,
   'broadcast' | 'clearCookie' | 'context' | 'cookies' | 'request' | 'setCookie' | 'setDelay'
@@ -62,10 +62,7 @@ export interface GraphQLPollingObject<Params, Result> {
   >;
 }
 
-export type GraphQLDataResponse<
-  Params = GraphQLParams<any, any, any>,
-  Result = GraphQLExecutionResult
-> =
+export type GraphQLDataResponse<Params = GraphQLParams, Result = GraphQLExecutionResult> =
   | GraphQLDataResponseFunction<Params>
   | GraphQLDataResponseGenerator<Params>
   | GraphQLPollingObject<Params, Result>

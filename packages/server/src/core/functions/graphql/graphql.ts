@@ -19,26 +19,31 @@ import type {
 
 import { graphql as graphqlInterceptors } from '@/core/interceptors';
 import { GRAPHQL_POLLING_CONFIG } from '@/utils/constants';
-import { isPlainObject } from '@/utils/helpers';
 
 interface GraphQLRequestInput {
   body?: unknown;
   queries?: unknown;
   response?: GraphQLExecutionResult;
-  variables?: unknown;
+  variables?: object;
 }
 
 type GraphQLFactorySettings = GraphQLSettings & {
   match?: GraphQLEntitiesByEntityName;
 };
 
-type GraphQLInlineResponse<Input extends GraphQLRequestInput> =
-  Input['response'] extends GraphQLExecutionResult ? Input['response'] : GraphQLExecutionResult;
+type GraphQLInlineResponse<Input extends GraphQLRequestInput> = GraphQLExecutionResult &
+  Input['response'];
 
-type GraphQLHandlerParams<Input extends GraphQLRequestInput> = GraphQLParams<
+type GraphQLHandlerParams<
+  Input extends GraphQLRequestInput,
+  Operation extends GraphQLOperationType = GraphQLOperationType
+> = GraphQLParams<
   Input extends { queries: infer Queries } ? Queries : GraphQLParams['queries'],
-  Input extends { body: infer Body } ? Body : GraphQLParams['body'],
-  Input extends { variables: infer Variables } ? Variables : GraphQLParams['variables']
+  | (Input extends { body: infer Body } ? Body : NonNullable<GraphQLParams['body']>)
+  | (Operation extends 'query' ? undefined : never),
+  Input extends { variables: infer Variables extends object }
+    ? Variables
+    : GraphQLParams['variables']
 >;
 
 interface GraphqlTransportWsRequestInput {
@@ -62,23 +67,30 @@ type GraphqlTransportWsConfig<Input extends GraphqlTransportWsRequestInput> =
   | GraphqlTransportWsFunction<Input>
   | GraphqlTransportWsInlineResponse<Input>;
 
-const createGraphQLFactory = (operationType: GraphQLOperationType) => {
+const createGraphQLFactory = <Operation extends GraphQLOperationType>(operationType: Operation) => {
   function createRequestConfig(
     identifier: GraphQLIdentifier,
-    data: GraphQLDataResponse<GraphQLParams>,
+    data: GraphQLDataResponse<GraphQLHandlerParams<GraphQLRequestInput, Operation>>,
     settings?: GraphQLFactorySettings
   ): GraphQLRequestConfig;
   function createRequestConfig<Input extends GraphQLRequestInput>(
     identifier: GraphQLIdentifier,
-    data: GraphQLDataResponse<GraphQLHandlerParams<Input>, GraphQLInlineResponse<Input>>,
+    data: GraphQLDataResponse<GraphQLHandlerParams<Input, Operation>, GraphQLInlineResponse<Input>>,
     settings?: GraphQLFactorySettings
   ): GraphQLRequestConfig;
   function createRequestConfig(
     identifier: GraphQLIdentifier,
-    data: GraphQLDataResponse,
+    data: GraphQLDataResponse<never>,
     { match = {}, ...settings }: GraphQLFactorySettings = {}
   ): GraphQLRequestConfig {
-    return { kind: 'graphql', identifier, operationType, data, match, settings };
+    return {
+      kind: 'graphql',
+      identifier,
+      operationType,
+      data: data as GraphQLDataResponse,
+      match,
+      settings
+    };
   }
 
   return createRequestConfig;
@@ -144,18 +156,10 @@ const createGraphqlTransportWsFactory = () => {
 
 const polling = <Input extends GraphQLRequestInput = GraphQLRequestInput>(
   value: GraphQLPollingObject<GraphQLHandlerParams<Input>, GraphQLInlineResponse<Input>>['polling']
-): GraphQLPollingObject<GraphQLHandlerParams<Input>, GraphQLInlineResponse<Input>> => {
-  for (const item of value) {
-    if (
-      !isPlainObject(item) ||
-      ('handler' in item ? typeof item.handler !== 'function' : !isPlainObject(item.response))
-    ) {
-      throw new TypeError('GraphQL polling items require a handler function or a response object');
-    }
-  }
-
-  return { [GRAPHQL_POLLING_CONFIG]: true, polling: value };
-};
+): GraphQLPollingObject<GraphQLHandlerParams<Input>, GraphQLInlineResponse<Input>> => ({
+  [GRAPHQL_POLLING_CONFIG]: true,
+  polling: value
+});
 
 export const graphql = {
   ...graphqlInterceptors,

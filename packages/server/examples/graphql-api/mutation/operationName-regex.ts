@@ -2,11 +2,11 @@ import { createMockServer, graphql, mock, nodeAdapter } from 'mock-config-server
 
 export const mockServerConfig = mock({
   configs: [
-    graphql.mutation(/Create(User|Account)/, {
+    graphql.mutation(/^Create(User|Account)$/, {
       data: { createUserAccount: { id: 1, emoji: '🎉' } }
     }),
     graphql.mutation(
-      /Create(User|Account)/,
+      /^Create(User|Account)$/,
       { data: { createUserAccount: { id: 2, emoji: '🔥' } } },
       {
         match: {
@@ -16,9 +16,9 @@ export const mockServerConfig = mock({
         }
       }
     ),
-    graphql.mutation(/Delete(User|Account)/, { data: { deleteUserAccount: { success: true } } }),
+    graphql.mutation(/^Delete(User|Account)$/, { data: { deleteUserAccount: { success: true } } }),
     graphql.mutation(
-      /Delete(User|Account)/,
+      /^Delete(User|Account)$/,
       { data: { deleteUserAccount: { success: false } } },
       {
         match: {
@@ -28,11 +28,11 @@ export const mockServerConfig = mock({
         }
       }
     ),
-    graphql.mutation(/Change(User|Account)/, {
+    graphql.mutation(/^Change(User|Account)$/, {
       data: { changeUserAccount: { id: 1, emoji: '🎉' } }
     }),
     graphql.mutation(
-      /Change(User|Account)/,
+      /^Change(User|Account)$/,
       { data: { changeUserAccount: { id: 2, emoji: '🔥' } } },
       {
         match: {

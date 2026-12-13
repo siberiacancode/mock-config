@@ -1,18 +1,17 @@
 import type {
-  Data,
   RequestOptions,
   RestDataResponse,
   RestDataResponseFunction,
   RestParams
 } from '@/utils/types';
 
-import { STATUSES_WITHOUT_BODY } from '@/utils/constants';
 import { isGeneratorFunction } from '@/utils/helpers';
 
 import type { RestPollingObject } from '../../../../functions/rest/rest';
 
 import { isRestFile, isRestPolling } from '../../../../functions/rest/rest';
 import { createGenerator, createPolling } from '../../../../functions/shared/helpers';
+import { createDataResponse } from '../../../../http/response';
 import { createFileResponse } from '../createFileResponse/createFileResponse';
 
 const REST_POLLING_STATE = Symbol('mock-config-server.rest.pollingState');
@@ -34,11 +33,6 @@ const callRestHandler = async (handler: RestDataResponseFunction, params: RestPa
 
   return response;
 };
-
-export const createDataResponse = (data: Data, status = 200) =>
-  data === undefined || STATUSES_WITHOUT_BODY.includes(status)
-    ? new Response(null, { status })
-    : Response.json(data, { status });
 
 export const createRestData = (data: RestDataResponse): RestDataResponse => {
   if (isGeneratorFunction(data)) {

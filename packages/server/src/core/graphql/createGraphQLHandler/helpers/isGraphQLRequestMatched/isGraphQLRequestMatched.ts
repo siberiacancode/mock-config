@@ -13,7 +13,7 @@ interface IsGraphQLRequestMatchedParams {
   cookies: PlainObject;
   headers: PlainObject;
   queries: PlainObject;
-  variables: PlainObject;
+  variables?: PlainObject;
 }
 
 export const isGraphQLRequestMatched = (
@@ -25,14 +25,15 @@ export const isGraphQLRequestMatched = (
   const entityEntries = Object.entries(match) as Entries<Required<GraphQLEntitiesByEntityName>>;
 
   return entityEntries.every(([entityName, valueOrComparator]) => {
-    const actualEntity = request[entityName];
-
     if (isComparator(valueOrComparator)) {
-      return evaluateComparator({ actual: actualEntity, comparator: valueOrComparator });
+      return evaluateComparator({ actual: request[entityName], comparator: valueOrComparator });
     }
 
     if (entityName === 'variables') {
-      return evaluateComparator({ actual: actualEntity, comparator: equals(valueOrComparator) });
+      return evaluateComparator({
+        actual: request.variables,
+        comparator: equals(valueOrComparator)
+      });
     }
 
     const mappedEntityEntries = Object.entries(valueOrComparator) as Entries<
@@ -45,7 +46,7 @@ export const isGraphQLRequestMatched = (
       // because browsers send headers in lowercase
       const actualPropertyKey =
         entityName === 'headers' ? entityPropertyKey.toLowerCase() : entityPropertyKey;
-      const actualPropertyValue = actualEntity[actualPropertyKey];
+      const actualPropertyValue = request[entityName][actualPropertyKey];
 
       const comparator = isComparator(valueOrComparator)
         ? valueOrComparator

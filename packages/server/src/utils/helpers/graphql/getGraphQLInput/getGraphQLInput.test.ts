@@ -9,19 +9,20 @@ describe('getGraphQLInput', () => {
   it('Should decode GET variables and read the selected operation', () => {
     expect(
       getGraphQLInput({ query, operationName, variables: '{"limit":10}' }, true)
-    ).toStrictEqual({ query, operationName, variables: { limit: 10 } });
+    ).toStrictEqual({ body: undefined, query, operationName, variables: { limit: 10 } });
   });
 
   it('Should use POST variables and operationName from the body', () => {
     const input = { query, operationName, variables: { limit: 10 } };
-    expect(getGraphQLInput(input, false)).toStrictEqual(input);
+    expect(getGraphQLInput(input, false)).toStrictEqual({ ...input, body: input });
   });
 
-  it.each([true, false])('Should default omitted variables to an object (isGet=%s)', (isGet) => {
+  it.each([true, false])('Should preserve omitted variables for matching (isGet=%s)', (isGet) => {
     expect(getGraphQLInput({ query }, isGet)).toStrictEqual({
       query,
+      body: isGet ? undefined : { query },
       operationName: undefined,
-      variables: {}
+      variables: undefined
     });
     expect(getGraphQLInput({}, isGet)).toBeNull();
   });

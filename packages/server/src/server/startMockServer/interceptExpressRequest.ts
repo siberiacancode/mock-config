@@ -5,7 +5,7 @@ import type { ApiContext, Interceptor, RestEntitiesByEntityName } from '@/utils/
 import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
 import { sleep } from '@/utils/helpers';
 
-import { responseHelpers } from '../../core/rest/createRestHandler/helpers/responseHelpers/responseHelpers';
+import { responseHelpers } from '../../core/http/response';
 import { toFetchHeaders, writeNodeResponse } from '../nodeAdapter/helpers';
 
 export const interceptExpressRequest = async (

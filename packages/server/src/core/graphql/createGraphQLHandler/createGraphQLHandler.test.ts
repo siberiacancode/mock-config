@@ -2,7 +2,7 @@ import { parse } from 'graphql';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createMockServer, graphql, http, mock, nodeAdapter, regExp, rest } from '../../../index';
+import { createMockServer, exists, graphql, http, mock, nodeAdapter, rest } from '../../../index';
 
 vi.mock(import('graphql'), async (importOriginal) => {
   const graphql = await importOriginal();
@@ -27,12 +27,16 @@ describe('GraphQL over HTTP', () => {
 
     await request(server)
       .get('/')
-      .query({ query })
+      .query({ query, operationName: '' })
+      .set('Accept', 'application/graphql-response+json, application/json;q=0.8')
+      .expect('Content-Type', 'application/graphql-response+json')
       .expect('Cache-Control', 'no-cache')
       .expect(200, result);
     await request(server)
       .post('/')
+      .set('Accept', 'application/graphql-response+json; charset=UTF-8')
       .send({ query })
+      .expect('Content-Type', 'application/graphql-response+json; charset=utf-8')
       .expect('Cache-Control', 'no-cache')
       .expect(200, result);
   });
@@ -43,7 +47,7 @@ describe('GraphQL over HTTP', () => {
       createMockServer(
         mock({
           configs: [
-            graphql.query(query, result, { match: { queries: { page: '1' } } }),
+            graphql.query(query, { data: { page: 1 } }, { match: { queries: { page: '1' } } }),
             graphql.query('query GetUsers { users { id } }', { data: {} }),
             graphql.query('GetUsers', result)
           ]
@@ -97,11 +101,14 @@ describe('GraphQL over HTTP', () => {
       .expect(200, { data: { id: 7, method: 'GET', page: '1', empty: true } });
     const mutation = await request(server)
       .post('/api/graphql')
+      .set('Accept', 'application/graphql-response+json')
+      .expect('Content-Type', 'application/json')
       .send({ query: document, operationName: 'Update', variables: { id: 8 } })
       .expect(201, { data: { id: 8, operation: 'Update' } });
     expect(mutation.headers['cache-control']).toBeUndefined();
     await request(server).get('/api/graphql/health').expect(200, { ok: true });
     await request(server).get('/other').query({ query: document }).expect(404);
+    await request(server).post('/other').type('json').send('{').expect(404);
   });
 
   it('Should keep REST requests on a shared path and skip unsupported methods', async () => {
@@ -111,15 +118,15 @@ describe('GraphQL over HTTP', () => {
           configs: [
             graphql.query('GetUsers', result),
             rest.post('/', { ok: true }),
-            rest.get('/', { search: true }, { match: { queries: { query: regExp(/^search/) } } })
+            rest.get('/', { search: true }, { match: { queries: { term: 'search' } } })
           ]
         })
       )
     );
 
     await request(server).post('/').send({ id: 1 }).expect(200, { ok: true });
-    await request(server).post('/').send({ query: 'search' }).expect(200, { ok: true });
-    await request(server).get('/').query({ query: 'search' }).expect(200, { search: true });
+    await request(server).post('/').send({ query: 'search' }).expect(400);
+    await request(server).get('/').query({ term: 'search' }).expect(200, { search: true });
     await request(server).get('/').expect(404);
     const invalid = await request(server).get('/').query({ query: '{' }).expect(400);
     expect(invalid.body).toEqual({ errors: [{ message: expect.any(String) }] });
@@ -150,17 +157,20 @@ describe('GraphQL over HTTP', () => {
       { query: '{' },
       { query, variables: '{' },
       { query: document },
-      { query, operationName: 'Unknown' },
-      { query: 'query GetUsers { users } mutation GetUsers { update }', operationName: 'GetUsers' }
+      { query, operationName: 'Unknown' }
     ]) {
       const response = await request(server).get('/').query(input).expect(400);
       expect(response.body).toEqual({ errors: [{ message: expect.any(String) }] });
     }
+    await request(server).post('/').send({ query, operationName: '' }).expect(400);
     const invalid = await request(server).post('/').type('json').send('{').expect(400);
     expect(invalid.body).toEqual({ errors: [{ message: expect.any(String) }] });
     const mutation = await request(server)
       .get('/')
       .query({ query: document, operationName: 'Update' })
+      .set('Accept', 'application/graphql-response+json')
+      .expect('Content-Type', 'application/graphql-response+json')
+      .expect('Allow', 'POST')
       .expect(405);
     expect(mutation.body).toEqual({ errors: [{ message: expect.any(String) }] });
     await request(server)
@@ -211,6 +221,11 @@ describe('GraphQL over HTTP', () => {
             ),
             graphql.query(
               'GetUsers',
+              { data: { present: true } },
+              { match: { variables: exists() } }
+            ),
+            graphql.query(
+              'GetUsers',
               (params) => {
                 expect(params).not.toHaveProperty('params');
                 expect(params).not.toHaveProperty('attachment');
@@ -227,6 +242,20 @@ describe('GraphQL over HTTP', () => {
         })
       )
     );
+
+    await request(server)
+      .post('/')
+      .set('Cookie', 'token=abc')
+      .set('x-user', 'John')
+      .query({ page: '1' })
+      .send({ query, variables: { filter: { active: false } } })
+      .expect(200, { data: { users: [] } });
+    await request(server).post('/').send({ query }).expect(200, { data: {} });
+    await request(server).get('/').query({ query }).expect(200, { data: {} });
+    await request(server)
+      .post('/')
+      .send({ query, variables: {} })
+      .expect(200, { data: { present: true } });
 
     const variables = { filter: { active: true } };
     for (const call of [
@@ -249,29 +278,43 @@ describe('GraphQL over HTTP', () => {
   });
 
   it('Should respect status and delay settings and handler delays', async () => {
-    const server = nodeAdapter(
-      createMockServer(
-        mock({
-          configs: [
-            graphql.query('GetUsers', result, { status: 500, delay: 30 }),
-            graphql.mutation('Update', async ({ setDelay }) => {
-              await setDelay(30);
-              return Response.json(result);
-            })
-          ]
-        })
-      )
+    const engine = createMockServer(
+      mock({
+        configs: [
+          graphql.query('GetUsers', result, { status: 500, delay: 30 }),
+          graphql.mutation('Update', async ({ setDelay }) => {
+            await setDelay(30);
+            return Response.json(result);
+          })
+        ]
+      })
     );
 
-    const start = Date.now();
-    await request(server).get('/').query({ query }).expect(500, result);
-    expect(Date.now() - start).toBeGreaterThanOrEqual(25);
-    const next = Date.now();
-    await request(server)
-      .post('/')
-      .send({ query: 'mutation Update { update }' })
-      .expect(200, result);
-    expect(Date.now() - next).toBeGreaterThanOrEqual(25);
+    vi.useFakeTimers();
+    try {
+      const resolved = vi.fn((response: Response) => response);
+      const get = new Request(`http://localhost/?${new URLSearchParams({ query })}`);
+      const post = new Request('http://localhost/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: 'mutation Update { update }' })
+      });
+      const reading = engine.handleRequest(get).then(resolved);
+      const updating = engine.handleRequest(post).then(resolved);
+
+      await vi.advanceTimersByTimeAsync(29);
+      expect(resolved).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(resolved).toHaveBeenCalledTimes(2);
+
+      const [queryResponse, mutationResponse] = await Promise.all([reading, updating]);
+      expect(queryResponse.status).toBe(500);
+      expect(await queryResponse.json()).toStrictEqual(result);
+      expect(mutationResponse.status).toBe(200);
+      expect(await mutationResponse.json()).toStrictEqual(result);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('Should run HTTP and operation interceptors in order, log parsed fields and send the replacement with cookies and CORS', async () => {

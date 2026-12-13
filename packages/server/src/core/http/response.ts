@@ -1,7 +1,8 @@
 import { stringifySetCookie } from 'cookie';
 
-import type { RestParams } from '@/utils/types';
+import type { Data, RestParams } from '@/utils/types';
 
+import { STATUSES_WITHOUT_BODY } from '@/utils/constants';
 import { formatAttachmentHeader } from '@/utils/helpers';
 
 export const responseHelpers: Pick<RestParams, 'attachment' | 'clearCookie' | 'setCookie'> = {
@@ -28,3 +29,8 @@ export const responseHelpers: Pick<RestParams, 'attachment' | 'clearCookie' | 's
     );
   }
 };
+
+export const createDataResponse = (data: Data, status = 200) =>
+  data === undefined || STATUSES_WITHOUT_BODY.includes(status)
+    ? new Response(null, { status })
+    : Response.json(data, { status });

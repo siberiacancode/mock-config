@@ -1,3 +1,5 @@
+import { parseCookie } from 'cookie';
+
 import type {
   GraphQLRequestArtifact,
   MockServerConfig,
@@ -6,12 +8,24 @@ import type {
   WsArtifacts
 } from '@/utils/types';
 
-import { createGraphQLData, prepareGraphQLRequestArtifacts } from '@/core/graphql';
-import { calculateMatchWeight, getBaseUrl } from '@/utils/helpers';
+import {
+  createGraphQLData,
+  createGraphQLHandler,
+  graphQLError,
+  prepareGraphQLRequestArtifacts
+} from '@/core/graphql';
+import {
+  calculateMatchWeight,
+  collectFields,
+  getBaseUrl,
+  isPlainObject,
+  normalizeUrl,
+  parseRequestBody
+} from '@/utils/helpers';
 import { validateMockServerConfig } from '@/utils/validate';
 
 import { applyCorsHeaders, resolveCors } from '../../core/cors';
-import { createHttpHandler } from '../../core/http/createHttpHandler';
+import { createRestHandler } from '../../core/rest/createRestHandler/createRestHandler';
 import { createRestData, createStaticHandler } from '../../core/rest/createRestHandler/helpers';
 import { prepareRestRequestArtifacts } from '../../core/rest/createRestRoute/helpers';
 import { createWsHandler } from '../../core/ws/createWsHandler/createWsHandler';
@@ -75,14 +89,60 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
   const { handleConnection, broadcast } = createWsHandler(artifacts.ws, settings.interceptors);
   const handleStaticRequest = createStaticHandler(settings);
-  const handleHttpRequest = createHttpHandler(
-    {
-      rest: prepareRestRequestArtifacts(artifacts.rest),
-      graphql: prepareGraphQLRequestArtifacts(artifacts.graphql)
-    },
+  const matchRest = createRestHandler(
+    prepareRestRequestArtifacts(artifacts.rest),
     broadcast,
     settings.interceptors
   );
+  const matchGraphQL = createGraphQLHandler(
+    prepareGraphQLRequestArtifacts(artifacts.graphql),
+    broadcast,
+    settings.interceptors
+  );
+  let requestId = 0;
+
+  const handleRoute: MockServerEngine['handleRequest'] = async (request, options) => {
+    const id = ++requestId;
+    const timestamp = Date.now();
+    const url = new URL(request.url);
+    const path = normalizeUrl(url.pathname);
+    const handleRest = matchRest(request, path);
+    const handleGraphQL = matchGraphQL(request, path);
+
+    if (!handleRest && !handleGraphQL) return new Response(null, { status: 404 });
+
+    const isGet = request.method === 'GET';
+    let body: unknown;
+
+    try {
+      if (!isGet) body = await parseRequestBody(request);
+    } catch (error) {
+      // ✅ important: Fetch formData() throws TypeError for malformed multipart or URL-encoded bodies.
+      if (error instanceof SyntaxError || error instanceof TypeError) {
+        return handleGraphQL
+          ? graphQLError(request, 400, 'Invalid request body')
+          : new Response(null, { status: 400 });
+      }
+      throw error;
+    }
+
+    const queries = collectFields(url.searchParams);
+    const fields = {
+      id,
+      timestamp,
+      body,
+      queries,
+      cookies: parseCookie(request.headers.get('cookie') ?? ''),
+      headers: Object.fromEntries(request.headers)
+    };
+
+    const input = isGet ? queries : body;
+    if (handleGraphQL && (!handleRest || (isPlainObject(input) && 'query' in input))) {
+      return handleGraphQL(fields);
+    }
+
+    return handleRest!(fields, options);
+  };
 
   return {
     handleConnection,
@@ -91,8 +151,7 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
       if (cors?.preflight) return new Response(null, { status: 204, headers: cors.headers });
 
       const response =
-        (await handleStaticRequest(request, options)) ??
-        (await handleHttpRequest(request, options));
+        (await handleStaticRequest(request, options)) ?? (await handleRoute(request, options));
 
       return cors ? applyCorsHeaders(response, cors.headers) : response;
     }

@@ -69,6 +69,7 @@
     "get-port-please": "^3.1.2",
     "graphql": "^17.1.0",
     "mrmime": "^2.0.1",
+    "negotiator": "^1.1.0",
     "pathe": "^2.0.3",
     "please-upgrade-node": "^3.2.0",
     "prompts": "^2.4.2",
@@ -77,6 +78,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/negotiator": "^0.6.5",
     "@types/supertest": "^6.0.3",
     "nodemon": "^3.1.14",
     "shx": "^0.4.0",

@@ -27,13 +27,13 @@ describe('parseGraphQLQuery', () => {
     });
   });
 
-  it('Should select a named subscription in a document with multiple operations', () => {
-    const query = 'subscription First { users } subscription Second { messages }';
+  it('Should select a named mutation in a document with multiple operations', () => {
+    const query = 'query GetUsers { users } mutation UpdateUser { updateUser }';
 
-    expect(parseGraphQLQuery(query, 'Second')).toMatchObject({
-      eventName: 'messages',
-      operationType: 'subscription',
-      operationName: 'Second'
+    expect(parseGraphQLQuery(query, 'UpdateUser')).toMatchObject({
+      eventName: 'updateUser',
+      operationType: 'mutation',
+      operationName: 'UpdateUser'
     });
   });
 

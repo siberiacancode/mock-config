@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { mock, rest, ws } from '../../index';
+import { graphql, mock, rest, ws } from '../../index';
 import { createMockServer } from './createMockServer';
 
 const request = new Request('http://localhost/chat?room=one&room=two', {
@@ -75,10 +75,14 @@ describe('createMockServer WebSocket events', () => {
     expect(closeParams).toMatchObject({ code: 1000, reason: 'done' });
   });
 
-  it('Should isolate clients and connection ids by engine, including REST broadcasts', async () => {
+  it('Should isolate clients and connection ids by engine, including REST and GraphQL broadcasts', async () => {
     const config = mock({
       configs: [
         ws.message(({ connection, broadcast }) => broadcast({ id: connection.id })),
+        graphql.query('Notify', ({ broadcast }) => {
+          broadcast('graphql');
+          return Response.json({ data: { notify: true } });
+        }),
         rest.get('/notify', ({ broadcast }) => {
           broadcast('update');
           return new Response();
@@ -97,9 +101,12 @@ describe('createMockServer WebSocket events', () => {
 
     await sender.onMessage('hello');
     await firstEngine.handleRequest(new Request('http://localhost/notify'));
+    await firstEngine.handleRequest(
+      new Request('http://localhost/?query=query%20Notify%20%7Bnotify%7D')
+    );
     await other.onMessage('hello');
 
-    expect(observerSend.mock.calls).toEqual([['{"id":2}'], ['update']]);
+    expect(observerSend.mock.calls).toEqual([['{"id":2}'], ['update'], ['graphql']]);
     expect(senderSend.mock.calls).toEqual(observerSend.mock.calls);
     expect(otherEngineSend.mock.calls).toEqual([['{"id":1}']]);
   });

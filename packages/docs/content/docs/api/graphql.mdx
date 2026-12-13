@@ -19,7 +19,7 @@ graphql.query<Options>(identifier, config, settings?)
   type={{
     identifier: {
       description:
-        'Operation name to match. A string matches exactly; a RegExp matches any operation name that satisfies the pattern.',
+        'Matches the normalized document, operation name, or first field name by string or regular expression.',
       type: 'string | RegExp',
       required: true
     },
@@ -83,7 +83,7 @@ The `config` argument for `graphql.query` and `graphql.mutation` accepts one of 
 
 ### Inline value
 
-Pass a response object directly:
+Pass a response object directly. The engine supports `application/json` and `application/graphql-response+json` according to the request’s `Accept` header. A handler that returns a `Response` controls its own content type.
 
 ```ts
 graphql.query('GetUsers', { data: { users: [] } });
@@ -345,7 +345,7 @@ graphql.query<{
     body: {
       description: 'Parsed POST body. Undefined for GET.',
       type: 'unknown',
-      default: 'any'
+      default: 'Record<string, any> | undefined'
     },
     variables: {
       description: 'Variables parsed from the URL or JSON body.',

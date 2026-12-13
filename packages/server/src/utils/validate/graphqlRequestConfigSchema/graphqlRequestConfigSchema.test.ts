@@ -8,7 +8,7 @@ describe('graphqlRequestConfigSchema', () => {
   it('Should require data and reject nested routes, config and entities', () => {
     for (const invalid of [
       {},
-      { routes: [{ data: {} }] },
+      { data: {}, routes: [{ data: {} }] },
       { data: {}, config: {} },
       { data: {}, entities: {} }
     ]) {

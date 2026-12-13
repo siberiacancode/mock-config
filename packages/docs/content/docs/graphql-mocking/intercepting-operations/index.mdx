@@ -17,6 +17,8 @@ graphql.query('GetUsers', () => Response.json({
 
 This handler intercepts any `query { ... }` operation named `GetUsers` and gives you access to the incoming variables, headers, and cookies. This page introduces the structure of GraphQL handlers and the supported ways of intercepting operations. Refer to the nested pages for more specific cases like matching by operation name and working with variables.
 
+When REST and GraphQL share a path and method, the `query` field selects GraphQL. Put it in the URL for GET or the body for POST. A malformed document returns 400. Requests without that field go to REST.
+
 ## Anatomy Of A GraphQL Handler
 
 Every GraphQL handler consists of an **identifier** and a response config. The config can be a static value, a resolver function, a generator function, or `graphql.polling()`. Pass matchers and response settings in the optional third argument.
@@ -50,7 +52,7 @@ This matches any query with `operationName: 'GetUsers'`.
 Provide a regular expression when you want to match a range of operation names:
 
 ```ts
-graphql.query(/^Get/, { data: {} });
+graphql.query(/^Get[A-Za-z0-9_]*$/, { data: {} });
 ```
 
 This matches any query whose operation name starts with `Get`.
@@ -60,7 +62,7 @@ This matches any query whose operation name starts with `Get`.
 For additional conditions beyond the operation name — such as specific variable values or headers — use a [Matcher](/docs/mocking-requests/matcher) via the `match` field:
 
 ```ts
-import { exists, graphql } from 'mock-config-server';
+import { graphql } from 'mock-config-server';
 
 graphql.query(
   'GetUsers',

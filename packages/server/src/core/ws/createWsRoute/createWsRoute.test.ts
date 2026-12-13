@@ -16,6 +16,7 @@ import type {
   WsResponseInterceptor
 } from '@/utils/types';
 
+import { prepareGraphQLRequestArtifacts } from '@/core/graphql';
 import { ws as wsInterceptors } from '@/core/interceptors';
 import { getBaseUrl, parseCookie, parseQuery } from '@/utils/helpers';
 
@@ -23,7 +24,7 @@ import { createMockServer } from '../../../server/createMockServer/createMockSer
 import { haveEntries } from '../../entities';
 import { ws } from '../../functions/ws/ws';
 import { createWsRoute } from './createWsRoute';
-import { calculateGraphqlTransportWsRouteConfigWeight, prepareWsRequestArtifacts } from './helpers';
+import { calculateGraphqlTransportWsRouteConfigWeight } from './helpers';
 
 export interface WsGraphqlTransportWsRequestConfig {
   identifier: GraphQLIdentifier;
@@ -78,7 +79,7 @@ const createServer = async (
       settings: { baseUrl, interceptors: serverInterceptors },
       components: [{ ...ws, configs }]
     }),
-    wsRequestArtifacts: prepareWsRequestArtifacts(artifacts),
+    wsRequestArtifacts: prepareGraphQLRequestArtifacts(artifacts),
     serverInterceptors
   });
 
