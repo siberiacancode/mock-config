@@ -1,15 +1,10 @@
 import type { Express } from 'express';
 
-import type {
-  Data,
-  Interceptor,
-  OldRestDataResponseFunction,
-  OldRestParams,
-  RestMethod,
-  RestRequestArtifact
-} from '@/utils/types';
+import type { Data, Interceptor, RestMethod, RestRequestArtifact } from '@/utils/types';
 
 import { asyncHandler, normalizeUrl, sleep } from '@/utils/helpers';
+
+import type { OldRestDataResponseFunction, OldRestParams } from './oldRestTypes';
 
 import { interceptExpressRequest } from '../../../server/startMockServer/interceptExpressRequest';
 import { extractPathParams, isRestRequestMatched, matchRestRequestArtifacts } from './helpers';

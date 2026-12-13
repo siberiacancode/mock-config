@@ -5,6 +5,7 @@ import { validateMockServerConfig } from '@/utils/validate';
 
 import { applyCorsHeaders, resolveCors } from '../../core/cors';
 import { createRestHandler } from '../../core/rest/createRestHandler/createRestHandler';
+import { createRestData, createStaticHandler } from '../../core/rest/createRestHandler/helpers';
 import { prepareRestRequestArtifacts } from '../../core/rest/createRestRoute/helpers';
 
 export const createMockServer = (mockServerConfig: MockServerConfig): MockServerEngine => {
@@ -24,7 +25,7 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
         method: config.method,
         componentInterceptors: component.interceptors,
         path: config.path,
-        data: config.data,
+        data: createRestData(config.data),
         match: config.match,
         settings: config.settings,
         weight: calculateMatchWeight(config.match)
@@ -32,15 +33,19 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
     }
   }
 
+  const handleStaticRequest = createStaticHandler(settings);
   const preparedRestArtifacts = prepareRestRequestArtifacts(restArtifacts);
   const handleRestRequest = createRestHandler(preparedRestArtifacts, settings.interceptors);
 
   return {
-    async handleRequest(request) {
+    async handleRequest(request, options) {
       const cors = await resolveCors(request, settings.cors);
       if (cors?.preflight) return new Response(null, { status: 204, headers: cors.headers });
 
-      const response = await handleRestRequest(request);
+      const response =
+        (await handleStaticRequest(request, options)) ??
+        (await handleRestRequest(request, options));
+
       return cors ? applyCorsHeaders(response, cors.headers) : response;
     }
   };

@@ -1,10 +1,13 @@
-import { mock, rest, startMockServer } from 'mock-config-server';
+import { createMockServer, mock, nodeAdapter, rest } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   configs: [
-    // The file path is resolved from the file system root.
+    // ✅ important: The file path is resolved from the file system root.
     rest.get('/file', rest.file('/absolute/path/to/file'))
   ]
 });
 
-startMockServer(mockServerConfig);
+const engine = createMockServer(mockServerConfig);
+const server = nodeAdapter(engine);
+
+server.listen(3000);

@@ -1,15 +1,19 @@
-import type { Query as ExpressQuery, ParamsDictionary } from 'express-serve-static-core';
-import type { Buffer } from 'node:buffer';
-import type { IncomingHttpHeaders } from 'node:http';
-
 export type PlainObject = Record<string, any>;
 
 export type Primitive = bigint | boolean | number | string | symbol | null | undefined;
 
-export type Headers = IncomingHttpHeaders;
-export type Query = ExpressQuery;
-export type Params = ParamsDictionary;
+export type Headers = Record<string, string | string[] | undefined>;
+export type Query = Record<string, string | string[]>;
+export type Params = Record<string, string>;
 export type Cookies = Record<string, string>;
 
 export type Data =
-  boolean | number | string | any[] | Buffer | Record<any, any> | null | undefined | void;
+  | boolean
+  | number
+  | string
+  | any[]
+  | Record<any, any>
+  | Uint8Array
+  | null
+  | undefined
+  | void;

@@ -8,12 +8,17 @@ export const createGenerator = <Params, Value, Return>(
       dynamicIterator = handler(params);
     }
 
-    const iteration = dynamicIterator.next(params);
+    try {
+      const iteration = dynamicIterator.next(params);
 
-    if (iteration.done) {
+      if (iteration.done) {
+        dynamicIterator = null;
+      }
+
+      return iteration.value;
+    } catch (error) {
       dynamicIterator = null;
+      throw error;
     }
-
-    return iteration.value;
   };
 };

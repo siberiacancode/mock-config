@@ -1,4 +1,3 @@
-import type { Express } from 'express';
 import type { Arguments } from 'yargs';
 
 import type { Cors } from './cors';
@@ -6,6 +5,7 @@ import type { GraphQLRequestConfig } from './graphql';
 import type { GraphqlTransportWsRequestConfig } from './graphql-transport-ws';
 import type { Interceptor } from './interceptors';
 import type { RestRequestConfig } from './rest';
+import type { MaybePromise } from './utils';
 import type { WsRequestConfig } from './ws';
 
 interface StaticPathObject {
@@ -35,21 +35,14 @@ export type MockServerCliArgv = Arguments<{
   watch?: boolean;
 }>;
 
-type Queries = Express['request']['query'];
+export type ReadFile = (path: string) => MaybePromise<Uint8Array<ArrayBuffer> | null>;
 
-declare global {
-  namespace Express {
-    interface Request {
-      context: {
-        broadcast: <Response>(response: Response) => void;
-      };
-      queries: Queries;
-    }
-  }
+export interface RequestOptions {
+  readFile?: ReadFile;
 }
 
 export interface MockServerEngine {
-  handleRequest: (request: Request) => Promise<Response>;
+  handleRequest: (request: Request, options?: RequestOptions) => Promise<Response>;
 }
 
 export interface MockServerComponent {

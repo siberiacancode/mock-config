@@ -17,7 +17,7 @@ export const createRestHandler = (
 ): MockServerEngine['handleRequest'] => {
   let requestId = 0;
 
-  return async (request) => {
+  return async (request, options) => {
     const id = ++requestId;
     const timestamp = Date.now();
     const url = new URL(request.url);
@@ -66,12 +66,19 @@ export const createRestHandler = (
       const values = { cookies, params, queries, ...(!isGet && { body }) };
       if (!isRestRequestMatched({ ...values, headers }, artifact.match)) continue;
 
-      return resolveRouteResponse(request, artifact, values, serverInterceptors, {
-        type: 'rest',
-        method: artifact.method,
-        id,
-        timestamp
-      });
+      return resolveRouteResponse(
+        request,
+        artifact,
+        values,
+        serverInterceptors,
+        {
+          type: 'rest',
+          method: artifact.method,
+          id,
+          timestamp
+        },
+        options
+      );
     }
 
     return new Response(null, { status: 404 });

@@ -19,9 +19,9 @@ export default mock(
     name: 'rest',
     configs: [
       rest.get('/users', users),
-      rest.get<{ queries: { test: 1 } }>(
+      rest.get(
         '/poll',
-        rest.polling([{ handler: (params) => params.request.queries.test }])
+        rest.polling([{ handler: ({ queries }) => Response.json(queries.test ?? null) }])
       ),
       rest.get<{ params: { id: string } }>('/users/:id', (params) => {
         const user = users[Number(params.request.params.id) - 1];

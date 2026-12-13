@@ -7,7 +7,7 @@ Mock Config Server can serve static files. You can serve HTML, JSON, images, sty
 
 ## Usage
 
-Set `staticPath` in the server config. This tells the server to mount static files.
+Set `staticPath` in the server config. The Node adapter reads files relative to the working directory. With `baseUrl: '/api'` and `staticPath: '/images'`, a request for `/api/logo.png` reads `images/logo.png`. The engine checks directories in order, then tries matching REST routes. If nothing matches, it returns 404.
 
 Supported formats:
 

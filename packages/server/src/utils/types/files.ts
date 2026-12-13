@@ -1,6 +1,4 @@
-import type { Buffer } from 'node:buffer';
-
 export interface FileDescriptor {
-  file: Buffer;
+  file: Uint8Array;
   path: string;
 }
