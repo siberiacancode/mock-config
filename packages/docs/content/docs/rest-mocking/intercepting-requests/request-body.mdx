@@ -3,11 +3,11 @@ title: Request body
 description: Read and match REST request bodies in Mock Config.
 ---
 
-Request bodies let you describe REST scenarios based on the payload the client sends. In Mock Config, request bodies are available on `request.body` inside your handler.
+Request bodies let you describe REST scenarios based on the payload the client sends. In Mock Config, request bodies are available on `body` inside your handler.
 
 ## Read The Request Body
 
-Use `request.body` to access the incoming payload:
+Use `body` to access the incoming payload:
 
 ```ts
 import { rest } from 'mock-config-server';
@@ -19,14 +19,12 @@ type CreateUserBody = {
 
 const route = rest.post<{
   body: CreateUserBody;
-}>('/users', ({ request }) => {
-  const body = request.body;
-
-  return {
+}>('/users', ({ body }) => {
+  return Response.json({
     id: 1,
     name: body.name,
     role: body.role
-  };
+  });
 });
 ```
 
@@ -66,14 +64,14 @@ const routes = [
 ```ts
 import { rest } from 'mock-config-server';
 
-const route = rest.post<{ body: { role: string } }>('/users', (request) => {
-  if (request.body.role === 'admin') {
-    return {
+const route = rest.post<{ body: { role: string } }>('/users', ({ body }) => {
+  if (body.role === 'admin') {
+    return Response.json({
       ok: true,
       source: 'admin'
-    };
+    });
   }
-  // ...
+  return new Response(null, { status: 403 });
 });
 ```
 

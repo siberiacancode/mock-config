@@ -19,13 +19,12 @@ export default mock(
     name: 'rest',
     configs: [
       rest.get('/users', users),
-      rest.get<{ params: { id: string } }>('/users/:id', (params) => {
-        const user = users[Number(params.request.params.id) - 1];
+      rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => {
+        const user = users[Number(params.id) - 1];
         if (!user) {
-          params.setStatusCode(404);
-          return { error: 'Not found' };
+          return Response.json({ error: 'Not found' }, { status: 404 });
         }
-        return user;
+        return Response.json(user);
       })
     ]
   }

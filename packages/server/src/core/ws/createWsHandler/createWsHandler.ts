@@ -57,6 +57,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
   };
 
   const handleConnection: MockServerEngine['handleConnection'] = (request, transport) => {
+    const controller = new AbortController();
     const activeSubscriptions = new Map<string, symbol>();
     const connection: WsConnection = {
       id: ++connectionId,
@@ -70,6 +71,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       close(code, reason) {
         if (!clients.has(transport)) return;
         activeSubscriptions.clear();
+        controller.abort();
         transport.close(code, reason);
         clients.delete(transport);
       }
@@ -127,7 +129,15 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       );
 
       if (meta.event !== 'message' && meta.event !== 'open') return;
-      if ('settings' in route && route.settings?.delay) await sleep(route.settings.delay);
+      if ('settings' in route && route.settings?.delay) {
+        try {
+          await sleep(route.settings.delay, controller.signal);
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          throw error;
+        }
+      }
+
       connection.send(response);
     };
 
@@ -177,7 +187,8 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
               params,
               path,
               raw: message,
-              serverInterceptors
+              serverInterceptors,
+              signal: controller.signal
             });
           }
         }
@@ -198,6 +209,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
         // ✅ important: Stop broadcasts to this client even while the open handler is pending.
         clients.delete(transport);
         activeSubscriptions.clear();
+        controller.abort();
         await opened;
 
         const params = { ...createEventParams(), code, reason };

@@ -1,4 +1,3 @@
-export * from './asyncHandler';
 export * from './date';
 export * from './graphql';
 export * from './interceptors';

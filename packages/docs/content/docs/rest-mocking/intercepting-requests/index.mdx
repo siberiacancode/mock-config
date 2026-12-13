@@ -8,9 +8,9 @@ To inspect and handle requests, define REST routes with the `rest` namespace. He
 ```ts
 import { rest } from 'mock-config-server';
 
-const route = rest.get('/resource', ({ request }) => ({
+const route = rest.get('/resource', ({ request }) => Response.json({
   method: request.method,
-  path: request.path
+  path: new URL(request.url).pathname
 }));
 ```
 
@@ -33,7 +33,7 @@ rest.get('/resource', { ok: true }, { status: 200 });
 You can provide a string path as the route predicate:
 
 ```ts
-rest.get('/users/:id', () => {});
+rest.get('/users/:id', () => new Response(null));
 ```
 
 This matches requests by method and pathname. Query parameters are not part of the route path matching.
@@ -43,21 +43,22 @@ This matches requests by method and pathname. Query parameters are not part of t
 Do not include query parameters in the route path, even if you are certain that such a route is exactly what you want to cover in your scenario.
 
 ```ts
-rest.get('/users?id=1', () => {});
+rest.get('/users?id=1', () => new Response(null));
 ```
 
-Query parameters describe additional request data, not the route path itself. Use `request.queries` in the resolver or `queries` in a matcher instead.
+Query parameters describe additional request data, not the route path itself. Use `queries` in the resolver or `queries` in a matcher instead.
 
 ### Special Tokens
 
 When using a string path, you can use special tokens to represent dynamic matching behavior:
 
 - `:id` for a named path parameter
-- `*` for the rest of the path, including zero or more segments
+- `*` for one path segment
+- `**` for nested paths
 
 ```ts
-rest.get('/users/:id', () => {});
-rest.get('/users/*', () => {});
+rest.get('/users/:id', () => new Response(null));
+rest.get('/users/*', () => new Response(null));
 ```
 
 ### Regular Expression
@@ -65,7 +66,7 @@ rest.get('/users/*', () => {});
 You can also provide a regular expression as the path predicate:
 
 ```ts
-rest.get(/\/settings\/(profile|billing)/, () => {});
+rest.get(/\/settings\/(profile|billing)/, () => new Response(null));
 ```
 
 Regular expressions are useful for advanced matching cases, but string paths are usually easier to read and maintain.
@@ -125,15 +126,15 @@ Use a function when the response depends on request data:
 ```ts
 import { rest } from 'mock-config-server';
 
-const route = rest.get<{ params: { id: string } }>('/users/:id', ({ request }) => {
-  return {
-    id: Number(request.params.id),
+const route = rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => {
+  return Response.json({
+    id: Number(params.id),
     name: 'John'
-  };
+  });
 });
 ```
 
-Inside the resolver, you can read `request.params`, `request.queries`, `request.cookies`, `request.body`, headers, and other request metadata.
+Inside the resolver, you can read `params`, `queries`, `cookies`, `body`, headers, and other request metadata.
 
 ## Next Steps
 

@@ -30,7 +30,7 @@ Here every `GET /users` request resolves after a one-second delay. This is usefu
 
 ## Status
 
-Use `status` to control the HTTP status code of the response. By default a mocked response is sent with `200`, but you can override it to describe errors or other outcomes.
+Use `status` for static data and files. In a handler, set the status on the returned `Response`. By default a mocked response is sent with `200`, but you can override it to describe errors or other outcomes.
 
 ```ts
 rest.get(

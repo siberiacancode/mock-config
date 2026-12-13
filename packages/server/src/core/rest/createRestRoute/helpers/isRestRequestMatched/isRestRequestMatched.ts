@@ -33,7 +33,6 @@ export const isRestRequestMatched = (
     const propertyEntries = Object.entries(condition) as Entries<typeof condition>;
 
     return propertyEntries.every(([key, expected]) => {
-      // Fetch and Express expose header names in lowercase.
       const actualKey = field === 'headers' ? key.toLowerCase() : key;
       const actualValue = request[field][actualKey];
 

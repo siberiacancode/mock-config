@@ -13,28 +13,25 @@ export default mock(
   {
     name: 'rest',
     configs: [
-      rest.get('/users', () => users),
-      rest.get('/users/:id', (params) => {
-        const user = users[Number(params.request.params.id) - 1];
+      rest.get('/users', users),
+      rest.get('/users/:id', ({ params }) => {
+        const user = users[Number(params.id) - 1];
         if (!user) {
-          params.setStatusCode(404);
-          return { error: 'Not found' };
+          return Response.json({ error: 'Not found' }, { status: 404 });
         }
-        return user;
+        return Response.json(user);
       }),
-      rest.post('/users', (params) => {
-        const user = params.request.body;
-        users.push(user);
-        return user;
+      rest.post('/users', ({ body }) => {
+        users.push(body);
+        return Response.json(body);
       }),
-      rest.put('/users/:id', (params) => {
-        const user = params.request.body;
-        users[Number(params.request.params.id) - 1] = user;
-        return user;
+      rest.put('/users/:id', ({ body, params }) => {
+        users[Number(params.id) - 1] = body;
+        return Response.json(body);
       }),
-      rest.delete('/users/:id', (params) => {
-        users.splice(Number(params.request.params.id) - 1, 1);
-        return { ok: true };
+      rest.delete('/users/:id', ({ params }) => {
+        users.splice(Number(params.id) - 1, 1);
+        return Response.json({ ok: true });
       })
     ]
   }

@@ -1,10 +1,19 @@
 ---
 title: createMockServer
-description: API reference for createMockServer.
+description: Handle requests and WebSocket events without opening a network port.
 ---
 
-`createMockServer` creates the configured application instance without starting it automatically.
+`createMockServer(config)` validates the config and returns an engine. Each engine has its own connected clients and polling state.
 
-## Status
+```ts
+import { createMockServer, mock, rest } from 'mock-config-server';
 
-This API reference page is a placeholder for now and will be expanded soon.
+const engine = createMockServer(mock({ configs: [rest.get('/health', { ok: true })] }));
+const response = await engine.handleRequest(new Request('http://localhost/health'));
+console.log(await response.json());
+```
+
+- `handleRequest(request, options?)` accepts a Fetch `Request` and returns a promise of a `Response`. Supply [a file reader](/docs/rest-mocking/mocking-responses/file-responses) in `options.readFile` for downloads and static assets.
+- `handleConnection(request, transport)` accepts the WebSocket handshake request and a transport with `send` and `close` methods. Forward incoming events to the returned `onMessage`, `onClose` and `onError` callbacks.
+
+In Node.js, [`nodeAdapter(engine)`](/docs/integrations/nodejs) connects both methods to one HTTP server.

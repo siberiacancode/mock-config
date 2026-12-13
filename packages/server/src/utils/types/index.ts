@@ -1,6 +1,5 @@
 export * from './context';
 export * from './cors';
-export * from './files';
 export * from './graphql';
 export * from './graphql-transport-ws';
 export * from './interceptors';

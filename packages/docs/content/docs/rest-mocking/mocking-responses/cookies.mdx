@@ -11,8 +11,9 @@ Use `setCookie` to attach a cookie to the response.
 
 ```ts
 rest.post('/login', ({ setCookie }) => {
-  setCookie('auth', 'token');
-  return { ok: true };
+  const response = Response.json({ ok: true });
+  setCookie(response, 'auth', 'token');
+  return response;
 });
 ```
 
@@ -24,14 +25,15 @@ Every `POST /login` request responds with the `auth` cookie set on the client.
 
 ```ts
 rest.post('/login', ({ setCookie }) => {
-  setCookie('auth', 'token', {
+  const response = Response.json({ ok: true });
+  setCookie(response, 'auth', 'token', {
     httpOnly: true,
     secure: true,
     maxAge: 3600,
     path: '/'
   });
 
-  return { ok: true };
+  return response;
 });
 ```
 
@@ -41,19 +43,19 @@ Use `clearCookie` to remove a cookie from the client.
 
 ```ts
 rest.post('/logout', ({ clearCookie }) => {
-  clearCookie('auth');
-  return { ok: true };
+  const response = Response.json({ ok: true });
+  clearCookie(response, 'auth');
+  return response;
 });
 ```
 
 ## Reading A Request Cookie
 
-Cookies sent by the client are available through `getCookie`. This pairs naturally with setting one — read the incoming session, then respond accordingly.
+Cookies sent by the client are available in `cookies`. This pairs naturally with setting one — read the incoming session, then respond accordingly.
 
 ```ts
-rest.get('/profile', ({ getCookie }) => {
-  const token = getCookie('token');
-  if (!token) return { error: 'Unauthorized' };
-  return { ok: true };
+rest.get('/profile', ({ cookies }) => {
+  if (!cookies.auth) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  return Response.json({ ok: true });
 });
 ```

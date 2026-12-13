@@ -75,8 +75,8 @@ Mock Config keeps mocks in a dedicated config and adds scenario selection throug
 #### Mock Config
 
 ```typescript
-rest.get<{ params: { id: string } }>('/users/:id', ({ request }) => ({
-  id: Number(request.params.id),
+rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => Response.json({
+  id: Number(params.id),
   name: 'John'
 }));
 ```
@@ -310,7 +310,7 @@ cy.intercept('POST', '/users', (request) => {
 #### Mock Config
 
 ```typescript
-rest.post('/users', ({ body }) => ({
+rest.post('/users', ({ body }) => Response.json({
   id: 1,
   ...body
 }));

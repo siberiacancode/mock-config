@@ -164,7 +164,7 @@ rest.get('/users', [{ id: 1, name: 'John' }], {
 
 ### Handler function
 
-Pass a function to compute the response dynamically. The function receives [resolver params](/docs/rest-mocking/resolver-params).
+Pass a function to compute the response dynamically. The function receives [resolver params](/docs/rest-mocking/mocking-responses/resolver-params).
 
 ```ts
 rest.get('/users/:id', ({ params }) =>
@@ -281,7 +281,7 @@ The optional third argument applied to the route.
       type: 'number'
     },
     status: {
-      description: 'HTTP status code of the response.',
+      description: 'Status for static responses and files. Handlers set the status on their Response.',
       type: 'number',
       default: '200'
     },
@@ -326,7 +326,7 @@ rest.get<{
       default: 'Record<string, unknown>'
     },
     response: {
-      description: 'Return type of the resolver function.',
+      description: 'Type of static response data. Handlers return a Response.',
       type: 'Data',
       default: 'any'
     }

@@ -22,7 +22,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
           <a className='underline' href='Rest#RestRequestConfig'>
             RestRequestConfig
           </a>
-          {'>'}
+          {' | WsRequestConfig | GraphqlTransportWsRequestConfig>'}
         </span>
       ),
       required: true
@@ -33,7 +33,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
     },
     interceptors: {
       description: 'Interceptors applied to all requests in this component',
-      type: 'Interceptors',
+      type: 'Interceptor[]',
       typeDescriptionLink: './Interceptors'
     }
   }}

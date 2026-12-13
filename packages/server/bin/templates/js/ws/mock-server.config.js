@@ -7,9 +7,9 @@ export default mock(
     baseUrl: '/ws',
     configs: [
       ws.connection(() => ({ message: `${new Date().toISOString()} Hello from server` })),
-      ws.message(async (params) => {
-        await params.setDelay(200);
-        params.connection.send({ ok: true });
+      ws.message(async ({ connection, setDelay }) => {
+        await setDelay(200);
+        connection.send({ ok: true });
       })
     ]
   }

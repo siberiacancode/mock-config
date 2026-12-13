@@ -23,13 +23,12 @@ export default mock(
         '/poll',
         rest.polling([{ handler: ({ queries }) => Response.json(queries.test ?? null) }])
       ),
-      rest.get<{ params: { id: string } }>('/users/:id', (params) => {
-        const user = users[Number(params.request.params.id) - 1];
+      rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => {
+        const user = users[Number(params.id) - 1];
         if (!user) {
-          params.setStatusCode(404);
-          return { error: 'Not found' };
+          return Response.json({ error: 'Not found' }, { status: 404 });
         }
-        return user;
+        return Response.json(user);
       })
     ]
   },
@@ -38,22 +37,14 @@ export default mock(
     baseUrl: '/graphql',
     configs: [
       graphql.query('GetUsers', { data: { users } }),
-      graphql.query<{ body: { variables: { id: string } } }>('GetUser', (params) => {
-        const user = users[Number(params.request.body.variables.id) - 1];
+      graphql.query<{ variables: { id: string } }>('GetUser', ({ variables }) => {
+        const user = users[Number(variables.id) - 1];
 
         if (!user) {
-          params.setStatusCode(404);
-
-          return {
-            data: {
-              error: 'Not found'
-            }
-          };
+          return Response.json({ data: { user: null } }, { status: 404 });
         }
 
-        return {
-          data: user
-        };
+        return Response.json({ data: { user } });
       })
     ]
   },
@@ -64,9 +55,9 @@ export default mock(
       ws.connection(() => ({
         message: `${new Date().toISOString()} Hello from server`
       })),
-      ws.message(async (params) => {
-        await params.setDelay(200);
-        params.connection.send({ ok: true });
+      ws.message(async ({ connection, setDelay }) => {
+        await setDelay(200);
+        connection.send({ ok: true });
       })
     ]
   }

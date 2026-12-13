@@ -37,16 +37,13 @@ export const build = async (argv: MockServerCliArgv) => {
       setup: (build) => {
         let instance: Awaited<ReturnType<typeof run>>;
 
-        build.onStart(() => {
-          instance?.destroy();
-        });
-
         build.onEnd(async (result) => {
           if (!result.errors.length) {
             const mockConfig = await resolveConfigFile(
               result.outputFiles![0].text,
               path.dirname(configFilePath)
             );
+            await instance?.destroy();
             instance = await run(mockConfig, argv);
           }
         });

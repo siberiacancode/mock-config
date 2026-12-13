@@ -1,10 +1,16 @@
 ---
 title: startMockServer
-description: API reference for startMockServer.
+description: Start a Node.js mock server and close active connections.
 ---
 
-`startMockServer` starts Mock Config from a configuration object and begins listening immediately.
+`startMockServer(config)` creates the mock engine, connects it to the Node.js adapter and starts listening. The default address is `127.0.0.1:7777`. Set `host` and `port` in the server settings to change it.
 
-## Status
+```ts
+import { startMockServer } from 'mock-config-server';
+import config from './mock-server.config';
 
-This API reference page is a placeholder for now and will be expanded soon.
+const server = startMockServer(config);
+process.on('SIGTERM', () => server.destroy());
+```
+
+Use `await server.destroy()` to stop listening and disconnect active HTTP and WebSocket clients before reusing the port. For manual startup, use [`nodeAdapter`](/docs/integrations/nodejs).

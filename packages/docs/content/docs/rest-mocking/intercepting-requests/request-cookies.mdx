@@ -3,27 +3,27 @@ title: Request cookies
 description: Read and match REST request cookies in Mock Config.
 ---
 
-Cookies let you describe request state that is sent outside the URL and request body. In Mock Config, request cookies are available on `request.cookies` inside your handler.
+Cookies let you describe request state that is sent outside the URL and request body. In Mock Config, request cookies are available on `cookies` inside your handler.
 
 ## Read A Cookie
 
-Use `request.cookies` to access a cookie value:
+Use `cookies` to access a cookie value:
 
 ```ts
 import { rest } from 'mock-config-server';
 
-const route = rest.get<{ cookies: { session?: string } }>('/profile', ({ request }) => {
-  const session = request.cookies.session;
+const route = rest.get('/profile', ({ cookies }) => {
+  const session = cookies.session;
 
   if (!session) {
-    return {
+    return Response.json({
       error: 'Unauthorized'
-    };
+    });
   }
 
-  return {
+  return Response.json({
     session
-  };
+  });
 });
 ```
 
@@ -63,14 +63,14 @@ const routes = [
 ```ts
 import { rest } from 'mock-config-server';
 
-const route = rest.get<{ cookies: { role?: string } }>('/profile', ({ request }) => {
-  if (request.cookies.role === 'admin') {
-    return {
+const route = rest.get('/profile', ({ cookies }) => {
+  if (cookies.role === 'admin') {
+    return Response.json({
       name: 'John',
       role: 'admin'
-    };
+    });
   }
-  // ...
+  return new Response(null, { status: 403 });
 });
 ```
 

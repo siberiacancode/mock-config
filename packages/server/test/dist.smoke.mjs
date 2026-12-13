@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { WebSocket } from 'ws';
 
 const packageDirectory = fileURLToPath(new URL('..', import.meta.url));
 const cliPath = fileURLToPath(new URL('../dist/bin/bin.mjs', import.meta.url));
@@ -49,7 +50,12 @@ const waitForServer = async (serverUrl, cliProcess, getOutput) => {
   throw new Error(`CLI did not start within 10 seconds.\n${getOutput()}`, { cause: lastError });
 };
 
-test('built CLI starts a working server from a TypeScript config', async () => {
+const receive = async (client) => {
+  const [message] = await once(client, 'message', { signal: AbortSignal.timeout(5000) });
+  return JSON.parse(message.toString());
+};
+
+test('built CLI serves REST, GraphQL, WebSocket and subscriptions from one TypeScript config', async (t) => {
   const port = await getAvailablePort();
   const serverUrl = `http://127.0.0.1:${port}`;
   const cliProcess = spawn(
@@ -75,6 +81,55 @@ test('built CLI starts a working server from a TypeScript config', async () => {
 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: 'ok' });
+
+    const graphql = await fetch(`${serverUrl}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: 'query User($id: ID!) { user(id: $id) { id } }',
+        variables: { id: '42' }
+      })
+    });
+    assert.equal(graphql.status, 200);
+    assert.deepEqual(await graphql.json(), { data: { user: { id: '42' } } });
+
+    const wsUrl = `ws://127.0.0.1:${port}`;
+    const client = new WebSocket(`${wsUrl}/ws`);
+    t.after(() => client.terminate());
+    await once(client, 'open');
+
+    client.send(JSON.stringify({ echo: true }));
+    assert.deepEqual(await receive(client), { echo: true });
+
+    const broadcast = receive(client);
+    const sent = await fetch(`${serverUrl}/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'updated' })
+    });
+    assert.equal(sent.status, 204);
+    assert.deepEqual(await broadcast, { event: 'updated' });
+
+    const subscription = new WebSocket(`${wsUrl}/graphql`, 'graphql-transport-ws');
+    t.after(() => subscription.terminate());
+    await once(subscription, 'open');
+    assert.equal(subscription.protocol, 'graphql-transport-ws');
+
+    subscription.send(JSON.stringify({ type: 'connection_init' }));
+    assert.deepEqual(await receive(subscription), { type: 'connection_ack' });
+
+    subscription.send(
+      JSON.stringify({
+        id: '1',
+        type: 'subscribe',
+        payload: { query: 'subscription Health { status }' }
+      })
+    );
+    assert.deepEqual(await receive(subscription), {
+      id: '1',
+      type: 'next',
+      payload: { data: { status: 'ok' } }
+    });
   } finally {
     await stopCli(cliProcess);
   }

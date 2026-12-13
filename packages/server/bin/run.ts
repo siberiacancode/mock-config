@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { getPort } from 'get-port-please';
+import { once } from 'node:events';
 
 import { startMockServer } from '@/server';
 import { DEFAULT } from '@/utils/constants';
@@ -15,7 +16,7 @@ export const run = async (
     const host = options.host ?? settings.host ?? DEFAULT.HOST;
     const port = options.port ?? settings.port;
 
-    return startMockServer({
+    const server = startMockServer({
       components,
       settings: {
         ...settings,
@@ -25,7 +26,11 @@ export const run = async (
         ...(staticPath && { staticPath })
       }
     });
+
+    await once(server, 'listening');
+    return server;
   } catch (error: any) {
+    if (!options.watch) throw error;
     console.error(error.message);
   }
 };

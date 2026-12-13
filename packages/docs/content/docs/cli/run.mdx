@@ -25,3 +25,7 @@ Starts a mock server in the current directory using a configuration file `mock-s
 | `--watch`      | `-w`  | Enables server restart when config file changes.                     | `false`                       |
 | `--help`       | `-h`  | Display help for the command.                                        |                               |
 | `--version`    | `-v`  | Display the mock-config-server version.                              |                               |
+
+### Restart on config changes
+
+Run `npx mock-config-server --watch` to reload your config. On restart, the CLI closes HTTP keep-alive connections and WebSockets before listening again. Reconnect WebSocket clients and start subscriptions again.
