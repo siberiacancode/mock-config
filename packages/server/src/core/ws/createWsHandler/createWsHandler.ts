@@ -40,6 +40,13 @@ const GRAPHQL_TRANSPORT_WS = 'graphql-transport-ws';
 
 type WsRoute = WsArtifacts[WsRequestConfig['type']][number];
 
+interface DispatchParams<Route extends WsRoute> {
+  meta: WsInterceptorMeta;
+  params: WsRequestInterceptorHandlerParams;
+  callRoute: (route: Route) => MaybePromise<Data>;
+  findRoute: () => Route | undefined;
+}
+
 export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Interceptor[] = []) => {
   const broadcastClients = new Set<WsTransport>();
   let connectionId = 0;
@@ -128,13 +135,13 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       connection.send(response);
     };
 
-    const dispatch = async <Route extends WsRoute>(
-      meta: WsInterceptorMeta,
-      interceptorParams: WsRequestInterceptorHandlerParams,
-      findRoute: () => Route | undefined,
-      callRoute: (route: Route) => MaybePromise<Data>
-    ) => {
-      const input = { ...interceptorParams, meta };
+    const dispatch = async <Route extends WsRoute>({
+      meta,
+      params,
+      findRoute,
+      callRoute
+    }: DispatchParams<Route>) => {
+      const input = { ...params, meta };
       await callWsRequestInterceptors(input, serverInterceptors);
 
       const route = findRoute();
@@ -157,12 +164,12 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
     const dispatchRawMessage = (message: string | Uint8Array, params: WsConnectionParams) => {
       const frame = createWsFrame(message);
 
-      return dispatch(
-        { type: 'ws', event: 'message', messageType: 'raw' },
-        { ...params, frame },
-        () => routes.message.find(({ match }) => isRawRequestMatched(frame, match)),
-        (route) => route.data({ ...params, ...frame })
-      );
+      return dispatch({
+        meta: { type: 'ws', event: 'message', messageType: 'raw' },
+        params: { ...params, frame },
+        findRoute: () => routes.message.find(({ match }) => isRawRequestMatched(frame, match)),
+        callRoute: (route) => route.data({ ...params, ...frame })
+      });
     };
 
     const dispatchGraphQLMessage = (
@@ -191,26 +198,26 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
     const dispatchError = (error: Error) => {
       const params = { ...createEventParams(), error };
 
-      return dispatch(
-        { type: 'ws', event: 'error' },
+      return dispatch({
+        meta: { type: 'ws', event: 'error' },
         params,
-        () => routes.error.find(({ match }) => isErrorRequestMatched(error, match)),
-        (route) => route.data(params)
-      );
+        findRoute: () => routes.error.find(({ match }) => isErrorRequestMatched(error, match)),
+        callRoute: (route) => route.data(params)
+      });
     };
 
     if (!usesGraphQLProtocol) broadcastClients.add(transport);
 
     const openParams = createEventParams();
-    const opened = dispatch(
-      { type: 'ws', event: 'open' },
-      openParams,
-      () =>
+    const opened = dispatch({
+      meta: { type: 'ws', event: 'open' },
+      params: openParams,
+      findRoute: () =>
         routes.connection.find(({ match }) =>
           isConnectionRequestMatched({ cookies, queries, headers }, match)
         ),
-      (route) => route.data(openParams)
-    ).catch((cause: unknown) => {
+      callRoute: (route) => route.data(openParams)
+    }).catch((cause: unknown) => {
       // ✅ important: A failed open must release queued events even if the error handler is slow.
       const error = cause instanceof Error ? cause : new Error(String(cause));
       void dispatchError(error).catch(() => connection.close(WS_CLOSE_CODE.INTERNAL_ERROR));
@@ -238,12 +245,12 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
 
         const params = { ...createEventParams(), code, reason };
 
-        await dispatch(
-          { type: 'ws', event: 'close' },
+        await dispatch({
+          meta: { type: 'ws', event: 'close' },
           params,
-          () => routes.close.find(({ match }) => isCloseRequestMatched(params, match)),
-          (route) => route.data(params)
-        );
+          findRoute: () => routes.close.find(({ match }) => isCloseRequestMatched(params, match)),
+          callRoute: (route) => route.data(params)
+        });
       },
 
       async onError(error) {
