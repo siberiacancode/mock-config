@@ -22,6 +22,27 @@ const getAvailablePort = async () => {
   return address.port;
 };
 
+const startCli = (port) => {
+  const cliProcess = spawn(
+    process.execPath,
+    [cliPath, '--config', 'test/fixtures/mock-server.config.ts', '--port', String(port)],
+    {
+      cwd: packageDirectory,
+      stdio: ['ignore', 'pipe', 'pipe']
+    }
+  );
+
+  let stderr = '';
+  let stdout = '';
+  cliProcess.stderr.on('data', (chunk) => (stderr += chunk));
+  cliProcess.stdout.on('data', (chunk) => (stdout += chunk));
+
+  return {
+    cliProcess,
+    getOutput: () => `stdout:\n${stdout}\nstderr:\n${stderr}`
+  };
+};
+
 const stopCli = async (cliProcess) => {
   if (cliProcess.exitCode !== null || cliProcess.signalCode !== null) return;
 
@@ -58,31 +79,15 @@ const receive = async (client) => {
 test('built CLI serves REST, GraphQL, WebSocket and subscriptions from one TypeScript config', async (t) => {
   const port = await getAvailablePort();
   const serverUrl = `http://127.0.0.1:${port}`;
-  const cliProcess = spawn(
-    process.execPath,
-    [cliPath, '--config', 'test/fixtures/mock-server.config.ts', '--port', String(port)],
-    {
-      cwd: packageDirectory,
-      stdio: ['ignore', 'pipe', 'pipe']
-    }
-  );
-
-  let stderr = '';
-  let stdout = '';
-  cliProcess.stderr.on('data', (chunk) => (stderr += chunk));
-  cliProcess.stdout.on('data', (chunk) => (stdout += chunk));
+  const { cliProcess, getOutput } = startCli(port);
 
   try {
-    const response = await waitForServer(
-      serverUrl,
-      cliProcess,
-      () => `stdout:\n${stdout}\nstderr:\n${stderr}`
-    );
+    const healthResponse = await waitForServer(serverUrl, cliProcess, getOutput);
 
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { status: 'ok' });
+    assert.equal(healthResponse.status, 200);
+    assert.deepEqual(await healthResponse.json(), { status: 'ok' });
 
-    const graphql = await fetch(`${serverUrl}/graphql`, {
+    const graphqlResponse = await fetch(`${serverUrl}/graphql`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -90,25 +95,17 @@ test('built CLI serves REST, GraphQL, WebSocket and subscriptions from one TypeS
         variables: { id: '42' }
       })
     });
-    assert.equal(graphql.status, 200);
-    assert.deepEqual(await graphql.json(), { data: { user: { id: '42' } } });
+
+    assert.equal(graphqlResponse.status, 200);
+    assert.deepEqual(await graphqlResponse.json(), { data: { user: { id: '42' } } });
 
     const wsUrl = `ws://127.0.0.1:${port}`;
-    const client = new WebSocket(`${wsUrl}/ws`);
-    t.after(() => client.terminate());
-    await once(client, 'open');
+    const wsClient = new WebSocket(`${wsUrl}/ws`);
+    t.after(() => wsClient.terminate());
+    await once(wsClient, 'open');
 
-    client.send(JSON.stringify({ echo: true }));
-    assert.deepEqual(await receive(client), { echo: true });
-
-    const broadcast = receive(client);
-    const sent = await fetch(`${serverUrl}/broadcast`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: 'updated' })
-    });
-    assert.equal(sent.status, 204);
-    assert.deepEqual(await broadcast, { event: 'updated' });
+    wsClient.send(JSON.stringify({ echo: true }));
+    assert.deepEqual(await receive(wsClient), { echo: true });
 
     const subscription = new WebSocket(`${wsUrl}/graphql`, 'graphql-transport-ws');
     t.after(() => subscription.terminate());
@@ -130,6 +127,22 @@ test('built CLI serves REST, GraphQL, WebSocket and subscriptions from one TypeS
       type: 'next',
       payload: { data: { status: 'ok' } }
     });
+
+    const broadcast = receive(wsClient);
+    const nextSubscriptionMessage = receive(subscription);
+
+    const broadcastResponse = await fetch(`${serverUrl}/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'updated' })
+    });
+
+    assert.equal(broadcastResponse.status, 204);
+    assert.deepEqual(await broadcast, { event: 'updated' });
+
+    // ✅ important: A leaked broadcast would arrive before the pong.
+    subscription.send(JSON.stringify({ type: 'ping' }));
+    assert.deepEqual(await nextSubscriptionMessage, { type: 'pong' });
   } finally {
     await stopCli(cliProcess);
   }
