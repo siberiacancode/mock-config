@@ -1,10 +1,8 @@
-import type { Cookies, SerializeOptions } from 'cookie';
-
 import type { Interceptor } from './interceptors';
 import type { BodyMatch, PropertyMatch } from './match';
+import type { HttpParams } from './shared';
 import type { MaybePromise } from './utils';
-import type { Data } from './values';
-import type { Broadcast } from './ws';
+import type { Data, Query } from './values';
 
 export type RestMethod = 'delete' | 'get' | 'options' | 'patch' | 'post' | 'put';
 
@@ -29,21 +27,13 @@ export interface RestSettings {
 
 export type RestParams<
   Method extends RestMethod = RestMethod,
-  Queries = Record<string, string | string[]>,
+  Queries = Query,
   Body = any,
   Params = Record<string, string>
-> = {
-  broadcast: Broadcast;
-  context: Record<string, unknown>;
-  cookies: Cookies;
+> = HttpParams<Queries> & {
   match: RestMatch<Method>;
   params: Params;
-  queries: Queries;
-  request: Request;
   attachment: (response: Response, filename: string) => void;
-  clearCookie: (response: Response, name: string, options?: SerializeOptions) => void;
-  setCookie: (response: Response, name: string, value: string, options?: SerializeOptions) => void;
-  setDelay: (delay: number) => Promise<void>;
 } & (Method extends 'get' ? {} : { body: Body });
 
 export type RestDataResponseFunction<Method extends RestMethod = RestMethod> = (

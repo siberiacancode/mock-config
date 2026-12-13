@@ -4,9 +4,9 @@ import type { GRAPHQL_POLLING_CONFIG } from '@/utils/constants';
 
 import type { Interceptor } from './interceptors';
 import type { PropertyMatch, VariablesMatch } from './match';
-import type { RestParams } from './rest';
+import type { HttpParams } from './shared';
 import type { MaybePromise } from './utils';
-import type { PlainObject } from './values';
+import type { PlainObject, Query } from './values';
 
 export type GraphQLOperationType = 'mutation' | 'query';
 export type GraphQLTransportWsOperationType = 'subscription';
@@ -33,16 +33,12 @@ export type GraphQLExecutionResult<
 > = FormattedExecutionResult<Data, Extensions>;
 
 export interface GraphQLParams<
-  Queries = RestParams['queries'],
+  Queries = Query,
   Body = PlainObject | undefined,
   Variables extends object = PlainObject
-> extends Pick<
-  RestParams,
-  'broadcast' | 'clearCookie' | 'context' | 'cookies' | 'request' | 'setCookie' | 'setDelay'
-> {
+> extends HttpParams<Queries> {
   body: Body;
   match: GraphQLMatch;
-  queries: Queries;
   variables: Variables;
 }
 
