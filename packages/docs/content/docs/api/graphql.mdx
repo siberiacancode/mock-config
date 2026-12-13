@@ -122,11 +122,11 @@ graphql.query(
 
 ### Handler function
 
-Pass a function to compute the response dynamically. The function receives [resolver params](/docs/graphql-mocking/resolver-params).
+Pass a function to compute the response dynamically. The function receives [resolver params](/docs/graphql-mocking/mocking-responses/resolver-params).
 
 ```ts
-graphql.query('GetUsers', ({ entities }) => ({
-  data: { users: [{ role: entities.variables?.role }] }
+graphql.query('GetUsers', ({ variables }) => Response.json({
+  data: { users: [{ role: variables.role }] }
 }));
 ```
 
@@ -135,7 +135,7 @@ graphql.query('GetUsers', ({ entities }) => ({
 Use the same settings argument to match dynamic handlers:
 
 ```ts
-graphql.query('GetUsers', ({ entities }) => ({ data: { users: [] } }), {
+graphql.query('GetUsers', () => Response.json({ data: { users: [] } }), {
   match: { variables: { role: 'admin' } }
 });
 ```
@@ -144,8 +144,8 @@ graphql.query('GetUsers', ({ entities }) => ({ data: { users: [] } }), {
   type={{
     config: {
       description:
-        'Resolver function. Receives resolver params and returns a GraphQL execution result.',
-      type: '(params: GraphQLParams) => GraphQLExecutionResult | Promise<GraphQLExecutionResult>',
+        'Resolver function. Receives resolver params and returns a Fetch Response.',
+      type: '(params: GraphQLParams) => Response | Promise<Response>',
       required: true
     },
     match: {
@@ -162,9 +162,9 @@ Pass a generator function when each request should receive the next generated va
 
 ```ts
 graphql.query('GetStatus', function* () {
-  yield { data: { status: 'pending' } };
-  yield { data: { status: 'processing' } };
-  return { data: { status: 'done' } };
+  yield Response.json({ data: { status: 'pending' } });
+  yield Response.json({ data: { status: 'processing' } });
+  return Response.json({ data: { status: 'done' } });
 });
 ```
 
@@ -296,7 +296,7 @@ The optional third argument for `graphql.query` and `graphql.mutation`.
       type: 'number'
     },
     status: {
-      description: 'HTTP status code of the response.',
+      description: 'HTTP status code for a static response object.',
       type: 'number',
       default: '200'
     },
@@ -329,33 +329,33 @@ type GraphQLExecutionResult = {
 
 ```ts
 graphql.query<{
-  response: { data: { users: User[] } };
-}>('GetUsers', ({ entities }) => {
-  return { data: { users: [] } };
+  variables: { id: string };
+}>('GetUser', ({ variables }) => {
+  return Response.json({ data: { user: { id: variables.id } } });
 });
 ```
 
 <TypeTable
   type={{
-    query: {
+    queries: {
       description: 'Type of the HTTP query string parameters.',
       type: 'Record<string, unknown>',
-      default: 'Record<string, unknown>'
+      default: 'Record<string, string | string[]>'
     },
     body: {
-      description: 'Type of the raw HTTP request body.',
-      type: 'Record<string, unknown>',
-      default: 'Record<string, unknown>'
+      description: 'Parsed POST body. Undefined for GET.',
+      type: 'unknown',
+      default: 'any'
     },
-    params: {
-      description: 'Type of URL path parameters.',
-      type: 'Record<string, string>',
-      default: 'Record<string, string>'
+    variables: {
+      description: 'Variables parsed from the URL or JSON body.',
+      type: 'object',
+      default: 'Record<string, any>'
     },
     response: {
-      description: 'Return type of the resolver function. Must extend `GraphQLExecutionResult`.',
+      description: 'Type of a static GraphQL result, including polling items.',
       type: 'GraphQLExecutionResult',
-      default: 'any'
+      default: 'GraphQLExecutionResult'
     }
   }}
 />

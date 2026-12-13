@@ -128,7 +128,6 @@ export default mock(
     name: 'graphql',
     configs: [
       graphql.query<{
-        body: { variables: { id: number } };
         response: { data: { user: User } };
       }>(
         'GetUser',
@@ -150,7 +149,6 @@ export default mock(
         }
       ),
       graphql.query<{
-        body: { variables: { id: number } };
         response: { data: { user: User } };
       }>(
         'GetUser',

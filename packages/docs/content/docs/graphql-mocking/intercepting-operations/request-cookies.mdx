@@ -3,23 +3,23 @@ title: Request cookies
 description: Read and match request cookies in GraphQL handlers in Mock Config.
 ---
 
-Cookies let you describe GraphQL scenarios based on HTTP cookies sent by the client — for example, a session token or a locale preference. In Mock Config, request cookies are available via `getCookie` inside your handler.
+Cookies let you describe GraphQL scenarios based on HTTP cookies sent by the client — for example, a session token or a locale preference. In Mock Config, request cookies are available via `cookies` inside your handler.
 
 ## Read A Cookie
 
-Use `getCookie` to access a single cookie value:
+Use `cookies` to access a single cookie value:
 
 ```ts
 import { graphql } from 'mock-config-server';
 
-graphql.query('GetProfile', ({ getCookie }) => {
-  const session = getCookie('session');
+graphql.query('GetProfile', ({ cookies }) => {
+  const session = cookies.session;
 
   if (!session) {
-    return { errors: [{ message: 'Unauthorized' }] };
+    return Response.json({ errors: [{ message: 'Unauthorized' }] });
   }
 
-  return { data: { profile: { session } } };
+  return Response.json({ data: { profile: { session } } });
 });
 ```
 

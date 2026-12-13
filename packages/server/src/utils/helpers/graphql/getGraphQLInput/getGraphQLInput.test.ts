@@ -1,142 +1,35 @@
-import type { Request } from 'express';
-
 import { describe, expect, it } from 'vitest';
 
 import { getGraphQLInput } from './getGraphQLInput';
 
 describe('getGraphQLInput', () => {
-  it('Should get correct graphQL input from GET request (with object variables)', () => {
-    const mockRequest = {
-      method: 'GET',
-      query: {
-        query: 'query GetCharacters { characters { name } }',
-        variables: { limit: 10 }
-      }
-    } as unknown as Request;
+  const query = 'query GetCharacters { characters { name } }';
+  const operationName = 'GetCharacters';
 
-    const graphQLInput = getGraphQLInput(mockRequest);
-
-    expect(graphQLInput).toStrictEqual({
-      query: 'query GetCharacters { characters { name } }',
-      variables: { limit: 10 }
-    });
+  it('Should decode GET variables and read the selected operation', () => {
+    expect(
+      getGraphQLInput({ query, operationName, variables: '{"limit":10}' }, true)
+    ).toStrictEqual({ query, operationName, variables: { limit: 10 } });
   });
 
-  it('Should get correct graphQL input from GET request (with string variables)', () => {
-    const mockRequest = {
-      method: 'GET',
-      query: {
-        query: 'query GetCharacters { characters { name } }',
-        variables: '{ "limit": 10 }'
-      }
-    } as unknown as Request;
-
-    const graphQLInput = getGraphQLInput(mockRequest);
-
-    expect(graphQLInput).toStrictEqual({
-      query: 'query GetCharacters { characters { name } }',
-      variables: { limit: 10 }
-    });
+  it('Should use POST variables and operationName from the body', () => {
+    const input = { query, operationName, variables: { limit: 10 } };
+    expect(getGraphQLInput(input, false)).toStrictEqual(input);
   });
 
-  it('Should get correct graphQL input from GET request with empty variables', () => {
-    const mockRequest = {
-      method: 'GET',
-      query: {
-        query: 'query GetCharacters { characters { name } }'
-      }
-    } as unknown as Request;
-
-    const graphQLInput = getGraphQLInput(mockRequest);
-
-    expect(graphQLInput).toStrictEqual({
-      query: 'query GetCharacters { characters { name } }',
-      variables: undefined
+  it.each([true, false])('Should default omitted variables to an object (isGet=%s)', (isGet) => {
+    expect(getGraphQLInput({ query }, isGet)).toStrictEqual({
+      query,
+      operationName: undefined,
+      variables: {}
     });
+    expect(getGraphQLInput({}, isGet)).toBeNull();
   });
 
-  it('Should get correct graphQL input from GET request with empty query and variables', () => {
-    const mockRequest = {
-      method: 'GET',
-      query: {}
-    } as unknown as Request;
-
-    const graphQLInput = getGraphQLInput(mockRequest);
-
-    expect(graphQLInput).toStrictEqual({
-      query: undefined,
-      variables: undefined
-    });
-  });
-
-  it('Should get correct graphQL input from POST request', () => {
-    const mockRequest = {
-      method: 'POST',
-      body: {
-        query: 'query GetCharacters { characters { name } }',
-        variables: { limit: 10 }
-      }
-    } as unknown as Request;
-
-    const graphQLInput = getGraphQLInput(mockRequest);
-
-    expect(graphQLInput).toStrictEqual({
-      query: 'query GetCharacters { characters { name } }',
-      variables: { limit: 10 }
-    });
-  });
-
-  it('Should get correct graphQL input from POST with empty variables', () => {
-    const mockRequest = {
-      method: 'POST',
-      body: {
-        query: 'query GetCharacters { characters { name } }'
-      }
-    } as unknown as Request;
-
-    const graphQLInput = getGraphQLInput(mockRequest);
-
-    expect(graphQLInput).toStrictEqual({
-      query: 'query GetCharacters { characters { name } }',
-      variables: undefined
-    });
-  });
-
-  it('Should get correct graphQL input from POST with empty query and variables', () => {
-    const mockRequest = {
-      method: 'POST',
-      body: {}
-    } as unknown as Request;
-
-    const graphQLInput = getGraphQLInput(mockRequest);
-
-    expect(graphQLInput).toStrictEqual({
-      query: undefined,
-      variables: undefined
-    });
-  });
-
-  it('Should throw error if request method is not GET or POST', () => {
-    const deleteMockRequest = {
-      method: 'DELETE',
-      query: {
-        query: 'query GetCharacters { characters { name } }'
-      }
-    } as unknown as Request;
-
-    expect(() => getGraphQLInput(deleteMockRequest)).toThrow(
-      'Not allowed request method DELETE for graphql request'
-    );
-
-    const putMockRequest = {
-      method: 'PUT',
-      body: {
-        query: 'query GetCharacters { characters { name } }'
-      }
-    } as unknown as Request;
-
-    expect(() => getGraphQLInput(putMockRequest)).toThrow(
-      'Not allowed request method PUT for graphql request'
-    );
+  it('Should reject malformed variables and invalid parameter types', () => {
+    expect(getGraphQLInput({ query, variables: '{' }, true)).toBeNull();
+    expect(getGraphQLInput({ query, variables: '[]' }, true)).toBeNull();
+    expect(getGraphQLInput({ query, variables: '1' }, false)).toBeNull();
+    expect(getGraphQLInput({ query, operationName: 1 }, false)).toBeNull();
   });
 });

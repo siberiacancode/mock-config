@@ -49,6 +49,7 @@ describe('HTTP response interceptors', () => {
         configs: [rest.get('/', () => fetch('data:text/plain,report'))],
         interceptors: [
           http.response.all((response, { attachment }) => {
+            expect.assert(attachment);
             attachment(response, 'report.txt');
             return response;
           })
@@ -100,6 +101,7 @@ describe('HTTP response interceptors', () => {
             graphql.response.query(skipped),
             http.response.all(
               (response, { cookies, setCookie, clearCookie, request, params, queries, match }) => {
+                expect.assert(params);
                 serverInput = {
                   status: response.status,
                   contentType: response.headers.get('content-type'),

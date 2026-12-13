@@ -1,6 +1,7 @@
-import type { GraphQLEntity, GraphQLOperationType } from './graphql';
+import type { GraphQLOperationType } from './graphql';
 import type { RestMethod } from './rest';
 import type { ApiType } from './shared';
+import type { PlainObject } from './values';
 
 export interface RestContext {
   method: RestMethod;
@@ -13,7 +14,7 @@ export interface GraphqlContext {
   operationType: GraphQLOperationType;
   query: string;
   type: Extract<ApiType, 'graphql'>;
-  variables?: GraphQLEntity<'variables'>;
+  variables?: PlainObject;
 }
 
 export type ApiContext = GraphqlContext | RestContext;

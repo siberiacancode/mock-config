@@ -2,14 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { GraphQLRequestArtifact } from '@/utils/types';
 
-import { matchGraphQLRequestArtifacts } from './matchGraphQLRequestArtifacts';
+import { matchGraphQLRequestArtifacts } from '@/core/graphql';
+import { parseGraphQLQuery, prepareGraphQLIdentifier } from '@/utils/helpers';
 
 const makeArtifact = (overrides: Partial<GraphQLRequestArtifact>): GraphQLRequestArtifact =>
   ({
     baseUrl: '',
     operationType: 'query',
     identifier: 'GetUsers',
-    config: { data: { ok: true } },
+    kind: 'graphql',
+    data: { data: { ok: true } },
     weight: 0,
     ...overrides
   }) as GraphQLRequestArtifact;
@@ -41,13 +43,15 @@ describe('matchGraphQLRequestArtifacts', () => {
 
   it('Should match equivalent queries with different insignificant whitespace', () => {
     const matched = matchGraphQLRequestArtifacts({
-      artifacts: [makeArtifact({ identifier: 'query { User { name } }' })],
+      artifacts: [
+        makeArtifact({ identifier: prepareGraphQLIdentifier('query { User { name } }') })
+      ],
       meta: {
         path: '',
         operationType: 'query',
-        query: `query  {
+        document: parseGraphQLQuery(`query  {
           User  {  name  }
-        }`
+        }`)!.document
       }
     });
     expect(matched).toHaveLength(1);
@@ -59,9 +63,9 @@ describe('matchGraphQLRequestArtifacts', () => {
       meta: {
         path: '',
         operationType: 'query',
-        query: `query {
+        document: parseGraphQLQuery(`query {
           User { name }
-        }`
+        }`)!.document
       }
     });
     expect(matched).toHaveLength(1);
@@ -85,7 +89,7 @@ describe('matchGraphQLRequestArtifacts', () => {
       meta: {
         path: '',
         operationType: 'query',
-        query: 'query GetUsers { users { id } }',
+        document: parseGraphQLQuery('query GetUsers { users { id } }')!.document,
         operationName: 'GetUsers'
       }
     });
@@ -122,7 +126,7 @@ describe('matchGraphQLRequestArtifacts', () => {
       meta: {
         path: '',
         operationType: 'query',
-        query: 'query GetUsers { users { id } }',
+        document: parseGraphQLQuery('query GetUsers { users { id } }')!.document,
         eventName: 'users'
       }
     });
@@ -132,13 +136,15 @@ describe('matchGraphQLRequestArtifacts', () => {
   it('Should return empty and warn when no match found', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const artifact = makeArtifact({ identifier: 'query { users { id } }' });
+    const artifact = makeArtifact({
+      identifier: prepareGraphQLIdentifier('query { users { id } }')
+    });
     const matched = matchGraphQLRequestArtifacts({
       artifacts: [artifact],
       meta: {
         path: '',
         operationType: 'query',
-        query: 'query GetUsers { users { id } }',
+        document: parseGraphQLQuery('query GetUsers { users { id } }')!.document,
         operationName: 'GetOther',
         eventName: 'user:updated'
       }

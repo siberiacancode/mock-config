@@ -1,4 +1,4 @@
-import { graphql, mock, startMockServer } from 'mock-config-server';
+import { createMockServer, graphql, mock, nodeAdapter } from 'mock-config-server';
 
 const COOKIE_NAME = 'auth-token';
 
@@ -6,12 +6,10 @@ export const mockServerConfig = mock(
   {
     interceptors: [
       graphql.response.query((response, params) => {
-        const operationName =
-          params.body?.operationName ??
-          params.body?.query?.match(/(?:query|mutation)\s+(\w+)/)?.[1];
+        const { operationName } = params;
 
         if (operationName === 'GetSession' && !params.cookies[COOKIE_NAME]) {
-          return Response.json({ data: { error: 'unauthorized' } }, { status: 401 });
+          return Response.json({ errors: [{ message: 'unauthorized' }] }, { status: 401 });
         }
 
         if (operationName === 'Logout') params.clearCookie(response, COOKIE_NAME);
@@ -37,4 +35,4 @@ export const mockServerConfig = mock(
   }
 );
 
-startMockServer(mockServerConfig);
+nodeAdapter(createMockServer(mockServerConfig)).listen(7777, '127.0.0.1');

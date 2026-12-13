@@ -38,22 +38,14 @@ export default mock(
     baseUrl: '/graphql',
     configs: [
       graphql.query('GetUsers', { data: { users } }),
-      graphql.query<{ body: { variables: { id: string } } }>('GetUser', (params) => {
-        const user = users[Number(params.request.body.variables.id) - 1];
+      graphql.query<{ variables: { id: string } }>('GetUser', ({ variables }) => {
+        const user = users[Number(variables.id) - 1];
 
         if (!user) {
-          params.setStatusCode(404);
-
-          return {
-            data: {
-              error: 'Not found'
-            }
-          };
+          return Response.json({ errors: [{ message: 'Not found' }] }, { status: 404 });
         }
 
-        return {
-          data: user
-        };
+        return Response.json({ data: user });
       })
     ]
   },

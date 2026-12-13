@@ -46,7 +46,7 @@ graphql.query('GetUsers', async () => {
     source: '{ users { id name email role } }'
   });
 
-  return result;
+  return Response.json(result);
 });
 ```
 
@@ -83,8 +83,8 @@ Combine schema-generated data with incoming variables to make responses feel rea
 ```ts
 type GetUserVariables = { id: string };
 
-graphql.query<{ body: { variables: GetUserVariables } }>('GetUser', async ({ entities }) => {
-  const id = entities.variables?.id;
+graphql.query<{ variables: GetUserVariables }>('GetUser', async ({ variables }) => {
+  const id = variables.id;
 
   const result = await executeGraphQL({
     schema: mockedSchema,
@@ -92,7 +92,7 @@ graphql.query<{ body: { variables: GetUserVariables } }>('GetUser', async ({ ent
     variableValues: { id }
   });
 
-  return result;
+  return Response.json(result);
 });
 ```
 

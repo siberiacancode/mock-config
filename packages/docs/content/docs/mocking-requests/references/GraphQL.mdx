@@ -43,25 +43,11 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       typeDescriptionLink: '#GraphQLIdentifier',
       required: true
     },
-    routes: {
-      description: 'One or more normalized route configs for this operation',
-      type: 'GraphQLRouteConfig[]',
-      typeDescriptionLink: '#GraphQLRouteConfig',
+    kind: {
+      description: 'Identifies an HTTP GraphQL mock',
+      type: "'graphql'",
       required: true
     },
-    interceptors: {
-      description: 'Optional interceptors for this specific GraphQL config',
-      type: "Interceptors<'graphql'>",
-      typeDescriptionLink: './Interceptors'
-    }
-  }}
-/>
-
-<a id='GraphQLRouteConfig'></a>
-## GraphQLRouteConfig
-
-<TypeTable
-  type={{
     data: {
       description:
         'Static GraphQL result, resolver function, generator resolver, or polling handler',
@@ -69,9 +55,9 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       typeDescriptionLink: '#GraphQLDataResponse',
       required: true
     },
-    entities: {
+    match: {
       description:
-        'Normalized matcher entities. In operation helpers, pass these as `settings.match`.',
+        'Request conditions passed as `settings.match` to the operation helper.',
       type: 'GraphQLEntitiesByEntityName',
       typeDescriptionLink: '#GraphQLEntitiesByEntityName'
     },
@@ -79,16 +65,9 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       description: 'Optional response settings such as delay and status',
       type: 'GraphQLSettings',
       typeDescriptionLink: '#GraphQLSettings'
-    },
-    interceptors: {
-      description: 'Optional interceptors applied to GraphQL routes',
-      type: "Interceptors<'graphql'>",
-      typeDescriptionLink: './Interceptors'
     }
   }}
 />
-
-Operation helpers accept several config forms and normalize them into `GraphQLRouteConfig.data`.
 
 <TypeTable
   type={{
@@ -105,8 +84,8 @@ Operation helpers accept several config forms and normalize them into `GraphQLRo
 <TypeTable
   type={{
     GraphQLDataResponse: {
-      description: 'Static GraphQL result, resolver function, or generator resolver',
-      type: 'GraphQLExecutionResult | (params: GraphQLParams) => GraphQLExecutionResult | Promise<GraphQLExecutionResult> | Generator'
+      description: 'Static GraphQL result, polling sequence, or function that returns or yields a Response',
+      type: 'GraphQLExecutionResult | GraphQLDataResponseFunction | GraphQLDataResponseGenerator | ReturnType<typeof graphql.polling>'
     }
   }}
 />
@@ -121,14 +100,8 @@ Operation helpers accept several config forms and normalize them into `GraphQLRo
       type: 'number'
     },
     status: {
-      description: 'Optional HTTP status code for the response',
+      description: 'HTTP status for static response objects',
       type: 'number'
-    },
-    match: {
-      description:
-        'Public operation-helper matcher from the optional third argument. It is normalized to `GraphQLRouteConfig.entities`.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '#GraphQLEntitiesByEntityName'
     }
   }}
 />

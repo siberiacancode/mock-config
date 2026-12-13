@@ -1,9 +1,11 @@
 import type {
+  GraphQLResponseInterceptorParams,
   HttpInterceptorMeta,
   HttpResponseInterceptor,
   HttpResponseInterceptorHandlerParams,
   Interceptor,
-  InterceptorName
+  InterceptorName,
+  RestResponseInterceptorParams
 } from '@/utils/types';
 
 import { callResponseLogger } from '@/core/logger';
@@ -11,7 +13,9 @@ import { INTERCEPTOR_NAME } from '@/utils/constants';
 
 export const callHttpResponseInterceptors = async (
   meta: HttpInterceptorMeta,
-  params: Omit<HttpResponseInterceptorHandlerParams, 'log'>,
+  params:
+    | Omit<GraphQLResponseInterceptorParams, 'log'>
+    | Omit<RestResponseInterceptorParams, 'log'>,
   response: Response,
   interceptors: Interceptor[]
 ) => {

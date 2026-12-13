@@ -1,15 +1,17 @@
 import type {
+  GraphQLRequestArtifact,
   MockServerConfig,
   MockServerEngine,
   RestRequestArtifact,
   WsArtifacts
 } from '@/utils/types';
 
+import { createGraphQLData, prepareGraphQLRequestArtifacts } from '@/core/graphql';
 import { calculateMatchWeight, getBaseUrl } from '@/utils/helpers';
 import { validateMockServerConfig } from '@/utils/validate';
 
 import { applyCorsHeaders, resolveCors } from '../../core/cors';
-import { createRestHandler } from '../../core/rest/createRestHandler/createRestHandler';
+import { createHttpHandler } from '../../core/http/createHttpHandler';
 import { createRestData, createStaticHandler } from '../../core/rest/createRestHandler/helpers';
 import { prepareRestRequestArtifacts } from '../../core/rest/createRestRoute/helpers';
 import { createWsHandler } from '../../core/ws/createWsHandler/createWsHandler';
@@ -18,8 +20,13 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
   validateMockServerConfig(mockServerConfig);
 
   const { settings, components } = mockServerConfig;
-  const artifacts: { rest: RestRequestArtifact[]; ws: WsArtifacts } = {
+  const artifacts: {
+    rest: RestRequestArtifact[];
+    graphql: GraphQLRequestArtifact[];
+    ws: WsArtifacts;
+  } = {
     rest: [],
+    graphql: [],
     ws: { connection: [], message: [], close: [], error: [] }
   };
 
@@ -37,6 +44,11 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
       if (config.kind === 'rest') {
         artifacts.rest.push({ ...shared, ...config, data: createRestData(config.data) });
+        continue;
+      }
+
+      if (config.kind === 'graphql') {
+        artifacts.graphql.push({ ...shared, ...config, data: createGraphQLData(config) });
         continue;
       }
 
@@ -63,9 +75,11 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
   const { handleConnection, broadcast } = createWsHandler(artifacts.ws, settings.interceptors);
   const handleStaticRequest = createStaticHandler(settings);
-  const preparedRestArtifacts = prepareRestRequestArtifacts(artifacts.rest);
-  const handleRestRequest = createRestHandler(
-    preparedRestArtifacts,
+  const handleHttpRequest = createHttpHandler(
+    {
+      rest: prepareRestRequestArtifacts(artifacts.rest),
+      graphql: prepareGraphQLRequestArtifacts(artifacts.graphql)
+    },
     broadcast,
     settings.interceptors
   );
@@ -78,7 +92,7 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
       const response =
         (await handleStaticRequest(request, options)) ??
-        (await handleRestRequest(request, options));
+        (await handleHttpRequest(request, options));
 
       return cors ? applyCorsHeaders(response, cors.headers) : response;
     }

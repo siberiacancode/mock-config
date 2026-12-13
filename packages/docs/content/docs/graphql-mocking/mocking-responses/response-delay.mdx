@@ -22,6 +22,6 @@ When the delay depends on the request, call `setDelay` inside a resolver. It ret
 ```ts
 graphql.query('GetUsers', async ({ setDelay }) => {
   await setDelay(500);
-  return { data: { users: [] } };
+  return Response.json({ data: { users: [] } });
 });
 ```

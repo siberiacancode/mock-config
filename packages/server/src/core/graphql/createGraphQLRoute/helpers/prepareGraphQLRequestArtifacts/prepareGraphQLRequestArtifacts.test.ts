@@ -9,7 +9,8 @@ const makeArtifact = (overrides: Partial<GraphQLRequestArtifact>): GraphQLReques
     baseUrl: '',
     operationType: 'query',
     identifier: 'Query',
-    config: { data: { ok: true } },
+    kind: 'graphql',
+    data: { data: { ok: true } },
     weight: 0,
     ...overrides
   }) as GraphQLRequestArtifact;

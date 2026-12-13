@@ -1,32 +1,57 @@
 import type { graphql, http, rest, ws } from '../../core/interceptors';
 import type { INTERCEPTOR_NAME } from '../constants';
 import type { ApiContext } from './context';
+import type { GraphQLParams } from './graphql';
 import type { Logger, LoggerTokens } from './logger';
 import type { RestParams } from './rest';
 import type { ApiType } from './shared';
 import type { LeafKeys, MaybePromise } from './utils';
 import type { WsConnectionParams, WsEvent, WsFrame, WsMessageType } from './ws';
 
-export type HttpRequestInterceptorHandlerParams = Pick<
-  RestParams,
-  'context' | 'cookies' | 'params' | 'queries' | 'request' | 'setDelay'
-> & {
-  body?: any;
+interface RequestLog {
   log: (logger?: Logger<'request'>) => Partial<LoggerTokens<'request'>>;
-};
+}
 
-export type HttpRequestInterceptorHandler = (
-  params: HttpRequestInterceptorHandlerParams
+interface ResponseLog {
+  log: (logger?: Logger<'response'>) => Promise<Partial<LoggerTokens<'response'>>>;
+}
+
+export type RestRequestInterceptorParams = Pick<
+  RestParams,
+  'broadcast' | 'context' | 'cookies' | 'params' | 'queries' | 'request' | 'setDelay'
+> & { body?: any } & RequestLog;
+
+export type RestResponseInterceptorParams = Omit<RestParams, 'body'> & { body?: any } & ResponseLog;
+
+interface GraphQLFields {
+  operationName?: string;
+  query: string;
+}
+
+export type GraphQLRequestInterceptorParams = Omit<
+  GraphQLParams,
+  'clearCookie' | 'match' | 'setCookie'
+> &
+  GraphQLFields &
+  RequestLog;
+
+export type GraphQLResponseInterceptorParams = GraphQLParams & GraphQLFields & ResponseLog;
+
+export type HttpRequestInterceptorHandlerParams =
+  | (GraphQLRequestInterceptorParams & { params?: never })
+  | (RestRequestInterceptorParams & { operationName?: never; query?: never; variables?: never });
+
+export type HttpResponseInterceptorHandlerParams =
+  | (GraphQLResponseInterceptorParams & { params?: never; attachment?: never })
+  | (RestResponseInterceptorParams & { operationName?: never; query?: never; variables?: never });
+
+export type HttpRequestInterceptorHandler<Params = HttpRequestInterceptorHandlerParams> = (
+  params: Params
 ) => MaybePromise<void>;
 
-export type HttpResponseInterceptorHandlerParams = Omit<RestParams, 'body'> & {
-  body?: any;
-  log: (logger?: Logger<'response'>) => Promise<Partial<LoggerTokens<'response'>>>;
-};
-
-export type HttpResponseInterceptorHandler = (
+export type HttpResponseInterceptorHandler<Params = HttpResponseInterceptorHandlerParams> = (
   response: Response,
-  params: HttpResponseInterceptorHandlerParams
+  params: Params
 ) => MaybePromise<Response>;
 
 export interface WsRequestInterceptorHandlerParams extends WsConnectionParams {

@@ -19,29 +19,28 @@ export default mock(
     name: 'graphql',
     baseUrl: '/graphql',
     configs: [
-      graphql.query('GetUsers', () => ({ data: { users } })),
-      graphql.query<{ body: { variables: { id: string } } }>('GetUser', (params) => {
-        const id = params.request.body.variables.id;
+      graphql.query('GetUsers', { data: { users } }),
+      graphql.query<{ variables: { id: string } }>('GetUser', ({ variables }) => {
+        const id = variables.id;
         const user = users[Number(id) - 1];
         if (!user) {
-          params.setStatusCode(404);
-          return { data: { error: 'Not found' } };
+          return Response.json({ errors: [{ message: 'Not found' }] }, { status: 404 });
         }
-        return { data: user };
+        return Response.json({ data: user });
       }),
-      graphql.mutation<{ body: { variables: User } }>('CreateUser', (params) => {
-        const user = params.request.body.variables;
+      graphql.mutation<{ variables: User }>('CreateUser', ({ variables }) => {
+        const user = variables;
         users.push(user);
-        return { data: user };
+        return Response.json({ data: user });
       }),
-      graphql.mutation<{ body: { variables: User & { id: string } } }>('ChangeUser', (params) => {
-        const { id, ...user } = params.request.body.variables;
+      graphql.mutation<{ variables: User & { id: string } }>('ChangeUser', ({ variables }) => {
+        const { id, ...user } = variables;
         users[Number(id) - 1] = user;
-        return { data: user };
+        return Response.json({ data: user });
       }),
-      graphql.mutation<{ body: { variables: { id: string } } }>('DeleteUser', (params) => {
-        users.splice(Number(params.request.body.variables.id) - 1, 1);
-        return { data: { deleted: true } };
+      graphql.mutation<{ variables: { id: string } }>('DeleteUser', ({ variables }) => {
+        users.splice(Number(variables.id) - 1, 1);
+        return Response.json({ data: { deleted: true } });
       })
     ]
   }

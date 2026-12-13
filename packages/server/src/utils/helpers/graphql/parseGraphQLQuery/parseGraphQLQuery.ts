@@ -1,34 +1,43 @@
-import type { DocumentNode, OperationDefinitionNode, OperationTypeNode } from 'graphql';
+import type { DocumentNode } from 'graphql';
 
-import { parse } from 'graphql';
+import { parse, print, stripIgnoredCharacters } from 'graphql';
 
-interface ParseDocumentNodeResult {
-  eventName?: string;
-  operationName?: string;
-  operationType: OperationTypeNode;
-}
+import type { GraphQLIdentifier } from '@/utils/types';
 
-const parseDocumentNode = (node: DocumentNode): ParseDocumentNodeResult => {
-  const operationDefinition = node.definitions.find(
-    (definition) => definition.kind === 'OperationDefinition'
-  ) as OperationDefinitionNode;
+const normalizeDocument = (document: DocumentNode) => stripIgnoredCharacters(print(document));
 
-  const eventName = operationDefinition.selectionSet.selections.find(
-    (selection) => selection.kind === 'Field'
-  )?.name.value;
+export const prepareGraphQLIdentifier = (identifier: GraphQLIdentifier) =>
+  typeof identifier === 'string' && identifier.includes('{')
+    ? normalizeDocument(parse(identifier))
+    : identifier;
 
-  return {
-    operationType: operationDefinition.operation,
-    operationName: operationDefinition.name?.value ?? undefined,
-    eventName
-  };
-};
-
-export const parseGraphQLQuery = (query: string) => {
+export const parseGraphQLQuery = (query: string, operationName?: string | null) => {
+  let document;
   try {
-    const document = parse(query);
-    return parseDocumentNode(document);
+    document = parse(query);
   } catch {
     return null;
   }
+
+  const operations = document.definitions.filter(
+    (definition) => definition.kind === 'OperationDefinition'
+  );
+  // ✅ important: A single subscription is selected by its document even if the client sends another name.
+  const singleSubscription = operations.length === 1 && operations[0].operation === 'subscription';
+  const candidates =
+    operationName == null || singleSubscription
+      ? operations
+      : operations.filter((operation) => operation.name?.value === operationName);
+
+  const normalized = normalizeDocument(document);
+  if (candidates.length !== 1) return { document: normalized };
+
+  const [operation] = candidates;
+  return {
+    document: normalized,
+    operationType: operation.operation,
+    operationName: operation.name?.value,
+    eventName: operation.selectionSet.selections.find((selection) => selection.kind === 'Field')
+      ?.name.value
+  };
 };

@@ -29,32 +29,31 @@ graphql.query('GetUser', {
 When whether the operation fails depends on the request, decide inside a resolver:
 
 ```ts
-graphql.query('GetUser', ({ entities }) => {
-  const id = entities.variables?.id;
+graphql.query('GetUser', ({ variables }) => {
+  const id = variables.id;
 
   if (id === '0') {
-    return {
+    return Response.json({
       data: { user: null },
       errors: [{ message: 'User not found' }]
-    };
+    });
   }
 
-  return {
+  return Response.json({
     data: { user: { id, name: 'John' } }
-  };
+  });
 });
 ```
 
 ## HTTP Status Errors
 
-To simulate a transport-level failure — such as a `500` server error or a `401` unauthorized response — set the status code through `settings` or `setStatusCode`.
+To simulate a transport-level failure — such as a `500` server error or a `401` unauthorized response — set the status code through `settings.status` for a static object or on the returned `Response`.
 
 ```ts
 graphql.query('GetUsers', { errors: [{ message: 'Internal Server Error' }] }, { status: 500 });
 
-graphql.query('GetUsers', ({ setStatusCode }) => {
-  setStatusCode(401);
-  return { errors: [{ message: 'Unauthorized' }] };
+graphql.query('GetUsers', () => {
+  return Response.json({ errors: [{ message: 'Unauthorized' }] }, { status: 401 });
 });
 ```
 

@@ -11,13 +11,10 @@ describe('graphql', () => {
     expect(result).toStrictEqual({
       identifier: 'GetUsers',
       operationType: 'query',
-      routes: [
-        {
-          data: { data: { ok: true } },
-          entities: {},
-          settings: {}
-        }
-      ]
+      kind: 'graphql',
+      data: { data: { ok: true } },
+      match: {},
+      settings: {}
     });
   });
 
@@ -31,111 +28,79 @@ describe('graphql', () => {
     expect(result).toStrictEqual({
       identifier: 'GetUsers',
       operationType: 'query',
-      routes: [
-        {
-          data: response,
-          entities: {},
-          settings: {}
-        }
-      ]
+      kind: 'graphql',
+      data: response,
+      match: {},
+      settings: {}
     });
   });
 
   it('Should build config for handler', () => {
-    const handler = vi.fn().mockResolvedValue({ data: { ok: true } });
+    const handler = vi.fn().mockResolvedValue(Response.json({ data: { ok: true } }));
     const result = graphql.query('GetUsers', handler);
 
     expect(result).toStrictEqual({
       identifier: 'GetUsers',
       operationType: 'query',
-      routes: [
-        {
-          data: handler,
-          entities: {},
-          settings: {}
-        }
-      ]
+      kind: 'graphql',
+      data: handler,
+      match: {},
+      settings: {}
     });
   });
 
   it('Should build config for polling', () => {
-    const pollingHandler = vi.fn().mockResolvedValue({ data: { ok: 'handler' } });
-    const result = graphql.query(
-      'GetUsers',
-      graphql.polling([
-        { handler: pollingHandler, time: 100 },
-        { response: { data: { ok: 'response' } }, time: 200 }
-      ])
-    );
+    const polling = graphql.polling([
+      { handler: () => Response.json({ data: { ok: 'handler' } }), time: 100 },
+      { response: { data: { ok: 'response' } }, time: 200 }
+    ]);
 
-    expect(result).toStrictEqual({
+    expect(graphql.query('GetUsers', polling)).toStrictEqual({
+      kind: 'graphql',
       identifier: 'GetUsers',
       operationType: 'query',
-      routes: [
-        {
-          data: expect.any(Function),
-          entities: {},
-          settings: {}
-        }
-      ]
+      data: polling,
+      match: {},
+      settings: {}
     });
+  });
+
+  it('Should reject malformed polling items when building the config', () => {
+    for (const item of [{}, { handler: 1 }, { response: null }, { response: [] }]) {
+      expect(() => graphql.polling([item as never])).toThrow(TypeError);
+    }
   });
 
   it('Should build config for generator resolver', () => {
     const handler = function* () {
-      yield { data: { count: 1 } };
-      return { data: { count: 2 } };
+      yield Response.json({ data: { count: 1 } });
+      return Response.json({ data: { count: 2 } });
     };
     const result = graphql.query('GetUsers', handler);
 
     expect(result).toStrictEqual({
       identifier: 'GetUsers',
       operationType: 'query',
-      routes: [
-        {
-          data: expect.any(Function),
-          entities: {},
-          settings: {}
-        }
-      ]
+      kind: 'graphql',
+      data: handler,
+      match: {},
+      settings: {}
     });
   });
 
-  it('Should preserve generator state between handler calls', () => {
-    const result = graphql.query('GetUsers', function* () {
-      yield { data: { count: 1 } };
-      return { data: { count: 2 } };
+  it('Should keep subscription routes separate from HTTP operations', () => {
+    expect(graphql.subscription('GetUsers', { data: { ok: true } })).toStrictEqual({
+      identifier: 'GetUsers',
+      operationType: 'subscription',
+      routes: [{ data: { data: { ok: true } }, entities: {}, settings: {} }]
     });
-
-    const [route] = result.routes as [{ data: (params: any) => unknown }];
-    const firstResponse = route.data({});
-    const secondResponse = route.data({});
-    const thirdResponse = route.data({});
-
-    expect(firstResponse).toStrictEqual({ data: { count: 1 } });
-    expect(secondResponse).toStrictEqual({ data: { count: 2 } });
-    expect(thirdResponse).toStrictEqual({ data: { count: 1 } });
-  });
-
-  it('Should build request config for every graphql method', () => {
-    const configs = [
-      { method: 'query', result: graphql.query('GetUsers', { data: { ok: true } }) },
-      { method: 'mutation', result: graphql.mutation('GetUsers', { data: { ok: true } }) },
-      { method: 'subscription', result: graphql.subscription('GetUsers', { data: { ok: true } }) }
-    ] as const;
-
-    configs.forEach(({ method, result }) => {
-      expect(result).toStrictEqual({
-        identifier: 'GetUsers',
-        operationType: method,
-        routes: [
-          {
-            data: { data: { ok: true } },
-            entities: {},
-            settings: {}
-          }
-        ]
-      });
+    expect(graphql.mutation('Update', { data: { ok: true } })).toStrictEqual({
+      kind: 'graphql',
+      identifier: 'Update',
+      operationType: 'mutation',
+      data: { data: { ok: true } },
+      match: {},
+      settings: {}
     });
   });
 
@@ -166,13 +131,10 @@ describe('graphql', () => {
     expect(result).toStrictEqual({
       identifier: 'GetUsers',
       operationType: 'query',
-      routes: [
-        {
-          data: { data: { ok: true } },
-          entities: {},
-          settings: { delay: 150, status: 200 }
-        }
-      ]
+      kind: 'graphql',
+      data: { data: { ok: true } },
+      match: {},
+      settings: { delay: 150, status: 200 }
     });
   });
 
@@ -194,17 +156,14 @@ describe('graphql', () => {
     expect(result).toStrictEqual({
       identifier: 'GetUsers',
       operationType: 'query',
-      routes: [
-        {
-          data: { data: { ok: true } },
-          entities: {
-            headers: {
-              key: 'value'
-            }
-          },
-          settings: { delay: 150, status: 200 }
+      kind: 'graphql',
+      data: { data: { ok: true } },
+      match: {
+        headers: {
+          key: 'value'
         }
-      ]
+      },
+      settings: { delay: 150, status: 200 }
     });
   });
 });

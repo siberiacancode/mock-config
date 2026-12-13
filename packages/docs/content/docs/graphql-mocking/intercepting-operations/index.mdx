@@ -8,7 +8,7 @@ To inspect and handle GraphQL operations, you define handlers with the `graphql`
 ```ts
 import { graphql } from 'mock-config-server';
 
-graphql.query('GetUsers', ({ entities }) => ({
+graphql.query('GetUsers', () => Response.json({
   data: {
     users: [{ id: 1, name: 'John' }]
   }
@@ -93,16 +93,15 @@ Pass a function when the response depends on the request:
 
 ```ts
 graphql.query<{
-  body: { variables: { role?: User['role'] } };
-  response: { data: { users: User[] } };
-}>('GetUsers', ({ entities }) => ({
+  variables: { role?: User['role'] };
+}>('GetUsers', ({ variables }) => Response.json({
   data: {
-    users: [{ id: 1, name: 'John', role: entities.variables?.role ?? 'admin' }]
+    users: [{ id: 1, name: 'John', role: variables.role ?? 'admin' }]
   }
 }));
 ```
 
-Inside the resolver, you can read variables, headers, cookies, and other request metadata. See [Resolver params](/docs/graphql-mocking/resolver-params) for the full list.
+Inside the resolver, you can read variables, headers, cookies, and other request metadata. See [Resolver params](/docs/graphql-mocking/mocking-responses/resolver-params) for the full list.
 
 ## Next Steps
 

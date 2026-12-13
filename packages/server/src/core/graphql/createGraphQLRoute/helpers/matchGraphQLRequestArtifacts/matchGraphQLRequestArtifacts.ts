@@ -1,62 +1,36 @@
-import { parse, print, stripIgnoredCharacters } from 'graphql';
+import type { GraphQLIdentifier } from '@/utils/types';
 
-import type { GraphQLRequestArtifact } from '@/utils/types';
-
-const normalizeGraphQLDocument = (value: string) => {
-  try {
-    return stripIgnoredCharacters(print(parse(value)));
-  } catch {
-    return '';
-  }
-};
-
-interface MatchGraphQLRequestArtifactsParams {
-  artifacts: GraphQLRequestArtifact[];
-  meta: {
-    query?: string;
-    operationName?: string;
-    eventName?: string;
-    path: string;
-    operationType: string;
-  };
+interface GraphQLArtifact {
+  baseUrl: string;
+  identifier: GraphQLIdentifier;
+  operationType: string;
 }
 
-export const matchGraphQLRequestArtifacts = ({
+interface GraphQLMeta {
+  document?: string;
+  eventName?: string;
+  operationName?: string;
+  operationType: string;
+  path: string;
+}
+
+export const matchGraphQLRequestArtifacts = <Artifact extends GraphQLArtifact>({
   artifacts,
   meta
-}: MatchGraphQLRequestArtifactsParams) =>
+}: {
+  artifacts: Artifact[];
+  meta: GraphQLMeta;
+}) =>
   artifacts.filter((artifact) => {
-    if (meta.path !== artifact.baseUrl) return false;
+    if (meta.path !== artifact.baseUrl || artifact.operationType !== meta.operationType)
+      return false;
 
-    if (artifact.operationType !== meta.operationType) return false;
-
-    if (
-      typeof artifact.identifier === 'string' &&
-      meta.query &&
-      normalizeGraphQLDocument(artifact.identifier) === normalizeGraphQLDocument(meta.query)
-    )
-      return true;
-
-    if (
-      artifact.identifier instanceof RegExp &&
-      meta.query &&
-      new RegExp(artifact.identifier).test(normalizeGraphQLDocument(meta.query))
-    )
-      return true;
-
-    if (
-      meta.operationName && artifact.identifier instanceof RegExp
-        ? new RegExp(artifact.identifier).test(meta.operationName)
-        : artifact.identifier === meta.operationName
-    )
-      return true;
-
-    if (
-      meta.eventName && artifact.identifier instanceof RegExp
-        ? new RegExp(artifact.identifier).test(meta.eventName)
-        : artifact.identifier === meta.eventName
-    )
-      return true;
+    const { identifier } = artifact;
+    for (const value of [meta.document, meta.operationName, meta.eventName]) {
+      if (value === undefined) continue;
+      if (identifier instanceof RegExp ? new RegExp(identifier).test(value) : identifier === value)
+        return true;
+    }
 
     console.warn(`[mock-config] GraphQL artifact was skipped: ${JSON.stringify(artifact)}`);
     return false;

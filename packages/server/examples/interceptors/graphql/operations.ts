@@ -1,6 +1,6 @@
 import type { HttpRequestInterceptorHandlerParams } from 'mock-config-server';
 
-import { graphql, mock, startMockServer } from 'mock-config-server';
+import { createMockServer, graphql, mock, nodeAdapter, startMockServer } from 'mock-config-server';
 
 const onRequest = (operation: string) => (params: HttpRequestInterceptorHandlerParams) => {
   console.log(`GraphQL ${operation} request:`, params.request.method);
@@ -33,4 +33,5 @@ export const mockServerConfig = mock({
   ]
 });
 
-startMockServer(mockServerConfig);
+nodeAdapter(createMockServer(mockServerConfig)).listen(7777, '127.0.0.1');
+startMockServer({ ...mockServerConfig, settings: { port: 7778 } });

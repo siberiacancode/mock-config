@@ -1,18 +1,25 @@
 import { parseCookie } from 'cookie';
 
-import type { Broadcast, Interceptor, MockServerEngine, RestRequestArtifact } from '@/utils/types';
+import type {
+  Broadcast,
+  GraphQLRequestArtifact,
+  Interceptor,
+  MockServerEngine,
+  RestRequestArtifact
+} from '@/utils/types';
 
-import { collectFields, normalizeUrl, parseRequestBody } from '@/utils/helpers';
+import { graphQLError, handleGraphQLRequest } from '@/core/graphql';
+import { collectFields, isPlainObject, normalizeUrl, parseRequestBody } from '@/utils/helpers';
 
+import { resolveRouteResponse } from '../rest/createRestHandler/helpers';
 import {
   extractPathParams,
   isRestRequestMatched,
   matchRestRequestArtifacts
-} from '../createRestRoute/helpers';
-import { resolveRouteResponse } from './helpers';
+} from '../rest/createRestRoute/helpers';
 
-export const createRestHandler = (
-  artifacts: RestRequestArtifact[],
+export const createHttpHandler = (
+  artifacts: { rest: RestRequestArtifact[]; graphql: GraphQLRequestArtifact[] },
   broadcast: Broadcast,
   serverInterceptors: Interceptor[] = []
 ): MockServerEngine['handleRequest'] => {
@@ -24,20 +31,25 @@ export const createRestHandler = (
     const url = new URL(request.url);
     const requestPath = normalizeUrl(url.pathname);
     const matchedArtifacts = matchRestRequestArtifacts({
-      artifacts,
+      artifacts: artifacts.rest,
       meta: {
         method: request.method.toLowerCase(),
         path: requestPath
       }
     });
 
-    if (!matchedArtifacts.length) return new Response(null, { status: 404 });
+    const isGet = request.method === 'GET';
+    const path = requestPath === '/' ? '' : requestPath;
+    const hasGraphQL =
+      (isGet || request.method === 'POST') &&
+      artifacts.graphql.some((artifact) => artifact.baseUrl === path);
+
+    if (!hasGraphQL && !matchedArtifacts.length) return new Response(null, { status: 404 });
 
     const cookies = parseCookie(request.headers.get('cookie') ?? '');
     const queries = collectFields(url.searchParams);
     const headers = Object.fromEntries(request.headers);
 
-    const isGet = request.method === 'GET';
     let body;
 
     try {
@@ -45,10 +57,23 @@ export const createRestHandler = (
     } catch (error) {
       // ✅ important: Fetch formData() throws TypeError for malformed multipart or URL-encoded bodies.
       if (error instanceof SyntaxError || error instanceof TypeError) {
+        if (hasGraphQL) return graphQLError(400, 'Invalid request body');
         return new Response(null, { status: 400 });
       }
 
       throw error;
+    }
+
+    const input = isGet ? queries : body;
+    const tryGraphQL =
+      hasGraphQL && (!matchedArtifacts.length || (isPlainObject(input) && 'query' in input));
+    if (tryGraphQL) {
+      const response = await handleGraphQLRequest(
+        artifacts.graphql,
+        { request, path, broadcast, cookies, queries, headers, body, id, timestamp },
+        serverInterceptors
+      );
+      if (response) return response;
     }
 
     for (const artifact of matchedArtifacts) {
@@ -82,6 +107,7 @@ export const createRestHandler = (
       );
     }
 
+    if (tryGraphQL) return graphQLError(400, 'Invalid GraphQL document');
     return new Response(null, { status: 404 });
   };
 };

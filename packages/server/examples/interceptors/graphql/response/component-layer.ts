@@ -1,4 +1,4 @@
-import { graphql, http, mock, startMockServer } from 'mock-config-server';
+import { createMockServer, graphql, http, mock, nodeAdapter } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   interceptors: [
@@ -10,4 +10,4 @@ export const mockServerConfig = mock({
   configs: [graphql.query('GetUsers', { data: { users: [{ id: 1, emoji: '🎉' }] } })]
 });
 
-startMockServer(mockServerConfig);
+nodeAdapter(createMockServer(mockServerConfig)).listen(7777, '127.0.0.1');

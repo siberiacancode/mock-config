@@ -5,13 +5,11 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 
 import type {
-  GraphQLRequestArtifact,
   GraphqlTransportWsRequestArtifact,
   MockServerConfig,
   RestRequestArtifact
 } from '@/utils/types';
 
-import { createGraphQLRoute, prepareGraphQLRequestArtifacts } from '@/core/graphql';
 import {
   contextMiddleware,
   cookieParseMiddleware,
@@ -79,7 +77,7 @@ export const createOldServer = (
     staticMiddleware(server, serverBaseUrl ?? '/', staticPath);
   }
 
-  const { restRequestArtifacts, graphQLRequestArtifacts, wsRequestArtifacts } = components.reduce(
+  const { restRequestArtifacts, wsRequestArtifacts } = components.reduce(
     (acc, component) => {
       const baseUrl = getBaseUrl(serverBaseUrl, component.baseUrl);
 
@@ -95,20 +93,6 @@ export const createOldServer = (
             settings: config.settings,
             weight: calculateMatchWeight(config.match),
             componentInterceptors: component.interceptors
-          });
-        }
-
-        const isGraphql = 'operationType' in config && config.operationType !== 'subscription';
-        if (isGraphql) {
-          config.routes.forEach((route) => {
-            acc.graphQLRequestArtifacts.push({
-              baseUrl,
-              operationType: config.operationType,
-              identifier: config.identifier,
-              config: route,
-              weight: calculateMatchWeight(route.entities),
-              componentInterceptors: component.interceptors
-            });
           });
         }
 
@@ -133,7 +117,6 @@ export const createOldServer = (
     },
     {
       restRequestArtifacts: [] as RestRequestArtifact[],
-      graphQLRequestArtifacts: [] as GraphQLRequestArtifact[],
       wsRequestArtifacts: [] as GraphqlTransportWsRequestArtifact[]
     }
   );
@@ -165,14 +148,6 @@ export const createOldServer = (
     createRestRoute({
       server,
       restRequestArtifacts: prepareRestRequestArtifacts(restRequestArtifacts),
-      serverInterceptors
-    });
-  }
-
-  if (graphQLRequestArtifacts.length) {
-    createGraphQLRoute({
-      server,
-      graphQLRequestArtifacts: prepareGraphQLRequestArtifacts(graphQLRequestArtifacts),
       serverInterceptors
     });
   }

@@ -3,28 +3,27 @@ title: Variables
 description: Read and match GraphQL variables in Mock Config.
 ---
 
-GraphQL variables let the client pass dynamic values alongside a query or mutation. In Mock Config, variables are available on `entities.variables` inside your handler and can be used in a matcher to return different responses for different variable values.
+GraphQL variables let the client pass dynamic values alongside a query or mutation. In Mock Config, variables are available on `variables` inside your handler and can be used in a matcher to return different responses for different variable values.
 
 ## Reading Variables
 
-Use `entities.variables` to access the variables sent with the operation:
+Use `variables` to access the variables sent with the operation:
 
 ```ts
 import { graphql } from 'mock-config-server';
 
 type GetUserVariables = { id: string };
-type GetUserResponse = { data: { user: { id: string; name: string } } };
 
-graphql.query<{ body: { variables: GetUserVariables }; response: GetUserResponse }>(
+graphql.query<{ variables: GetUserVariables }>(
   'GetUser',
-  ({ entities }) => {
-    const id = entities.variables?.id;
+  ({ variables }) => {
+    const id = variables.id;
 
-    return {
+    return Response.json({
       data: {
         user: { id, name: 'John' }
       }
-    };
+    });
   }
 );
 ```
@@ -58,7 +57,7 @@ The first handler matches only when `role` equals `'admin'`. The second is the d
 You can use any [Matcher](/docs/mocking-requests/matcher) comparator with variables:
 
 ```ts
-import { exists, graphql } from 'mock-config-server';
+import { exists, graphql, haveEntries } from 'mock-config-server';
 
 graphql.query(
   'GetUsers',
@@ -67,9 +66,7 @@ graphql.query(
   },
   {
     match: {
-      variables: {
-        search: exists()
-      }
+      variables: haveEntries({ search: exists() })
     }
   }
 );
@@ -89,4 +86,4 @@ graphql.subscription(
 );
 ```
 
-See [Subscriptions](/docs/graphql-mocking/subscriptions) for more on mocking subscription operations.
+See [Subscriptions](/docs/graphql-mocking/mocking-responses/subscriptions) for more on mocking subscription operations.

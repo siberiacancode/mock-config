@@ -1,5 +1,3 @@
-import type { Request } from 'express';
-
 import type {
   Entries,
   GraphQLEntitiesByEntityName,
@@ -12,20 +10,22 @@ import { evaluateComparator, isComparator } from '@/utils/helpers';
 import { equals } from '../../../../entities';
 
 interface IsGraphQLRequestMatchedParams {
-  request: Request;
-  variables?: PlainObject;
+  cookies: PlainObject;
+  headers: PlainObject;
+  queries: PlainObject;
+  variables: PlainObject;
 }
 
 export const isGraphQLRequestMatched = (
-  { request, variables }: IsGraphQLRequestMatchedParams,
-  entities: GraphQLRequestArtifact['config']['entities']
+  request: IsGraphQLRequestMatchedParams,
+  match: GraphQLRequestArtifact['match']
 ) => {
-  if (!entities) return true;
+  if (!match) return true;
 
-  const entityEntries = Object.entries(entities) as Entries<Required<GraphQLEntitiesByEntityName>>;
+  const entityEntries = Object.entries(match) as Entries<Required<GraphQLEntitiesByEntityName>>;
 
   return entityEntries.every(([entityName, valueOrComparator]) => {
-    const actualEntity = entityName === 'variables' ? variables : request[entityName];
+    const actualEntity = request[entityName];
 
     if (isComparator(valueOrComparator)) {
       return evaluateComparator({ actual: actualEntity, comparator: valueOrComparator });

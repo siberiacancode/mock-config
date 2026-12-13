@@ -14,7 +14,7 @@ export interface RequestLogParams {
 
 export const requestTokens = ({
   meta,
-  requestFields: { request, cookies, queries, params, body }
+  requestFields: { request, cookies, queries, params = {}, body }
 }: RequestLogParams) => {
   const graphql = meta.type === 'graphql' ? meta : undefined;
 
