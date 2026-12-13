@@ -1,8 +1,8 @@
-import type { Entries, RestEntitiesByEntityName, RestRequestArtifact } from '@/utils/types';
+import type { Entries, RestMatch, RestRequestArtifact } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 
 export const isRestRequestMatched = (
   request: {
@@ -16,35 +16,30 @@ export const isRestRequestMatched = (
 ) => {
   if (!match) return true;
 
-  const entityEntries = Object.entries(match) as Entries<Required<RestEntitiesByEntityName>>;
+  const matchEntries = Object.entries(match) as Entries<Required<RestMatch>>;
 
-  return entityEntries.every(([entityName, valueOrComparator]) => {
-    if (isComparator(valueOrComparator)) {
-      return evaluateComparator({ actual: request[entityName], comparator: valueOrComparator });
+  return matchEntries.every(([field, condition]) => {
+    if (isComparator(condition)) {
+      return evaluateComparator({ actual: request[field], comparator: condition });
     }
 
-    if (entityName === 'body') {
+    if (field === 'body') {
       return evaluateComparator({
-        actual: request[entityName],
-        comparator: equals(valueOrComparator)
+        actual: request[field],
+        comparator: equals(condition)
       });
     }
 
-    const mappedEntityEntries = Object.entries(valueOrComparator) as Entries<
-      typeof valueOrComparator
-    >;
+    const propertyEntries = Object.entries(condition) as Entries<typeof condition>;
 
-    return mappedEntityEntries.every(([entityPropertyKey, valueOrComparator]) => {
+    return propertyEntries.every(([key, expected]) => {
       // Fetch and Express expose header names in lowercase.
-      const actualPropertyKey =
-        entityName === 'headers' ? entityPropertyKey.toLowerCase() : entityPropertyKey;
-      const actualPropertyValue = request[entityName][actualPropertyKey];
+      const actualKey = field === 'headers' ? key.toLowerCase() : key;
+      const actualValue = request[field][actualKey];
 
-      const comparator = isComparator(valueOrComparator)
-        ? valueOrComparator
-        : equals(valueOrComparator);
+      const comparator = isComparator(expected) ? expected : equals(expected);
 
-      return evaluateComparator({ actual: actualPropertyValue, comparator });
+      return evaluateComparator({ actual: actualValue, comparator });
     });
   });
 };

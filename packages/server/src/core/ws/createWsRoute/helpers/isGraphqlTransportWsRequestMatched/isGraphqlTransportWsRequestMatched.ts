@@ -1,26 +1,19 @@
-import type {
-  Entries,
-  GraphQLEntitiesByEntityName,
-  GraphqlTransportWsRequestArtifact,
-  PlainObject
-} from '@/utils/types';
+import type { Entries, GraphqlTransportWsMatch, PlainObject } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 
 export const isGraphqlTransportWsRequestMatched = (
   variables: PlainObject | null | undefined,
-  entities: GraphqlTransportWsRequestArtifact['config']['entities']
+  match: GraphqlTransportWsMatch | undefined
 ) => {
-  if (!entities) return true;
+  if (!match) return true;
 
-  const entityEntries = Object.entries(entities) as Entries<Required<GraphQLEntitiesByEntityName>>;
+  const matchEntries = Object.entries(match) as Entries<Required<typeof match>>;
 
-  return entityEntries.every(([_, valueOrComparator]) => {
-    const comparator = isComparator(valueOrComparator)
-      ? valueOrComparator
-      : equals(valueOrComparator);
+  return matchEntries.every(([_, condition]) => {
+    const comparator = isComparator(condition) ? condition : equals(condition);
 
     return evaluateComparator({ actual: variables, comparator });
   });

@@ -114,8 +114,8 @@ graphql.query(
     match: {
       description:
         'Matcher passed as `settings.match` to scope this config to specific request conditions.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />
@@ -150,8 +150,8 @@ graphql.query('GetUsers', () => Response.json({ data: { users: [] } }), {
     },
     match: {
       description: 'Matcher passed as `settings.match` for this handler.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />
@@ -194,8 +194,8 @@ graphql.query(
     },
     match: {
       description: 'Matcher passed as `settings.match` for this polling sequence.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />
@@ -251,12 +251,11 @@ graphql.subscription('OnUserCreated', async ({ next, complete, setDelay }) => {
       type: '(ms: number) => Promise<void>'
     },
     entities: {
-      description: 'Matched entities — `variables` only.',
-      type: 'GraphQLSubscriptionEntities'
+      description: 'Variable conditions configured through `match`.',
+      type: 'GraphqlTransportWsMatch'
     },
     variables: {
-      description:
-        'Shorthand for `entities.variables`. The raw variables from the subscribe payload.',
+      description: 'The variables sent by the client in the subscribe payload.',
       type: 'Record<string, unknown> | undefined'
     },
     operationName: {
@@ -302,8 +301,8 @@ The optional third argument for `graphql.query` and `graphql.mutation`.
     },
     match: {
       description: 'Optional matcher to scope this operation to specific request conditions.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />

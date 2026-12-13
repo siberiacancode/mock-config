@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { settingsSchema } from '../settingsSchema/settingsSchema';
-import { mappedEntitySchema, plainObjectSchema, variablesEntitySchema } from '../utils';
+import { plainObjectSchema, propertyMatchSchema, variablesMatchSchema } from '../utils';
 
 export const graphqlRequestConfigSchema = z.strictObject({
   kind: z.literal('graphql'),
@@ -10,10 +10,10 @@ export const graphqlRequestConfigSchema = z.strictObject({
   data: z.union([z.function(), z.record(z.unknown())]),
   match: plainObjectSchema(
     z.strictObject({
-      headers: mappedEntitySchema.optional(),
-      cookies: mappedEntitySchema.optional(),
-      queries: mappedEntitySchema.optional(),
-      variables: variablesEntitySchema.optional()
+      headers: propertyMatchSchema.optional(),
+      cookies: propertyMatchSchema.optional(),
+      queries: propertyMatchSchema.optional(),
+      variables: variablesMatchSchema.optional()
     })
   ).optional(),
   settings: plainObjectSchema(settingsSchema).optional()

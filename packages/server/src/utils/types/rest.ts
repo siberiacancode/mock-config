@@ -1,23 +1,25 @@
 import type { Cookies, SerializeOptions } from 'cookie';
 
-import type { BodyEntity, MappedEntity } from './entities';
 import type { Interceptor } from './interceptors';
+import type { BodyMatch, PropertyMatch } from './match';
 import type { MaybePromise } from './utils';
 import type { Data } from './values';
 import type { Broadcast } from './ws';
 
 export type RestMethod = 'delete' | 'get' | 'options' | 'patch' | 'post' | 'put';
 
-export type RestEntityName = 'body' | 'cookies' | 'headers' | 'params' | 'queries';
+export type RestMatchField = 'body' | 'cookies' | 'headers' | 'params' | 'queries';
 
-export type RestEntity<EntityName extends RestEntityName = RestEntityName> =
-  EntityName extends 'body' ? BodyEntity : MappedEntity;
+export type RestMatchCondition<Field extends RestMatchField = RestMatchField> = Field extends 'body'
+  ? BodyMatch
+  : PropertyMatch;
 
-export type RestEntityNamesByMethod = {
-  [Method in RestMethod]: Method extends 'get' ? Exclude<RestEntityName, 'body'> : RestEntityName;
+export type RestMatchFieldsByMethod = {
+  [Method in RestMethod]: Method extends 'get' ? Exclude<RestMatchField, 'body'> : RestMatchField;
 };
-export type RestEntitiesByEntityName<Method extends RestMethod = RestMethod> = {
-  [EntityName in RestEntityNamesByMethod[Method]]?: RestEntity<EntityName>;
+
+export type RestMatch<Method extends RestMethod = RestMethod> = {
+  [Field in RestMatchFieldsByMethod[Method]]?: RestMatchCondition<Field>;
 };
 
 export interface RestSettings {
@@ -34,7 +36,7 @@ export type RestParams<
   broadcast: Broadcast;
   context: Record<string, unknown>;
   cookies: Cookies;
-  match: RestEntitiesByEntityName<Method>;
+  match: RestMatch<Method>;
   params: Params;
   queries: Queries;
   request: Request;
@@ -59,7 +61,7 @@ export type RestPathString = `/${string}`;
 export interface BaseRestRequestConfig<Method extends RestMethod> {
   data: RestDataResponse<Method>;
   kind: 'rest';
-  match?: RestEntitiesByEntityName<Method>;
+  match?: RestMatch<Method>;
   method: Method;
   path: RegExp | RestPathString;
   settings?: RestSettings;
@@ -83,7 +85,7 @@ export interface RestRequestArtifact {
   baseUrl: string;
   componentInterceptors?: Interceptor[];
   data: RestDataResponse;
-  match?: RestEntitiesByEntityName<RestMethod>;
+  match?: RestMatch<RestMethod>;
   method: RestMethod;
   path: RegExp | RestPathString;
   settings?: RestSettings;

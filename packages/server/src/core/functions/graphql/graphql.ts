@@ -1,15 +1,15 @@
 import type {
   GraphQLDataResponse,
-  GraphQLEntitiesByEntityName,
   GraphQLExecutionResult,
   GraphQLIdentifier,
+  GraphQLMatch,
   GraphQLOperationType,
   GraphQLParams,
   GraphQLPollingObject,
   GraphQLRequestConfig,
   GraphQLSettings,
-  GraphqlTransportWsEntitiesByEntityName,
   GraphqlTransportWsExecutionResult,
+  GraphqlTransportWsMatch,
   GraphqlTransportWsParams,
   GraphqlTransportWsRequestConfig,
   GraphqlTransportWsRouteConfig,
@@ -28,7 +28,7 @@ interface GraphQLRequestInput {
 }
 
 type GraphQLFactorySettings = GraphQLSettings & {
-  match?: GraphQLEntitiesByEntityName;
+  match?: GraphQLMatch;
 };
 
 type GraphQLInlineResponse<Input extends GraphQLRequestInput> = GraphQLExecutionResult &
@@ -59,7 +59,7 @@ interface GraphqlTransportWsRequestInput {
 }
 
 type GraphqlTransportWsFactorySettings = GraphqlTransportWsSettings & {
-  match?: GraphqlTransportWsEntitiesByEntityName;
+  match?: GraphqlTransportWsMatch;
 };
 
 type GraphqlTransportWsInlineResponse<Input extends GraphqlTransportWsRequestInput> =
@@ -117,13 +117,13 @@ const createSubscriptionRouteConfig = <Input extends GraphqlTransportWsRequestIn
   factorySettings: GraphqlTransportWsFactorySettings = {}
 ): GraphqlTransportWsRouteConfig => {
   const resolvedConfig = resolveSubscriptionConfigType(config);
-  const { match: entities = {}, ...settings } = factorySettings;
+  const { match = {}, ...settings } = factorySettings;
 
   switch (resolvedConfig.type) {
     case 'data': {
       return {
         data: resolvedConfig.config,
-        entities,
+        entities: match,
         settings
       };
     }
@@ -131,7 +131,7 @@ const createSubscriptionRouteConfig = <Input extends GraphqlTransportWsRequestIn
     case 'handler': {
       return {
         data: resolvedConfig.config,
-        entities,
+        entities: match,
         settings
       };
     }

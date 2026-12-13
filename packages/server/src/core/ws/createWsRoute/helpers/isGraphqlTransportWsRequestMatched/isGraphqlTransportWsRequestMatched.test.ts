@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals, haveEntries, regExp } from '../../../../entities';
+import { equals, haveEntries, regExp } from '../../../../comparators';
 import { isGraphqlTransportWsRequestMatched } from './isGraphqlTransportWsRequestMatched';
 
 describe('isGraphqlTransportWsRequestMatched', () => {
-  it('Should match route configuration without entities', () => {
+  it('Should match when no conditions are specified', () => {
     expect(isGraphqlTransportWsRequestMatched({ roomId: '1' }, undefined)).toBe(true);
   });
 
-  it('Should match route configuration with empty entities', () => {
+  it('Should match with an empty set of conditions', () => {
     expect(isGraphqlTransportWsRequestMatched({ roomId: '1' }, {})).toBe(true);
   });
 
@@ -58,14 +58,14 @@ describe('isGraphqlTransportWsRequestMatched', () => {
     ).toBe(true);
   });
 
-  it('Should not match entities when variables are missing', () => {
+  it('Should reject a variables condition when variables are missing', () => {
     expect(isGraphqlTransportWsRequestMatched(undefined, { variables: { roomId: '1' } })).toBe(
       false
     );
     expect(isGraphqlTransportWsRequestMatched(null, { variables: { roomId: '1' } })).toBe(false);
   });
 
-  it('Should match route configuration without entities when variables are missing', () => {
+  it('Should match when both variables and conditions are missing', () => {
     expect(isGraphqlTransportWsRequestMatched(undefined, undefined)).toBe(true);
   });
 });

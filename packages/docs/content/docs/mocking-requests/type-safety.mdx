@@ -45,7 +45,7 @@ The generic above gives you typed access to:
 - `request.body.role` as `'admin' | 'developer'`
 - the resolver return value as `User`
 
-Matchers use the same request entity names, so you can keep matched scenarios aligned with the handler shape:
+Use `match.queries` to select this mock when the client sends `?role=admin`.
 
 ```ts
 rest.get<{ queries: { role?: User['role'] }; response: User[] }>(

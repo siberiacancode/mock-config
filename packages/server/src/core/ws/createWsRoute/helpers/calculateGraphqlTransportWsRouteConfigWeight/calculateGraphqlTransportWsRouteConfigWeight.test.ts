@@ -5,12 +5,12 @@ import type { GraphqlTransportWsRouteConfig } from '@/utils/types';
 import { calculateGraphqlTransportWsRouteConfigWeight } from './calculateGraphqlTransportWsRouteConfigWeight';
 
 describe('calculateGraphqlTransportWsRouteConfigWeight', () => {
-  it('Should return 0 when entities is absent', () => {
+  it('Should return 0 without variable conditions', () => {
     const config: GraphqlTransportWsRouteConfig = { data: {} };
     expect(calculateGraphqlTransportWsRouteConfigWeight(config)).toBe(0);
   });
 
-  it('Should sum keys of entities', () => {
+  it('Should count specified variable keys', () => {
     expect(
       calculateGraphqlTransportWsRouteConfigWeight({
         data: {},

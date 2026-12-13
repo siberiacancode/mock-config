@@ -1,13 +1,8 @@
-import type {
-  Entries,
-  GraphQLEntitiesByEntityName,
-  GraphQLRequestArtifact,
-  PlainObject
-} from '@/utils/types';
+import type { Entries, GraphQLMatch, GraphQLRequestArtifact, PlainObject } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 
 interface IsGraphQLRequestMatchedParams {
   cookies: PlainObject;
@@ -22,32 +17,32 @@ export const isGraphQLRequestMatched = (
 ) => {
   if (!match) return true;
 
-  const entityEntries = Object.entries(match) as Entries<Required<GraphQLEntitiesByEntityName>>;
+  const matchEntries = Object.entries(match) as Entries<Required<GraphQLMatch>>;
 
-  return entityEntries.every(([entityName, condition]) => {
+  return matchEntries.every(([field, condition]) => {
     if (isComparator(condition)) {
-      return evaluateComparator({ actual: request[entityName], comparator: condition });
+      return evaluateComparator({ actual: request[field], comparator: condition });
     }
 
-    if (entityName === 'variables') {
+    if (field === 'variables') {
       return evaluateComparator({
         actual: request.variables,
         comparator: equals(condition)
       });
     }
 
-    const mappedEntityEntries = Object.entries(condition) as Entries<typeof condition>;
+    const propertyEntries = Object.entries(condition) as Entries<typeof condition>;
 
-    return mappedEntityEntries.every(([key, expected]) => {
+    return propertyEntries.every(([key, expected]) => {
       // ✅ important:
       // transform header keys to lower case
       // because browsers send headers in lowercase
-      const actualPropertyKey = entityName === 'headers' ? key.toLowerCase() : key;
-      const actualPropertyValue = request[entityName][actualPropertyKey];
+      const actualKey = field === 'headers' ? key.toLowerCase() : key;
+      const actualValue = request[field][actualKey];
 
       const comparator = isComparator(expected) ? expected : equals(expected);
 
-      return evaluateComparator({ actual: actualPropertyValue, comparator });
+      return evaluateComparator({ actual: actualValue, comparator });
     });
   });
 };

@@ -1,8 +1,8 @@
-import type { Entries, WsConnectionEntitiesByEntityName } from '@/utils/types';
+import type { Entries, WsConnectionMatch } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 
 export const isConnectionRequestMatched = (
   request: {
@@ -10,30 +10,27 @@ export const isConnectionRequestMatched = (
     cookies: Record<string, string | undefined>;
     queries: Record<string, string | string[]>;
   },
-  match: WsConnectionEntitiesByEntityName | undefined
+  match: WsConnectionMatch | undefined
 ) => {
   if (!match) return true;
 
-  const entityEntries = Object.entries(match) as Entries<Required<typeof match>>;
+  const matchEntries = Object.entries(match) as Entries<Required<typeof match>>;
 
-  return entityEntries.every(([entityName, valueOrComparator]) => {
-    const actualEntity = request[entityName];
+  return matchEntries.every(([field, condition]) => {
+    const actual = request[field];
 
-    if (isComparator(valueOrComparator)) {
-      return evaluateComparator({ actual: actualEntity, comparator: valueOrComparator });
+    if (isComparator(condition)) {
+      return evaluateComparator({ actual, comparator: condition });
     }
 
-    const mappedEntityEntries = Object.entries(valueOrComparator);
-    return mappedEntityEntries.every(([entityPropertyKey, propertyValueOrComparator]) => {
-      const actualPropertyKey =
-        entityName === 'headers' ? entityPropertyKey.toLowerCase() : entityPropertyKey;
-      const actualPropertyValue = actualEntity[actualPropertyKey];
+    const propertyEntries = Object.entries(condition);
+    return propertyEntries.every(([key, expected]) => {
+      const actualKey = field === 'headers' ? key.toLowerCase() : key;
+      const actualValue = actual[actualKey];
 
-      const comparator = isComparator(propertyValueOrComparator)
-        ? propertyValueOrComparator
-        : equals(propertyValueOrComparator);
+      const comparator = isComparator(expected) ? expected : equals(expected);
 
-      return evaluateComparator({ actual: actualPropertyValue, comparator });
+      return evaluateComparator({ actual: actualValue, comparator });
     });
   });
 };

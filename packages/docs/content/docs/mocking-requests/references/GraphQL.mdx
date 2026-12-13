@@ -58,8 +58,8 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
     match: {
       description:
         'Request conditions passed as `settings.match` to the operation helper.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '#GraphQLMatch'
     },
     settings: {
       description: 'Optional response settings such as delay and status',
@@ -124,14 +124,14 @@ Operation identifier
 type GraphQLIdentifier = string | RegExp;
 ```
 
-<a id='GraphQLEntitiesByEntityName'></a>
-## GraphQLEntitiesByEntityName
+<a id='GraphQLMatch'></a>
+## GraphQLMatch
 
 ```typescript
 {
-  cookies?: GraphQLEntity<'cookies'>;
-  headers?: GraphQLEntity<'headers'>;
-  queries?: GraphQLEntity<'queries'>;
-  variables?: GraphQLEntity<'variables'>;
+  cookies?: GraphQLMatchCondition<'cookies'>;
+  headers?: GraphQLMatchCondition<'headers'>;
+  queries?: GraphQLMatchCondition<'queries'>;
+  variables?: GraphQLMatchCondition<'variables'>;
 }
 ```

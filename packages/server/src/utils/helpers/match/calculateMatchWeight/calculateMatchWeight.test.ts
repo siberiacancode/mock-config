@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals } from '../../../../core/entities';
+import { equals } from '../../../../core/comparators';
 import { calculateMatchWeight } from './calculateMatchWeight';
 
 describe('calculateMatchWeight', () => {

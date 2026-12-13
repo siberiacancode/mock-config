@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals } from '../../../../core/entities';
+import { equals } from '../../../../core/comparators';
 import { rawRouteConfigSchema } from './rawRouteConfigSchema';
 
 const data = () => ({ ok: true });
 
-describe('rawRouteConfigSchema: entities', () => {
-  it('Should pass route config without entities', () => {
+describe('rawRouteConfigSchema: match', () => {
+  it('Should accept a route without match conditions', () => {
     expect(rawRouteConfigSchema.safeParse({ kind: 'ws', type: 'message', data }).success).toBe(
       true
     );
   });
 
-  it('Should pass supported entities', () => {
+  it('Should accept supported match conditions', () => {
     const parseResult = rawRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'message',
@@ -22,7 +22,7 @@ describe('rawRouteConfigSchema: entities', () => {
     expect(parseResult.success).toBe(true);
   });
 
-  it('Should pass comparator entities', () => {
+  it('Should accept comparators in match conditions', () => {
     const parseResult = rawRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'message',
@@ -32,7 +32,7 @@ describe('rawRouteConfigSchema: entities', () => {
     expect(parseResult.success).toBe(true);
   });
 
-  it('Should return error on invalid isBinary entity', () => {
+  it('Should reject an invalid isBinary condition', () => {
     const parseResult = rawRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'message',
@@ -42,7 +42,7 @@ describe('rawRouteConfigSchema: entities', () => {
     expect(parseResult.success).toBe(false);
   });
 
-  it('Should return error on invalid raw entity', () => {
+  it('Should reject an invalid raw condition', () => {
     const parseResult = rawRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'message',
@@ -52,7 +52,7 @@ describe('rawRouteConfigSchema: entities', () => {
     expect(parseResult.success).toBe(false);
   });
 
-  it('Should return error on unsupported entity name', () => {
+  it('Should reject unsupported match fields', () => {
     const parseResult = rawRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'message',

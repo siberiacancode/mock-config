@@ -2,8 +2,8 @@ import type { FormattedExecutionResult } from 'graphql';
 
 import type { GRAPHQL_POLLING_CONFIG } from '@/utils/constants';
 
-import type { MappedEntity, VariablesEntity } from './entities';
 import type { Interceptor } from './interceptors';
+import type { PropertyMatch, VariablesMatch } from './match';
 import type { RestParams } from './rest';
 import type { MaybePromise } from './utils';
 import type { PlainObject } from './values';
@@ -11,15 +11,15 @@ import type { PlainObject } from './values';
 export type GraphQLOperationType = 'mutation' | 'query';
 export type GraphQLTransportWsOperationType = 'subscription';
 
-export type GraphQLEntityName = 'cookies' | 'headers' | 'queries' | 'variables';
+export type GraphQLMatchField = 'cookies' | 'headers' | 'queries' | 'variables';
 
-export type GraphQLEntity<EntityName extends GraphQLEntityName = GraphQLEntityName> =
-  EntityName extends 'variables' ? VariablesEntity : MappedEntity;
+export type GraphQLMatchCondition<Field extends GraphQLMatchField = GraphQLMatchField> =
+  Field extends 'variables' ? VariablesMatch : PropertyMatch;
 
 export type GraphQLIdentifier = string | RegExp;
 
-export type GraphQLEntitiesByEntityName = {
-  [EntityName in GraphQLEntityName]?: GraphQLEntity<EntityName>;
+export type GraphQLMatch = {
+  [Field in GraphQLMatchField]?: GraphQLMatchCondition<Field>;
 };
 
 export interface GraphQLSettings {
@@ -41,7 +41,7 @@ export interface GraphQLParams<
   'broadcast' | 'clearCookie' | 'context' | 'cookies' | 'request' | 'setCookie' | 'setDelay'
 > {
   body: Body;
-  match: GraphQLEntitiesByEntityName;
+  match: GraphQLMatch;
   queries: Queries;
   variables: Variables;
 }
@@ -72,7 +72,7 @@ export interface GraphQLRequestConfig {
   data: GraphQLDataResponse;
   identifier: GraphQLIdentifier;
   kind: 'graphql';
-  match?: GraphQLEntitiesByEntityName;
+  match?: GraphQLMatch;
   operationType: GraphQLOperationType;
   settings?: GraphQLSettings;
 }

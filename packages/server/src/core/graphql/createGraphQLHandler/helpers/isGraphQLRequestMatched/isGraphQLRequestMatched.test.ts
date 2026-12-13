@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals, regExp } from '../../../../entities';
+import { equals, regExp } from '../../../../comparators';
 import { isGraphQLRequestMatched } from './isGraphQLRequestMatched';
 
 const createRequest = (value: object = {}) => ({
@@ -27,7 +27,7 @@ describe('isGraphQLRequestMatched', () => {
     expect(isGraphQLRequestMatched(params, { variables: { key: 'other' } })).toBe(false);
   });
 
-  it('Should match mapped entity by property', () => {
+  it('Should check only the specified query parameters', () => {
     const params = createRequest({ queries: { key: 'value', extra: 'ignored' } });
 
     expect(isGraphQLRequestMatched(params, { queries: { key: 'value' } })).toBe(true);
@@ -54,7 +54,7 @@ describe('isGraphQLRequestMatched', () => {
     expect(isGraphQLRequestMatched(params, { cookies: { token: regExp(/^zz/) } })).toBe(false);
   });
 
-  it('Should match only when every entity is matched', () => {
+  it('Should match only when every condition is met', () => {
     const params = createRequest({ headers: { key: 'value' }, variables: { id: 1 } });
 
     expect(

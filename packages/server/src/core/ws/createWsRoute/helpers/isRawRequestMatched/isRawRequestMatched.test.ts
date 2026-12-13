@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import type { WsFrame } from '@/utils/types';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 import { isRawRequestMatched } from './isRawRequestMatched';
 
 const textFrame = (raw: string): WsFrame => ({ raw, isBinary: false });
 const binaryFrame = (raw: Uint8Array): WsFrame => ({ raw, isBinary: true });
 
 describe('isRawRequestMatched', () => {
-  it('Should match route configuration without entities', () => {
+  it('Should match when no conditions are specified', () => {
     expect(isRawRequestMatched(textFrame('ping'), undefined)).toBe(true);
   });
 
-  it('Should match route configuration with empty entities', () => {
+  it('Should match with an empty set of conditions', () => {
     expect(isRawRequestMatched(textFrame('ping'), {})).toBe(true);
   });
 
@@ -47,7 +47,7 @@ describe('isRawRequestMatched', () => {
     ).toBe(false);
   });
 
-  it('Should match only when every entity is matched', () => {
+  it('Should match only when every condition is met', () => {
     const frame = textFrame('ping');
     const isPing = (raw: string | Uint8Array) => raw.toString() === 'ping';
 

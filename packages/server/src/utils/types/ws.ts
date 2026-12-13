@@ -1,18 +1,18 @@
 import type { Cookies } from 'cookie';
 
 import type { WsEventContext } from './context';
-import type {
-  MappedEntity,
-  WsCloseCodeEntity,
-  WsCloseReasonEntity,
-  WsErrorCodeEntity,
-  WsErrorMessageEntity,
-  WsIsBinaryEntity,
-  WsRawEntity
-} from './entities';
 import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
 import type { GraphqlTransportWsRouteConfig } from './graphql-transport-ws';
 import type { Interceptor } from './interceptors';
+import type {
+  PropertyMatch,
+  WsCloseCodeMatch,
+  WsCloseReasonMatch,
+  WsErrorCodeMatch,
+  WsErrorMessageMatch,
+  WsIsBinaryMatch,
+  WsRawMatch
+} from './match';
 import type { MaybePromise } from './utils';
 import type { Data } from './values';
 
@@ -62,9 +62,10 @@ interface BaseWsRequestArtifact {
 
 /* connection */
 
-export type WsConnectionEntityName = 'cookies' | 'headers' | 'queries';
-export type WsConnectionEntitiesByEntityName = {
-  [EntityName in WsConnectionEntityName]?: MappedEntity;
+export type WsConnectionMatchField = 'cookies' | 'headers' | 'queries';
+
+export type WsConnectionMatch = {
+  [Field in WsConnectionMatchField]?: PropertyMatch;
 };
 
 export interface WsConnectionParams {
@@ -88,26 +89,26 @@ export interface WsErrorParams extends WsConnectionParams {
   error: Error;
 }
 
-export interface WsRawEntitiesByEntityName {
-  isBinary?: WsIsBinaryEntity;
-  raw?: WsRawEntity;
+export interface WsMessageMatch {
+  isBinary?: WsIsBinaryMatch;
+  raw?: WsRawMatch;
 }
 
-export interface WsErrorEntitiesByEntityName {
-  code?: WsErrorCodeEntity;
-  message?: WsErrorMessageEntity;
+export interface WsErrorMatch {
+  code?: WsErrorCodeMatch;
+  message?: WsErrorMessageMatch;
 }
 
-export interface WsCloseEntitiesByEntityName {
-  code?: WsCloseCodeEntity;
-  reason?: WsCloseReasonEntity;
+export interface WsCloseMatch {
+  code?: WsCloseCodeMatch;
+  reason?: WsCloseReasonMatch;
 }
 
 interface WsEvents {
-  close: { params: WsCloseParams; match: WsCloseEntitiesByEntityName };
-  connection: { params: WsConnectionParams; match: WsConnectionEntitiesByEntityName };
-  error: { params: WsErrorParams; match: WsErrorEntitiesByEntityName };
-  message: { params: WsMessageParams; match: WsRawEntitiesByEntityName };
+  close: { params: WsCloseParams; match: WsCloseMatch };
+  connection: { params: WsConnectionParams; match: WsConnectionMatch };
+  error: { params: WsErrorParams; match: WsErrorMatch };
+  message: { params: WsMessageParams; match: WsMessageMatch };
 }
 
 export type BaseWsRequestConfig<Type extends keyof WsEvents> = {

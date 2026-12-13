@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals } from '../../../../core/entities';
+import { equals } from '../../../../core/comparators';
 import { connectionRouteConfigSchema } from './connectionRouteConfigSchema';
 
 const data = () => ({ ok: true });
 
-describe('connectionRouteConfigSchema: entities', () => {
-  it('Should pass route config without entities', () => {
+describe('connectionRouteConfigSchema: match', () => {
+  it('Should accept a route without match conditions', () => {
     expect(
       connectionRouteConfigSchema.safeParse({ kind: 'ws', type: 'connection', data }).success
     ).toBe(true);
   });
 
-  it('Should pass supported entities', () => {
+  it('Should accept supported match conditions', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'connection',
@@ -26,7 +26,7 @@ describe('connectionRouteConfigSchema: entities', () => {
     expect(parseResult.success).toBe(true);
   });
 
-  it('Should pass comparator entities', () => {
+  it('Should accept comparators in match conditions', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'connection',
@@ -36,7 +36,7 @@ describe('connectionRouteConfigSchema: entities', () => {
     expect(parseResult.success).toBe(true);
   });
 
-  it('Should return error on invalid headers entity', () => {
+  it('Should reject an invalid headers condition', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'connection',
@@ -46,7 +46,7 @@ describe('connectionRouteConfigSchema: entities', () => {
     expect(parseResult.success).toBe(false);
   });
 
-  it('Should return error on unsupported entity name', () => {
+  it('Should reject unsupported match fields', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
       kind: 'ws',
       type: 'connection',

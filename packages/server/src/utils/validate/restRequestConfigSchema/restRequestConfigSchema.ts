@@ -6,9 +6,9 @@ import { isPlainObject } from '@/utils/helpers';
 
 import { settingsSchema } from '../settingsSchema/settingsSchema';
 import {
-  bodyEntitySchema,
-  mappedEntitySchema,
+  bodyMatchSchema,
   plainObjectSchema,
+  propertyMatchSchema,
   stringForwardSlashSchema
 } from '../utils';
 
@@ -23,11 +23,11 @@ const baseRequestConfigSchema = (method: RestMethod) =>
         data: z.union([z.function(), z.any()]),
         match: plainObjectSchema(
           z.strictObject({
-            headers: mappedEntitySchema.optional(),
-            cookies: mappedEntitySchema.optional(),
-            params: mappedEntitySchema.optional(),
-            queries: mappedEntitySchema.optional(),
-            ...(method !== 'get' && { body: bodyEntitySchema.optional() })
+            headers: propertyMatchSchema.optional(),
+            cookies: propertyMatchSchema.optional(),
+            params: propertyMatchSchema.optional(),
+            queries: propertyMatchSchema.optional(),
+            ...(method !== 'get' && { body: bodyMatchSchema.optional() })
           })
         ).optional(),
         settings: plainObjectSchema(settingsSchema).optional()

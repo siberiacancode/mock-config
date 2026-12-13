@@ -1,13 +1,10 @@
-import type { WsFrame, WsRawEntitiesByEntityName } from '@/utils/types';
+import type { WsFrame, WsMessageMatch } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 
-export const isRawRequestMatched = (
-  frame: WsFrame,
-  match: WsRawEntitiesByEntityName | undefined
-) => {
+export const isRawRequestMatched = (frame: WsFrame, match: WsMessageMatch | undefined) => {
   if (!match) return true;
 
   const { isBinary, raw } = match;

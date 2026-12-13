@@ -1,6 +1,6 @@
 import type { Request as ExpressRequest, Response as ExpressResponse } from 'express';
 
-import type { ApiContext, Interceptor, RestEntitiesByEntityName } from '@/utils/types';
+import type { ApiContext, Interceptor, RestMatch } from '@/utils/types';
 
 import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
 import { sleep } from '@/utils/helpers';
@@ -13,7 +13,7 @@ export const interceptExpressRequest = async (
   api: ApiContext,
   serverInterceptors: Interceptor[],
   componentInterceptors: Interceptor[] = [],
-  match: RestEntitiesByEntityName = {}
+  match: RestMatch = {}
 ) => {
   if (!serverInterceptors.length && !componentInterceptors.length) return;
 

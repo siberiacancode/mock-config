@@ -1,24 +1,22 @@
-import type { Entries, WsErrorEntitiesByEntityName } from '@/utils/types';
+import type { Entries, WsErrorMatch } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 
 export const isErrorRequestMatched = (
   error: Error & { code?: string },
-  match: WsErrorEntitiesByEntityName | undefined
+  match: WsErrorMatch | undefined
 ) => {
   if (!match) return true;
 
-  const entityEntries = Object.entries(match) as Entries<Required<typeof match>>;
+  const matchEntries = Object.entries(match) as Entries<Required<typeof match>>;
 
-  return entityEntries.every(([entityName, valueOrComparator]) => {
-    const actualEntity = error[entityName];
+  return matchEntries.every(([field, condition]) => {
+    const actual = error[field];
 
-    const comparator = isComparator(valueOrComparator)
-      ? valueOrComparator
-      : equals(valueOrComparator);
+    const comparator = isComparator(condition) ? condition : equals(condition);
 
-    return evaluateComparator({ actual: actualEntity, comparator });
+    return evaluateComparator({ actual, comparator });
   });
 };

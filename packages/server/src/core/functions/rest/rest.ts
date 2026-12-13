@@ -2,8 +2,8 @@ import type {
   BaseRestRequestConfig,
   Data,
   MaybePromise,
-  RestEntitiesByEntityName,
   RestFileResponse,
+  RestMatch,
   RestMethod,
   RestParams,
   RestRequestConfig,
@@ -27,7 +27,7 @@ interface RestRequestInput<Method extends RestMethod = RestMethod> {
 }
 
 type RestFactorySettings<Method extends RestMethod> = RestSettings & {
-  match?: RestEntitiesByEntityName<Method>;
+  match?: RestMatch<Method>;
 };
 
 type RestInlineResponse<Input extends RestRequestInput> = Input['response'] extends Data

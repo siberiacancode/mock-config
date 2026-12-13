@@ -20,14 +20,16 @@ rest.get<{ params: { id: string } }>('/users/:id', ({ request }) => ({
 }));
 ```
 
-## entities
+## match
 
-The request entities resolved for the matched route — `params`, `queries`, `headers`, `cookies`, and `body`.
+`match` contains the conditions configured on the selected route. Read the values sent by the client from `queries`, `params`, `cookies`, `body`, or `request.headers`.
 
 ```ts
-rest.get<{ queries: { role: string } }>('/users', ({ entities }) => [
-  { id: 1, name: 'John', role: entities.queries.role }
-]);
+rest.get(
+  '/users',
+  ({ match, queries }) => Response.json({ conditions: match, role: queries.role }),
+  { match: { queries: { role: 'admin' } } }
+);
 ```
 
 ## response
