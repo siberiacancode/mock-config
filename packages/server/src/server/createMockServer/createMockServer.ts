@@ -109,7 +109,8 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
     const handleRest = matchRest(request, path);
     const handleGraphQL = matchGraphQL(request, path);
 
-    if (!handleRest && !handleGraphQL) return new Response(null, { status: 404 });
+    const defaultHandler = handleRest ?? handleGraphQL;
+    if (!defaultHandler) return new Response(null, { status: 404 });
 
     const isGet = request.method === 'GET';
     let body: unknown;
@@ -137,11 +138,10 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
     };
 
     const input = isGet ? queries : body;
-    if (handleGraphQL && (!handleRest || (isPlainObject(input) && 'query' in input))) {
-      return handleGraphQL(fields);
-    }
+    const hasQuery = isPlainObject(input) && 'query' in input;
+    if (handleGraphQL && hasQuery) return handleGraphQL(fields);
 
-    return handleRest!(fields, options);
+    return defaultHandler(fields, options);
   };
 
   return {

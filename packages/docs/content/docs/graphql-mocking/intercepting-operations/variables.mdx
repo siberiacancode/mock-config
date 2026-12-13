@@ -50,7 +50,19 @@ graphql.query('GetUsers', {
 });
 ```
 
-The first handler matches only when `role` equals `'admin'`. The second is the default fallback for any other `GetUsers` request.
+A plain object in `match.variables` must match the entire variables object. The first mock matches `{ role: 'admin' }`. With `{ role: 'admin', page: 1 }`, the extra `page` field makes the second mock respond instead.
+
+To match both requests, use `haveEntries` to check only the `role` field.
+
+```ts
+import { graphql, haveEntries } from 'mock-config-server';
+
+graphql.query(
+  'GetUsers',
+  { data: { users: [{ id: 1, name: 'John', role: 'admin' }] } },
+  { match: { variables: haveEntries({ role: 'admin' }) } }
+);
+```
 
 ## Matcher Functions With Variables
 

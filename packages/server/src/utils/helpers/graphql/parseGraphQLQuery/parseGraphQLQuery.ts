@@ -1,8 +1,15 @@
-import type { DocumentNode } from 'graphql';
+import type { DocumentNode, OperationTypeNode } from 'graphql';
 
 import { getOperationAST, parse, print, stripIgnoredCharacters } from 'graphql';
 
 import type { GraphQLIdentifier } from '@/utils/types';
+
+export interface ParsedGraphQLOperation {
+  document: string;
+  eventName?: string;
+  operationName?: string;
+  operationType: OperationTypeNode;
+}
 
 const normalizeDocument = (document: DocumentNode) => stripIgnoredCharacters(print(document));
 
@@ -11,7 +18,10 @@ export const prepareGraphQLIdentifier = (identifier: GraphQLIdentifier) =>
     ? normalizeDocument(parse(identifier))
     : identifier;
 
-export const parseGraphQLQuery = (query: string, operationName?: string | null) => {
+export const parseGraphQLQuery = (
+  query: string,
+  operationName?: string | null
+): ParsedGraphQLOperation | null => {
   let document;
   try {
     document = parse(query);

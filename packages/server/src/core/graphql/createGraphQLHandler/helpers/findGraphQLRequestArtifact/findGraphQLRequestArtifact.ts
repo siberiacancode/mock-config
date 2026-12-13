@@ -1,4 +1,4 @@
-import type { parseGraphQLQuery } from '@/utils/helpers';
+import type { ParsedGraphQLOperation } from '@/utils/helpers';
 import type { GraphQLRequestArtifact, GraphqlTransportWsRequestArtifact } from '@/utils/types';
 
 export const findGraphQLRequestArtifact = <
@@ -11,7 +11,7 @@ export const findGraphQLRequestArtifact = <
 }: {
   artifacts: Artifact[];
   path: string;
-  operation: NonNullable<ReturnType<typeof parseGraphQLQuery>>;
+  operation: ParsedGraphQLOperation;
   matches: (artifact: Artifact) => boolean;
 }) => {
   const values = [operation.document, operation.operationName, operation.eventName];
@@ -20,11 +20,13 @@ export const findGraphQLRequestArtifact = <
       return false;
 
     const { identifier } = artifact;
-    const identified = values.some(
-      (value) =>
-        value !== undefined &&
-        (identifier instanceof RegExp ? new RegExp(identifier).test(value) : identifier === value)
-    );
-    return identified && matches(artifact);
+    const matchesIdentifier = values.some((value) => {
+      if (value === undefined) return false;
+      if (identifier instanceof RegExp) return new RegExp(identifier).test(value);
+
+      return identifier === value;
+    });
+
+    return matchesIdentifier && matches(artifact);
   });
 };

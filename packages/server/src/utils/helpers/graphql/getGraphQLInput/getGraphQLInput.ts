@@ -1,6 +1,17 @@
+import type { Query } from '@/utils/types';
+
 import { isPlainObject } from '../../is';
 
-export const getGraphQLInput = (input: unknown, isGet: boolean) => {
+interface GetGraphQLInputParams {
+  body?: unknown;
+  method: string;
+  queries?: Query;
+}
+
+export const getGraphQLInput = ({ method, queries, body }: GetGraphQLInputParams) => {
+  const isGet = method === 'GET';
+  const input = isGet ? queries : body;
+
   if (!isPlainObject(input) || typeof input.query !== 'string') return null;
 
   const { query, operationName } = input;

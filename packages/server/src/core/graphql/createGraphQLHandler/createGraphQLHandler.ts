@@ -2,8 +2,10 @@ import Negotiator from 'negotiator';
 
 import type {
   Broadcast,
+  GraphQLParams,
   GraphQLRequestArtifact,
   GraphQLRequestConfig,
+  HttpInterceptorMeta,
   HttpRequestFields,
   Interceptor
 } from '@/utils/types';
@@ -59,106 +61,106 @@ export const createGraphQLData = ({
   return data;
 };
 
-export const createGraphQLHandler =
-  (
-    artifacts: GraphQLRequestArtifact[],
-    broadcast: Broadcast,
-    serverInterceptors: Interceptor[] = []
-  ) =>
-  (request: Request, requestPath: string) => {
-    const isGet = request.method === 'GET';
-    if (!isGet && request.method !== 'POST') return;
+const resolveGraphQLResponse = async (
+  request: Request,
+  { data, match = {}, settings, componentInterceptors = [] }: GraphQLRequestArtifact,
+  values: Pick<GraphQLParams, 'body' | 'broadcast' | 'cookies' | 'queries'>,
+  serverInterceptors: Interceptor[],
+  meta: Extract<HttpInterceptorMeta, { type: 'graphql' }>
+) => {
+  const { operationName, operationType, query, variables } = meta;
+  const setDelay = (ms: number) => sleep(ms, request.signal);
+  const fields = { ...values, request, variables: variables ?? {}, context: {}, setDelay };
+
+  await callHttpRequestInterceptors(meta, { ...fields, operationName, query }, [
+    ...serverInterceptors,
+    ...componentInterceptors
+  ]);
+
+  const { setCookie, clearCookie } = responseHelpers;
+  const params = { ...fields, match, setCookie, clearCookie };
+  let response =
+    typeof data === 'function'
+      ? await data(params)
+      : graphQLResponse(request, data, settings?.status);
+
+  if (!(response instanceof Response)) {
+    throw new TypeError('GraphQL handler must return a Response');
+  }
+
+  if (operationType === 'query' && !response.headers.has('Cache-Control')) {
+    response = new Response(response.body, response);
+    response.headers.set('Cache-Control', 'no-cache');
+  }
+
+  if (settings?.delay) await setDelay(settings.delay);
+
+  return callHttpResponseInterceptors(meta, { ...params, operationName, query }, response, [
+    ...componentInterceptors,
+    ...serverInterceptors
+  ]);
+};
+
+export const createGraphQLHandler = (
+  artifacts: GraphQLRequestArtifact[],
+  broadcast: Broadcast,
+  serverInterceptors: Interceptor[] = []
+) => {
+  function matchGraphQL(request: Request, requestPath: string) {
+    if (request.method !== 'GET' && request.method !== 'POST') return;
+
     const path = requestPath === '/' ? '' : requestPath;
     if (!artifacts.some((artifact) => artifact.baseUrl === path)) return;
 
-    return async ({
-      body: requestBody,
-      cookies,
-      queries,
-      headers,
-      id,
-      timestamp
-    }: HttpRequestFields) => {
-      const input = getGraphQLInput(isGet ? queries : requestBody, isGet);
-      if (!input) return graphQLError(request, 400, 'Invalid GraphQL request');
+    return (fields: HttpRequestFields) => handleGraphQL(request, path, fields);
+  }
 
-      const { query, variables, body } = input;
-      const operation = parseGraphQLQuery(query, input.operationName);
-      if (!operation || operation.operationType === 'subscription') {
-        return graphQLError(request, 400, 'Invalid GraphQL document or operation name');
-      }
+  async function handleGraphQL(
+    request: Request,
+    path: string,
+    { body, cookies, queries, headers, id, timestamp }: HttpRequestFields
+  ) {
+    const input = getGraphQLInput({ method: request.method, queries, body });
+    if (!input) return graphQLError(request, 400, 'Invalid GraphQL request');
 
-      const { operationName, operationType } = operation;
-      if (isGet && operationType === 'mutation') {
-        return graphQLError(request, 405, 'Mutations require POST');
-      }
+    const { query, variables } = input;
+    const operation = parseGraphQLQuery(query, input.operationName);
+    if (!operation || operation.operationType === 'subscription') {
+      return graphQLError(request, 400, 'Invalid GraphQL document or operation name');
+    }
 
-      try {
-        const artifact = findGraphQLRequestArtifact({
-          artifacts,
-          path,
-          operation,
-          matches: ({ match }) =>
-            isGraphQLRequestMatched({ cookies, queries, headers, variables }, match)
-        });
+    const { operationName, operationType } = operation;
+    if (request.method === 'GET' && operationType === 'mutation') {
+      return graphQLError(request, 405, 'Mutations require POST');
+    }
 
-        if (!artifact) return graphQLError(request, 404, 'No matching GraphQL mock');
+    try {
+      const artifact = findGraphQLRequestArtifact({
+        artifacts,
+        path,
+        operation,
+        matches: ({ match }) =>
+          isGraphQLRequestMatched({ cookies, queries, headers, variables }, match)
+      });
 
-        const { data, match = {}, settings, componentInterceptors = [] } = artifact;
-        const meta = {
-          type: 'graphql' as const,
-          id,
-          timestamp,
-          operationType,
-          operationName,
-          query,
-          variables
-        };
-        const setDelay = (ms: number) => sleep(ms, request.signal);
-        const fields = {
-          request,
-          body,
-          broadcast,
-          cookies,
-          queries,
-          variables: variables ?? {},
-          context: {},
-          setDelay
-        };
-        await callHttpRequestInterceptors(meta, { ...fields, operationName, query }, [
-          ...serverInterceptors,
-          ...componentInterceptors
-        ]);
+      if (!artifact) return graphQLError(request, 404, 'No matching GraphQL mock');
 
-        const { setCookie, clearCookie } = responseHelpers;
-        const params = { ...fields, match, setCookie, clearCookie };
-        let response =
-          typeof data === 'function'
-            ? await data(params)
-            : graphQLResponse(request, data, settings?.status);
-        if (!(response instanceof Response))
-          throw new TypeError('GraphQL handler must return a Response');
+      return await resolveGraphQLResponse(
+        request,
+        artifact,
+        { body: input.body, broadcast, cookies, queries },
+        serverInterceptors,
+        { type: 'graphql', id, timestamp, operationType, operationName, query, variables }
+      );
+    } catch (error) {
+      request.signal.throwIfAborted();
+      return graphQLError(
+        request,
+        500,
+        error instanceof Error ? error.message : 'GraphQL request failed'
+      );
+    }
+  }
 
-        if (operationType === 'query' && !response.headers.has('Cache-Control')) {
-          response = new Response(response.body, response);
-          response.headers.set('Cache-Control', 'no-cache');
-        }
-
-        if (settings?.delay) await setDelay(settings.delay);
-
-        return await callHttpResponseInterceptors(
-          meta,
-          { ...params, operationName, query },
-          response,
-          [...componentInterceptors, ...serverInterceptors]
-        );
-      } catch (error) {
-        request.signal.throwIfAborted();
-        return graphQLError(
-          request,
-          500,
-          error instanceof Error ? error.message : 'GraphQL request failed'
-        );
-      }
-    };
-  };
+  return matchGraphQL;
+};

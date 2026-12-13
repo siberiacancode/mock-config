@@ -7,30 +7,41 @@ describe('getGraphQLInput', () => {
   const operationName = 'GetCharacters';
 
   it('Should decode GET variables and read the selected operation', () => {
-    expect(
-      getGraphQLInput({ query, operationName, variables: '{"limit":10}' }, true)
-    ).toStrictEqual({ body: undefined, query, operationName, variables: { limit: 10 } });
+    const queries = { query, operationName, variables: '{"limit":10}' };
+
+    expect(getGraphQLInput({ method: 'GET', queries })).toStrictEqual({
+      body: undefined,
+      query,
+      operationName,
+      variables: { limit: 10 }
+    });
   });
 
   it('Should use POST variables and operationName from the body', () => {
-    const input = { query, operationName, variables: { limit: 10 } };
-    expect(getGraphQLInput(input, false)).toStrictEqual({ ...input, body: input });
+    const body = { query, operationName, variables: { limit: 10 } };
+
+    expect(getGraphQLInput({ method: 'POST', body })).toStrictEqual({ ...body, body });
   });
 
-  it.each([true, false])('Should preserve omitted variables for matching (isGet=%s)', (isGet) => {
-    expect(getGraphQLInput({ query }, isGet)).toStrictEqual({
-      query,
-      body: isGet ? undefined : { query },
-      operationName: undefined,
-      variables: undefined
-    });
-    expect(getGraphQLInput({}, isGet)).toBeNull();
-  });
+  it.each(['GET', 'POST'])(
+    'Should preserve omitted variables for matching %s requests',
+    (method) => {
+      const input = method === 'GET' ? { queries: { query } } : { body: { query } };
+
+      expect(getGraphQLInput({ method, ...input })).toStrictEqual({
+        query,
+        body: method === 'GET' ? undefined : { query },
+        operationName: undefined,
+        variables: undefined
+      });
+      expect(getGraphQLInput({ method, queries: {}, body: {} })).toBeNull();
+    }
+  );
 
   it('Should reject malformed variables and invalid parameter types', () => {
-    expect(getGraphQLInput({ query, variables: '{' }, true)).toBeNull();
-    expect(getGraphQLInput({ query, variables: '[]' }, true)).toBeNull();
-    expect(getGraphQLInput({ query, variables: '1' }, false)).toBeNull();
-    expect(getGraphQLInput({ query, operationName: 1 }, false)).toBeNull();
+    expect(getGraphQLInput({ method: 'GET', queries: { query, variables: '{' } })).toBeNull();
+    expect(getGraphQLInput({ method: 'GET', queries: { query, variables: '[]' } })).toBeNull();
+    expect(getGraphQLInput({ method: 'POST', body: { query, variables: '1' } })).toBeNull();
+    expect(getGraphQLInput({ method: 'POST', body: { query, operationName: 1 } })).toBeNull();
   });
 });

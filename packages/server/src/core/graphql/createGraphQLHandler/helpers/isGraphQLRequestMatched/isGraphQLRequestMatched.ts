@@ -24,33 +24,28 @@ export const isGraphQLRequestMatched = (
 
   const entityEntries = Object.entries(match) as Entries<Required<GraphQLEntitiesByEntityName>>;
 
-  return entityEntries.every(([entityName, valueOrComparator]) => {
-    if (isComparator(valueOrComparator)) {
-      return evaluateComparator({ actual: request[entityName], comparator: valueOrComparator });
+  return entityEntries.every(([entityName, condition]) => {
+    if (isComparator(condition)) {
+      return evaluateComparator({ actual: request[entityName], comparator: condition });
     }
 
     if (entityName === 'variables') {
       return evaluateComparator({
         actual: request.variables,
-        comparator: equals(valueOrComparator)
+        comparator: equals(condition)
       });
     }
 
-    const mappedEntityEntries = Object.entries(valueOrComparator) as Entries<
-      typeof valueOrComparator
-    >;
+    const mappedEntityEntries = Object.entries(condition) as Entries<typeof condition>;
 
-    return mappedEntityEntries.every(([entityPropertyKey, valueOrComparator]) => {
+    return mappedEntityEntries.every(([key, expected]) => {
       // ✅ important:
       // transform header keys to lower case
       // because browsers send headers in lowercase
-      const actualPropertyKey =
-        entityName === 'headers' ? entityPropertyKey.toLowerCase() : entityPropertyKey;
+      const actualPropertyKey = entityName === 'headers' ? key.toLowerCase() : key;
       const actualPropertyValue = request[entityName][actualPropertyKey];
 
-      const comparator = isComparator(valueOrComparator)
-        ? valueOrComparator
-        : equals(valueOrComparator);
+      const comparator = isComparator(expected) ? expected : equals(expected);
 
       return evaluateComparator({ actual: actualPropertyValue, comparator });
     });

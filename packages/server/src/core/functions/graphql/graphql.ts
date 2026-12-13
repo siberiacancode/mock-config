@@ -34,17 +34,25 @@ type GraphQLFactorySettings = GraphQLSettings & {
 type GraphQLInlineResponse<Input extends GraphQLRequestInput> = GraphQLExecutionResult &
   Input['response'];
 
+type GraphQLRequestBody<Input> = Input extends { body: infer Body }
+  ? Body
+  : NonNullable<GraphQLParams['body']>;
+
 type GraphQLHandlerParams<
   Input extends GraphQLRequestInput,
   Operation extends GraphQLOperationType = GraphQLOperationType
 > = GraphQLParams<
   Input extends { queries: infer Queries } ? Queries : GraphQLParams['queries'],
-  | (Input extends { body: infer Body } ? Body : NonNullable<GraphQLParams['body']>)
-  | (Operation extends 'query' ? undefined : never),
+  Operation extends 'query' ? GraphQLRequestBody<Input> | undefined : GraphQLRequestBody<Input>,
   Input extends { variables: infer Variables extends object }
     ? Variables
     : GraphQLParams['variables']
 >;
+
+type GraphQLFactoryData<
+  Input extends GraphQLRequestInput,
+  Operation extends GraphQLOperationType
+> = GraphQLDataResponse<GraphQLHandlerParams<Input, Operation>, GraphQLInlineResponse<Input>>;
 
 interface GraphqlTransportWsRequestInput {
   response?: GraphqlTransportWsExecutionResult;
@@ -70,12 +78,12 @@ type GraphqlTransportWsConfig<Input extends GraphqlTransportWsRequestInput> =
 const createGraphQLFactory = <Operation extends GraphQLOperationType>(operationType: Operation) => {
   function createRequestConfig(
     identifier: GraphQLIdentifier,
-    data: GraphQLDataResponse<GraphQLHandlerParams<GraphQLRequestInput, Operation>>,
+    data: GraphQLFactoryData<GraphQLRequestInput, Operation>,
     settings?: GraphQLFactorySettings
   ): GraphQLRequestConfig;
   function createRequestConfig<Input extends GraphQLRequestInput>(
     identifier: GraphQLIdentifier,
-    data: GraphQLDataResponse<GraphQLHandlerParams<Input, Operation>, GraphQLInlineResponse<Input>>,
+    data: GraphQLFactoryData<Input, Operation>,
     settings?: GraphQLFactorySettings
   ): GraphQLRequestConfig;
   function createRequestConfig(

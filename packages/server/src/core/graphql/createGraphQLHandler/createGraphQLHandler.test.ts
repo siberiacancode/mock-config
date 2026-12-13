@@ -64,6 +64,7 @@ describe('GraphQL over HTTP', () => {
 
   it('Should select GET and POST operations and preserve the original Fetch request', async () => {
     const document = 'mutation Update { update } query GetUser { user }';
+    const onMutation = vi.fn();
     const server = nodeAdapter(
       createMockServer(
         mock(
@@ -81,8 +82,8 @@ describe('GraphQL over HTTP', () => {
                   }
                 })
               ),
-              graphql.mutation('Update', async ({ request, body, variables }) => {
-                expect(await request.json()).toStrictEqual(body);
+              graphql.mutation('Update', ({ request, body, variables }) => {
+                onMutation(request, body);
                 return Response.json(
                   { data: { id: variables.id, operation: body.operationName } },
                   { status: 201 }
@@ -105,7 +106,10 @@ describe('GraphQL over HTTP', () => {
       .expect('Content-Type', 'application/json')
       .send({ query: document, operationName: 'Update', variables: { id: 8 } })
       .expect(201, { data: { id: 8, operation: 'Update' } });
+    const [originalRequest, body] = onMutation.mock.calls[0];
+    expect(await originalRequest.json()).toStrictEqual(body);
     expect(mutation.headers['cache-control']).toBeUndefined();
+
     await request(server).get('/api/graphql/health').expect(200, { ok: true });
     await request(server).get('/other').query({ query: document }).expect(404);
     await request(server).post('/other').type('json').send('{').expect(404);
@@ -203,6 +207,7 @@ describe('GraphQL over HTTP', () => {
   });
 
   it('Should match nested variables, cookies, headers and queries in descending specificity order', async () => {
+    const onMatch = vi.fn();
     const match = {
       headers: { 'X-User': 'John' },
       queries: { page: '1' },
@@ -227,9 +232,7 @@ describe('GraphQL over HTTP', () => {
             graphql.query(
               'GetUsers',
               (params) => {
-                expect(params).not.toHaveProperty('params');
-                expect(params).not.toHaveProperty('attachment');
-                expect(params.match).toEqual(match);
+                onMatch(params);
                 const response = Response.json(result);
                 response.headers.set('X-User', params.request.headers.get('x-user')!);
                 params.clearCookie(response, 'token');
@@ -264,12 +267,18 @@ describe('GraphQL over HTTP', () => {
         .query({ query, variables: JSON.stringify(variables) }),
       request(server).post('/').send({ query, variables })
     ]) {
+      onMatch.mockClear();
       const response = await call
         .set('Cookie', 'token=abc')
         .set('x-user', 'John')
         .query({ page: '1', extra: 'ok' })
         .expect('X-User', 'John')
         .expect(200, result);
+
+      const [params] = onMatch.mock.calls[0];
+      expect(params).not.toHaveProperty('params');
+      expect(params).not.toHaveProperty('attachment');
+      expect(params.match).toEqual(match);
       expect(response.headers['set-cookie']).toEqual([
         'token=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
         'previous=abc; Path=/'
@@ -317,15 +326,13 @@ describe('GraphQL over HTTP', () => {
     }
   });
 
-  it('Should run HTTP and operation interceptors in order, log parsed fields and send the replacement with cookies and CORS', async () => {
+  it('Should run HTTP and query interceptors in order and share context with the handler', async () => {
     const order: string[] = [];
     const skipped = vi.fn();
-    const variables = { id: 2 };
     const server = nodeAdapter(
       createMockServer(
         mock(
           {
-            cors: { origin: 'https://example.com' },
             interceptors: [
               http.request.all(({ context }) => {
                 order.push('server request');
@@ -341,31 +348,15 @@ describe('GraphQL over HTTP', () => {
           },
           {
             interceptors: [
-              graphql.request.all(({ log }) => {
+              graphql.request.all(() => {
                 order.push('all requests');
-                expect(
-                  log({
-                    options: { graphQLOperationName: true, graphQLQuery: true, variables: true },
-                    rewrite: () => {}
-                  })
-                ).toEqual({ graphQLOperationName: 'GetUsers', graphQLQuery: query, variables });
               }),
-              graphql.request.query((params) => {
+              graphql.request.query(() => {
                 order.push('query request');
-                expect(params).toMatchObject({ operationName: 'GetUsers', query, variables });
-                expect(params).not.toHaveProperty('params');
               }),
-              graphql.response.query(async (response, params) => {
+              graphql.response.query((response) => {
                 order.push('query response');
-                expect(params).toMatchObject({ operationName: 'GetUsers', query, variables });
-                expect(params).not.toHaveProperty('attachment');
-                expect(params).not.toHaveProperty('params');
-                const replacement = Response.json({
-                  ...(await response.json()),
-                  operation: params.operationName
-                });
-                params.setCookie(replacement, 'token', 'new');
-                return replacement;
+                return response;
               }),
               graphql.response.all((response) => {
                 order.push('all responses');
@@ -383,13 +374,11 @@ describe('GraphQL over HTTP', () => {
       )
     );
 
-    const response = await request(server)
+    await request(server)
       .post('/')
-      .set('Origin', 'https://example.com')
-      .send({ query, variables })
-      .expect(200, { data: { user: 'John' }, operation: 'GetUsers' });
-    expect(response.headers['access-control-allow-origin']).toBe('https://example.com');
-    expect(response.headers['set-cookie']).toEqual(['token=new; Path=/']);
+      .send({ query })
+      .expect(200, { data: { user: 'John' } });
+
     expect(order).toEqual([
       'server request',
       'all requests',
@@ -400,5 +389,76 @@ describe('GraphQL over HTTP', () => {
       'server response'
     ]);
     expect(skipped).not.toHaveBeenCalled();
+  });
+
+  it('Should pass parsed fields to query interceptors and the request logger', async () => {
+    const variables = { id: 2 };
+    const onRequest = vi.fn();
+    const onResponse = vi.fn();
+    let logged: unknown;
+    const server = nodeAdapter(
+      createMockServer(
+        mock({
+          interceptors: [
+            graphql.request.all(({ log }) => {
+              logged = log({
+                options: { graphQLOperationName: true, graphQLQuery: true, variables: true },
+                rewrite: () => {}
+              });
+            }),
+            graphql.request.query(onRequest),
+            graphql.response.query((response, params) => {
+              onResponse(params);
+              return response;
+            })
+          ],
+          configs: [graphql.query('GetUsers', result)]
+        })
+      )
+    );
+
+    await request(server).post('/').send({ query, variables }).expect(200, result);
+
+    expect(logged).toEqual({ graphQLOperationName: 'GetUsers', graphQLQuery: query, variables });
+    const [requestParams] = onRequest.mock.calls[0];
+    expect(requestParams).toMatchObject({ operationName: 'GetUsers', query, variables });
+    expect(requestParams).not.toHaveProperty('params');
+
+    const [responseParams] = onResponse.mock.calls[0];
+    expect(responseParams).toMatchObject({ operationName: 'GetUsers', query, variables });
+    expect(responseParams).not.toHaveProperty('attachment');
+    expect(responseParams).not.toHaveProperty('params');
+  });
+
+  it('Should send the replacement response with cookies and CORS headers', async () => {
+    const server = nodeAdapter(
+      createMockServer(
+        mock(
+          { cors: { origin: 'https://example.com' } },
+          {
+            interceptors: [
+              graphql.response.query(async (response, params) => {
+                const replacement = Response.json({
+                  ...(await response.json()),
+                  operation: params.operationName
+                });
+                params.setCookie(replacement, 'token', 'new');
+                return replacement;
+              })
+            ],
+            configs: [graphql.query('GetUsers', result)]
+          }
+        )
+      )
+    );
+
+    const response = await request(server)
+      .post('/')
+      .set('Origin', 'https://example.com')
+      .send({ query })
+      .expect(200, { ...result, operation: 'GetUsers' });
+
+    expect(response.headers['access-control-allow-origin']).toBe('https://example.com');
+    expect(response.headers['set-cookie']).toEqual(['token=new; Path=/']);
   });
 });

@@ -18,6 +18,10 @@ describe('findGraphQLRequestArtifact', () => {
           ? { ...base, operationType, kind: 'graphql', data: {} }
           : { ...base, operationType, type: 'graphql-ws', config: { data: {} } };
 
+      const rejectedByMatch = { ...artifact, weight: 1 };
+      const otherPath = { ...artifact, baseUrl: '/other' };
+      const otherName = { ...artifact, identifier: 'Other' };
+
       for (const identifier of [
         `${operationType}  Users { users {id} }`,
         /^(query|subscription) Users\{users\{id\}\}$/,
@@ -26,21 +30,18 @@ describe('findGraphQLRequestArtifact', () => {
         'users',
         /^users$/
       ]) {
-        const artifacts = prepareGraphQLRequestArtifacts([
-          { ...artifact, baseUrl: '/other' },
-          { ...artifact, identifier: 'Other' },
-          { ...artifact, weight: 1 },
-          { ...artifact, identifier },
-          artifact
-        ]);
+        const [expected] = prepareGraphQLRequestArtifacts([{ ...artifact, identifier }]);
+
         const found = findGraphQLRequestArtifact({
-          artifacts,
+          artifacts: [rejectedByMatch, otherPath, otherName, expected, artifact],
           path: '/api',
           operation,
-          matches: (candidate) => candidate.weight === 0
+          matches: (candidate) => candidate !== rejectedByMatch
         });
-        expect(found).toBe(artifacts[3]);
+
+        expect(found).toBe(expected);
       }
+
       expect(
         findGraphQLRequestArtifact({
           artifacts: [artifact],
