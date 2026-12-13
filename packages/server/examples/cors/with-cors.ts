@@ -1,12 +1,10 @@
-import { graphql, mock, rest, startMockServer } from 'mock-config-server';
+import { createMockServer, mock, nodeAdapter, rest } from 'mock-config-server';
 
 export const mockServerConfig = mock(
   {
     cors: {
-      // origin: () => new Promise((res) => 'https://www.google.com')
-      // origin: () => 'https://www.google.com'
-      // origin: ['https://www.google.com']
-      origin: 'https://www.google.com',
+      origin: (request) =>
+        new URL(request.url).pathname === '/users' ? 'https://www.google.com' : [],
       methods: ['GET'],
       allowedHeaders: ['accept'],
       exposedHeaders: ['accept'],
@@ -19,13 +17,10 @@ export const mockServerConfig = mock(
       rest.get('/users', [{ id: 1, emoji: '🎉' }]),
       rest.delete('/users/:id', { succes: true })
     ]
-  },
-  {
-    configs: [
-      graphql.query('GetUsers', { data: { users: [{ id: 1, emoji: '🎉' }] } }),
-      graphql.mutation('CreateUser', { data: { createUser: { id: 1, emoji: '🎉' } } })
-    ]
   }
 );
 
-startMockServer(mockServerConfig);
+const engine = createMockServer(mockServerConfig);
+const server = nodeAdapter(engine);
+
+server.listen(3000);

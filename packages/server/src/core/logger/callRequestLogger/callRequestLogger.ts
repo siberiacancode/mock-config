@@ -1,8 +1,8 @@
-import type { Request } from 'express';
+import type { Logger, LoggerOptions, LoggerTokens } from '@/utils/types';
 
-import type { Logger, LoggerOptions, LoggerTokens, RestMethod } from '@/utils/types';
+import type { RequestLogParams } from '../helpers';
 
-import { filterTokens, formatTokens } from '../helpers';
+import { filterTokens, formatTokens, requestTokens } from '../helpers';
 
 const DEFAULT_REQUEST_LOGGER_OPTIONS: LoggerOptions<'request'> = {
   type: true,
@@ -12,39 +12,12 @@ const DEFAULT_REQUEST_LOGGER_OPTIONS: LoggerOptions<'request'> = {
   url: true
 };
 
-interface CallRequestLoggerParams {
+interface CallRequestLoggerParams extends RequestLogParams {
   logger?: Logger<'request'>;
-  request: Request;
 }
 
-export const callRequestLogger = ({ logger, request }: CallRequestLoggerParams) => {
-  const tokens: LoggerTokens<'request'> = {
-    type: 'request',
-    apiType: request.api.type,
-    id: request.id,
-    timestamp: request.timestamp,
-    method: request.method.toLowerCase() as RestMethod,
-    url: decodeURI(`${request.protocol}://${request.get('host')}${request.originalUrl}`),
-    ...(request.api.type === 'graphql'
-      ? {
-          graphQLOperationType: request.api.operationType,
-          graphQLOperationName: request.api.operationName ?? null,
-          graphQLQuery: request.api.query,
-          variables: request.api.variables ?? null
-        }
-      : {
-          graphQLOperationType: null,
-          graphQLOperationName: null,
-          graphQLQuery: null,
-          variables: null
-        }),
-    headers: request.headers,
-    cookies: request.cookies,
-    queries: request.query,
-    params: request.params,
-    body: request.body
-  };
-
+export const callRequestLogger = ({ logger, ...input }: CallRequestLoggerParams) => {
+  const tokens: LoggerTokens<'request'> = { ...requestTokens(input), type: 'request' };
   const options = logger?.options ?? DEFAULT_REQUEST_LOGGER_OPTIONS;
 
   const filteredTokens = filterTokens(tokens, options);

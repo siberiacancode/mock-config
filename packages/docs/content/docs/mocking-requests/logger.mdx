@@ -26,8 +26,8 @@ export const mockServerConfig = mock({
         }
       });
     }),
-    rest.response.get((data, { log }) => {
-      log({
+    rest.response.get(async (response, { log }) => {
+      await log({
         options: {
           type: true,
           statusCode: true,
@@ -38,11 +38,13 @@ export const mockServerConfig = mock({
           console.info(`${type} ${method}: ${url} => ${statusCode}`);
         }
       });
-      return data;
+      return response;
     })
   ]
 });
 ```
+
+The response logger reads a copy of the body only when `data` is enabled (the default). It skips event streams. In a response interceptor, `log()` is asynchronous. Use `await log()` before returning the response.
 
 ## How It Works
 
@@ -82,19 +84,19 @@ export const mockServerConfig = mock({
       description: 'Requested URL'
     },
     headers: {
-      type: 'Headers',
+      type: 'Record<string, string>',
       description: 'Headers object'
     },
     cookies: {
-      type: 'Cookies',
+      type: 'Record<string, string | undefined>',
       description: 'Cookies object'
     },
-    query: {
-      type: 'Query',
+    queries: {
+      type: 'Record<string, string | string[]>',
       description: 'Query object'
     },
     params: {
-      type: 'Params',
+      type: 'Record<string, string>',
       description: 'Params object'
     },
     body: {
@@ -144,7 +146,7 @@ export const mockServerConfig = mock({
 
 ## Whitelist And Blacklist
 
-For mapped entities (`headers`, `cookies`, `query`, `params`), you can pass `Record<string, boolean>` instead of `true/false` to control which fields are logged.
+For mapped entities (`headers`, `cookies`, `queries`, `params`), you can pass `Record<string, boolean>` instead of `true/false` to control which fields are logged.
 
 - If at least one field is `true`, **whitelist** mode applies and only `true` fields are logged.
 - If all fields are `false`, **blacklist** mode applies and everything except `false` fields is logged.

@@ -1,28 +1,20 @@
-import type { Request } from 'express';
-
 import { describe, expect, it, vi } from 'vitest';
 
 import { callRequestLogger } from './callRequestLogger';
 
 describe('callRequestLogger', () => {
-  const request = {
-    url: '/posts/2',
-    method: 'POST',
-    body: {},
-    api: { type: 'rest' },
-    id: 1,
-    timestamp: 1735623296789,
-    graphQL: null,
+  const meta = { type: 'rest', method: 'post', id: 1, timestamp: 1735623296789 } as const;
+  const requestFields = {
+    request: new Request('http://host/api/rest/posts/2', { method: 'POST' }),
     cookies: { token: 'token' },
-    get: (headerName: string) => headerName,
-    protocol: 'http',
-    originalUrl: '/api/rest/posts/2'
-  } as unknown as Request;
+    queries: {},
+    params: {}
+  };
 
   it('Should log default tokens if logger or options was not provided', () => {
     const consoleDir = vi.spyOn(console, 'dir');
 
-    callRequestLogger({ request });
+    callRequestLogger({ meta, requestFields });
 
     expect(consoleDir.mock.lastCall).toStrictEqual([
       {
@@ -35,7 +27,7 @@ describe('callRequestLogger', () => {
       { depth: null }
     ]);
 
-    callRequestLogger({ logger: {}, request });
+    callRequestLogger({ logger: {}, meta, requestFields });
 
     expect(consoleDir.mock.lastCall).toStrictEqual([
       {
@@ -53,7 +45,7 @@ describe('callRequestLogger', () => {
     const consoleDir = vi.spyOn(console, 'dir');
     const rewrite = vi.fn();
 
-    callRequestLogger({ logger: { rewrite }, request });
+    callRequestLogger({ logger: { rewrite }, meta, requestFields });
 
     expect(consoleDir).toBeCalledTimes(0);
     expect(rewrite).toBeCalledTimes(1);
@@ -71,7 +63,7 @@ describe('callRequestLogger', () => {
   it('Should return logged tokens', () => {
     const rewrite = vi.fn();
 
-    expect(callRequestLogger({ request })).toStrictEqual({
+    expect(callRequestLogger({ meta, requestFields })).toStrictEqual({
       type: 'request',
       id: 1,
       timestamp: 1735623296789,
@@ -79,7 +71,7 @@ describe('callRequestLogger', () => {
       url: 'http://host/api/rest/posts/2'
     });
 
-    expect(callRequestLogger({ logger: { rewrite }, request })).toStrictEqual({
+    expect(callRequestLogger({ logger: { rewrite }, meta, requestFields })).toStrictEqual({
       type: 'request',
       id: 1,
       timestamp: 1735623296789,

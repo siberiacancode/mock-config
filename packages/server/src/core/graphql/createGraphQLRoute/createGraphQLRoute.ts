@@ -7,7 +7,6 @@ import type {
   Interceptor
 } from '@/utils/types';
 
-import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
 import {
   asyncHandler,
   getGraphQLInput,
@@ -16,7 +15,8 @@ import {
   trimTrailingSlashes
 } from '@/utils/helpers';
 
-import { isGraphQLRequestMatchedByEntities, matchGraphQLRequestArtifacts } from './helpers';
+import { interceptExpressRequest } from '../../../server/startMockServer/interceptExpressRequest';
+import { isGraphQLRequestMatched, matchGraphQLRequestArtifacts } from './helpers';
 
 interface CreateGraphQLRouteParams {
   graphQLRequestArtifacts: GraphQLRequestArtifact[];
@@ -39,14 +39,6 @@ export const createGraphQLRoute = ({
       const query = parseGraphQLQuery(graphQLInput.query);
       if (!query) return next();
 
-      await callHttpRequestInterceptors(
-        {
-          request,
-          meta: { type: 'graphql', operationType: query.operationType as GraphQLOperationType }
-        },
-        serverInterceptors
-      );
-
       const matchedRequestArtifacts = matchGraphQLRequestArtifacts({
         artifacts: graphQLRequestArtifacts,
         meta: {
@@ -61,21 +53,25 @@ export const createGraphQLRoute = ({
       if (!matchedRequestArtifacts.length) return next();
 
       const matchedRouteConfig = matchedRequestArtifacts.find(({ config }) =>
-        isGraphQLRequestMatchedByEntities(
-          { request, variables: graphQLInput.variables },
-          config.entities
-        )
+        isGraphQLRequestMatched({ request, variables: graphQLInput.variables }, config.entities)
       );
 
       if (!matchedRouteConfig) return next();
 
-      await callHttpRequestInterceptors(
+      const sendInterceptedResponse = await interceptExpressRequest(
+        request,
         {
-          request,
-          meta: { type: 'graphql', operationType: query.operationType as GraphQLOperationType }
+          type: 'graphql',
+          operationType: query.operationType as GraphQLOperationType,
+          query: graphQLInput.query,
+          operationName: query.operationName,
+          variables: graphQLInput.variables
         },
-        matchedRouteConfig.componentInterceptors ?? []
+        serverInterceptors,
+        matchedRouteConfig.componentInterceptors,
+        matchedRouteConfig.config.entities
       );
+
       const params: GraphQLParams = {
         request,
         response,
@@ -133,19 +129,6 @@ export const createGraphQLRoute = ({
         response.set('Cache-control', 'no-cache');
       }
 
-      const data = await callHttpResponseInterceptors(
-        {
-          data: resolvedData,
-          meta: { type: 'graphql', operationType: query.operationType as GraphQLOperationType },
-          request,
-          response
-        },
-        {
-          componentInterceptors: matchedRouteConfig.componentInterceptors,
-          serverInterceptors
-        }
-      );
-
       if (matchedRouteConfig.config.settings?.delay) {
         await sleep(matchedRouteConfig.config.settings.delay);
       }
@@ -154,6 +137,8 @@ export const createGraphQLRoute = ({
         return;
       }
 
-      return response.json(data);
+      if (sendInterceptedResponse) return sendInterceptedResponse(response, resolvedData);
+
+      return response.json(resolvedData);
     })
   );

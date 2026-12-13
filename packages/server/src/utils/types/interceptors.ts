@@ -1,53 +1,33 @@
-import type { CookieOptions, Request, Response } from 'express';
-
 import type { graphql, http, rest, ws } from '../../core/interceptors';
 import type { INTERCEPTOR_NAME } from '../constants';
-import type { WsEventContext } from './context';
-import type { GraphQLOperationType } from './graphql';
+import type { ApiContext, WsEventContext } from './context';
 import type { Logger, LoggerTokens } from './logger';
-import type { RestMethod } from './rest';
+import type { RestParams } from './rest';
 import type { ApiType } from './shared';
 import type { LeafKeys, MaybePromise } from './utils';
 import type { WsCloseParams, WsErrorParams, WsEvent, WsFrame, WsMessageType, WsSocket } from './ws';
 
-type InterceptorCookieValue = string | undefined;
-type InterceptorHeaderValue = number | string | string[] | undefined;
-
-export interface HttpRequestInterceptorHandlerParams {
-  request: Request;
-  getCookie: (name: string) => InterceptorCookieValue;
-  getHeader: (field: string) => InterceptorHeaderValue;
-  getHeaders: () => Record<string, InterceptorHeaderValue>;
-  log: (logger?: Logger<'request'>) => Partial<LoggerTokens>;
-  setDelay: (delay: number) => Promise<void>;
-}
+export type HttpRequestInterceptorHandlerParams = Pick<
+  RestParams,
+  'context' | 'cookies' | 'params' | 'queries' | 'request' | 'setDelay'
+> & {
+  body?: any;
+  log: (logger?: Logger<'request'>) => Partial<LoggerTokens<'request'>>;
+};
 
 export type HttpRequestInterceptorHandler = (
   params: HttpRequestInterceptorHandlerParams
 ) => MaybePromise<void>;
 
-export interface HttpResponseInterceptorHandlerParams {
-  request: Request;
-  response: Response;
-  appendHeader: (field: string, value?: string | string[]) => void;
-  attachment: (filename: string) => void;
-  clearCookie: (name: string, options?: CookieOptions) => void;
-  getCookie: (name: string) => InterceptorCookieValue;
-  getRequestHeader: (field: string) => InterceptorHeaderValue;
-  getRequestHeaders: () => Record<string, InterceptorHeaderValue>;
-  getResponseHeader: (field: string) => InterceptorHeaderValue;
-  getResponseHeaders: () => Record<string, InterceptorHeaderValue>;
-  log: (logger?: Logger<'response'>) => Partial<LoggerTokens>;
-  setCookie: (name: string, value: string, options?: CookieOptions) => void;
-  setDelay: (delay: number) => Promise<void>;
-  setHeader: (field: string, value?: string | string[]) => void;
-  setStatusCode: (statusCode: number) => void;
-}
+export type HttpResponseInterceptorHandlerParams = Omit<RestParams, 'body'> & {
+  body?: any;
+  log: (logger?: Logger<'response'>) => Promise<Partial<LoggerTokens<'response'>>>;
+};
 
-export type HttpResponseInterceptorHandler<Data = any> = (
-  data: Data,
+export type HttpResponseInterceptorHandler = (
+  response: Response,
   params: HttpResponseInterceptorHandlerParams
-) => any;
+) => MaybePromise<Response>;
 
 export interface WsRequestInterceptorHandlerParams {
   code?: WsCloseParams['code'];
@@ -81,17 +61,10 @@ export type WsResponseInterceptorHandler<Data = any> = (
   params: WsResponseInterceptorHandlerParams
 ) => any;
 
-export interface RestInterceptorMeta {
-  method: RestMethod;
-  type: Extract<ApiType, 'rest'>;
-}
-
-export interface GraphqlInterceptorMeta {
-  operationType: GraphQLOperationType;
-  type: Extract<ApiType, 'graphql'>;
-}
-
-export type HttpInterceptorMeta = GraphqlInterceptorMeta | RestInterceptorMeta;
+export type HttpInterceptorMeta = ApiContext & {
+  id: number;
+  timestamp: number;
+};
 
 export type WsInterceptorMeta =
   | {
@@ -129,4 +102,7 @@ export type WsResponseInterceptor = WsResponseInterceptorHandler & {
 };
 
 export type Interceptor =
-  HttpRequestInterceptor | HttpResponseInterceptor | WsRequestInterceptor | WsResponseInterceptor;
+  | HttpRequestInterceptor
+  | HttpResponseInterceptor
+  | WsRequestInterceptor
+  | WsResponseInterceptor;

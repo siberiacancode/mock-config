@@ -4,22 +4,22 @@ title: Logger
 
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 
-## Logger{'<'}Type, Api{'>'}
+## Logger{'<'}Type{'>'}
 
 <TypeTable
   type={{
     options: {
       description: 'What to include in log output',
-      type: 'LoggerOptions<Type, Api>',
+      type: 'LoggerOptions<Type>',
       typeDescriptionLink: '#LoggerOptions'
     },
     rewrite: {
-      description: 'Modify filtered tokens before printing',
+      description: 'Handle filtered tokens instead of printing them to the console',
       type: (
         <span>
           (tokens: Partial{'<'}
           <a href='#LoggerTokens' className='underline'>
-            LoggerTokens{'<'}Type, Api{'>'}
+            LoggerTokens{'<'}Type{'>'}
           </a>
           {'>'}) {'=>'} void
         </span>
@@ -31,16 +31,18 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 <a id='LoggerOptions'></a>
 ## LoggerOptions
 
-`LoggerOptions<Type, Api>` is an object where:
+`LoggerOptions<Type>` is an object where:
 
 - key is any [available logger token](#available-logger-tokens)
 - value is `boolean` for scalar tokens
-- value is `boolean | Record<string, boolean>` for object-like tokens (`headers`, `cookies`, `query`, `params`, `body`, `variables`, `data`)
+- value is `boolean | Record<string, boolean>` for object-like tokens (`headers`, `cookies`, `queries`, `params`, `body`, `variables`, `data`)
+
+The response logger reads a copy of the body only when `data` is enabled (the default). It skips event streams.
 
 <a id='LoggerTokens'></a>
 ## LoggerTokens
 
-`LoggerTokens<Type, Api>` is an object where keys are [available logger tokens](#available-logger-tokens) for the selected `Type` (`request` | `response`) and `Api` (`rest` | `graphql`), and values are token payloads.
+`LoggerTokens<Type>` is an object where keys are [available logger tokens](#available-logger-tokens) for the selected `Type` (`request` | `response`), and values are token payloads.
 
 <a id='available-logger-tokens'></a>
 ## Available Logger Tokens
@@ -69,19 +71,19 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       description: 'Requested URL'
     },
     headers: {
-      type: 'Headers',
+      type: 'Record<string, string>',
       description: 'Headers object'
     },
     cookies: {
-      type: 'Cookies',
+      type: 'Record<string, string | undefined>',
       description: 'Cookies object'
     },
-    query: {
-      type: 'Query',
+    queries: {
+      type: 'Record<string, string | string[]>',
       description: 'Query object'
     },
     params: {
-      type: 'Params',
+      type: 'Record<string, string>',
       description: 'Params object'
     },
     body: {

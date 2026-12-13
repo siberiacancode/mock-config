@@ -17,7 +17,6 @@ import {
   cookieParseMiddleware,
   corsMiddleware,
   errorMiddleware,
-  noCorsMiddleware,
   staticMiddleware
 } from '@/core/middlewares';
 import { createRestRoute, prepareRestRequestArtifacts } from '@/core/rest';
@@ -73,11 +72,7 @@ export const createOldServer = (
 
   cookieParseMiddleware(server);
 
-  if (cors) {
-    corsMiddleware(server, cors);
-  } else {
-    noCorsMiddleware(server);
-  }
+  corsMiddleware(server, cors);
 
   if (staticPath) {
     staticMiddleware(server, serverBaseUrl ?? '/', staticPath);

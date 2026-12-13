@@ -1,63 +1,28 @@
 import type { Express } from 'express';
 
-import type { Cors, CorsOrigin } from '@/utils/types';
+import type { Cors } from '@/utils/types';
 
-import { DEFAULT } from '@/utils/constants';
 import { asyncHandler } from '@/utils/helpers';
 
-import { getAllowedOrigins } from './helpers';
+import { toFetchHeaders } from '../../../server/nodeAdapter/helpers';
+import { resolveCors } from '../../cors';
 
-export const corsMiddleware = (server: Express, cors: Cors) => {
+export const corsMiddleware = (server: Express, cors?: Cors) => {
   server.use(
     asyncHandler(async (request, response, next) => {
-      if (Array.isArray(cors.origin) && !cors.origin.length) {
-        return next();
-      }
-
-      let allowedOrigins: CorsOrigin[] = [];
-
-      if (typeof cors.origin === 'function') {
-        const origins = await cors.origin(request);
-        allowedOrigins = getAllowedOrigins(origins);
-      } else {
-        allowedOrigins = getAllowedOrigins(cors.origin);
-      }
-
-      const { origin } = request.headers;
-
-      if (!allowedOrigins?.length || !origin) {
-        return next();
-      }
-
-      const isRequestOriginAllowed = allowedOrigins.some((allowedOrigin) => {
-        if (allowedOrigin instanceof RegExp) {
-          return new RegExp(allowedOrigin).test(origin);
+      // ✅ important: body parsers have already consumed the stream, and CORS does not need the body.
+      const fetchRequest = new Request(
+        `${request.protocol}://${request.get('host')}${request.originalUrl}`,
+        {
+          method: request.method,
+          headers: toFetchHeaders(request.headers)
         }
-        return allowedOrigin === origin;
-      });
+      );
+      const result = await resolveCors(fetchRequest, cors);
+      if (!result) return next();
 
-      if (isRequestOriginAllowed) {
-        response.setHeader('Access-Control-Allow-Origin', origin);
-        response.setHeader(
-          'Access-Control-Allow-Credentials',
-          `${cors.credentials ?? DEFAULT.CORS.CREDENTIALS}`
-        );
-        response.setHeader(
-          'Access-Control-Expose-Headers',
-          cors.exposedHeaders ?? DEFAULT.CORS.EXPOSED_HEADERS
-        );
-
-        if (request.method === 'OPTIONS') {
-          response.setHeader('Access-Control-Allow-Methods', cors.methods ?? DEFAULT.CORS.METHODS);
-          response.setHeader(
-            'Access-Control-Allow-Headers',
-            cors.allowedHeaders ?? DEFAULT.CORS.ALLOWED_HEADERS
-          );
-          response.setHeader('Access-Control-Max-Age', cors.maxAge ?? DEFAULT.CORS.MAX_AGE);
-          response.sendStatus(204);
-          return response.end();
-        }
-      }
+      for (const [name, value] of result.headers) response.setHeader(name, value);
+      if (result.preflight) return response.sendStatus(204);
 
       return next();
     })

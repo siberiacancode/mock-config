@@ -1,14 +1,14 @@
 import type { HttpRequestInterceptorHandlerParams } from 'mock-config-server';
 
-import { mock, rest, startMockServer } from 'mock-config-server';
+import { createMockServer, mock, nodeAdapter, rest } from 'mock-config-server';
 
 const onRequest = (params: HttpRequestInterceptorHandlerParams) => {
   console.log('REST request:', params.request.method);
 };
 
-const onResponse = (data: unknown) => {
-  console.log('REST response:', data);
-  return data;
+const onResponse = (response: Response) => {
+  console.log('REST response:', response.status);
+  return response;
 };
 
 export const mockServerConfig = mock({
@@ -38,4 +38,7 @@ export const mockServerConfig = mock({
   ]
 });
 
-startMockServer(mockServerConfig);
+const engine = createMockServer(mockServerConfig);
+const server = nodeAdapter(engine);
+
+server.listen(3000);

@@ -1,10 +1,10 @@
 import type { Entries, RestEntitiesByEntityName, RestRequestArtifact } from '@/utils/types';
 
-import { isComparator, resolveEntityValues } from '@/utils/helpers';
+import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
-export const isRestRequestMatchedByEntities = (
+export const isRestRequestMatched = (
   request: {
     body?: unknown;
     cookies: Record<string, unknown>;
@@ -20,11 +20,11 @@ export const isRestRequestMatchedByEntities = (
 
   return entityEntries.every(([entityName, valueOrComparator]) => {
     if (isComparator(valueOrComparator)) {
-      return resolveEntityValues({ actual: request[entityName], comparator: valueOrComparator });
+      return evaluateComparator({ actual: request[entityName], comparator: valueOrComparator });
     }
 
     if (entityName === 'body') {
-      return resolveEntityValues({
+      return evaluateComparator({
         actual: request[entityName],
         comparator: equals(valueOrComparator)
       });
@@ -44,7 +44,7 @@ export const isRestRequestMatchedByEntities = (
         ? valueOrComparator
         : equals(valueOrComparator);
 
-      return resolveEntityValues({ actual: actualPropertyValue, comparator });
+      return evaluateComparator({ actual: actualPropertyValue, comparator });
     });
   });
 };

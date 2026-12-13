@@ -1,20 +1,20 @@
 import type { GraphQLOperationType, GraphQLTransportWsOperationType } from './graphql';
-import type { RestMethod } from './rest';
+import type { RestMethod, RestParams } from './rest';
 import type { ApiType } from './shared';
-import type { Cookies, Headers, Params, PlainObject, Query } from './values';
+import type { PlainObject } from './values';
 
 export interface LoggerBaseTokens {
   apiType: ApiType;
   body: any;
-  cookies: Cookies;
+  cookies: RestParams['cookies'];
   graphQLOperationName: string | null;
   graphQLOperationType: GraphQLOperationType | GraphQLTransportWsOperationType | null;
   graphQLQuery: string | null;
-  headers: Headers;
+  headers: Record<string, string>;
   id: number;
   method: RestMethod;
-  params: Params;
-  queries: Query;
+  params: RestParams['params'];
+  queries: RestParams['queries'];
   timestamp: number;
   type: string;
   url: string;

@@ -8,7 +8,8 @@ export const createInterceptor = <Handler extends (...args: any[]) => any>(
   name: InterceptorName,
   interceptor: Handler
 ) => {
-  const brandedInterceptor = interceptor as BrandedInterceptor<Handler>;
+  // ✅ important: The same handler can be registered for several methods.
+  const brandedInterceptor = interceptor.bind(undefined) as BrandedInterceptor<Handler>;
   brandedInterceptor[INTERCEPTOR_NAME] = name;
   return brandedInterceptor;
 };

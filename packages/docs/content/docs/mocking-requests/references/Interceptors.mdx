@@ -4,178 +4,117 @@ title: Interceptors
 
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 
-## Interceptors{'<'}Api{'>'}
+## HTTP interceptors
+
+Request interceptors run before the route handler. Response interceptors receive the current [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) and must return it or a replacement for the next interceptor.
 
 <TypeTable
   type={{
     request: {
-      description: 'The request interceptor',
-      type: (
-        <span>
-          (params:{' '}
-          <a href='#RequestInterceptorParams' className='underline'>
-            RequestInterceptorParams{'<'}Api{'>'}
-          </a>
-          ) {'=>'} void | Promise{'<void>'}
-        </span>
-      ),
-      parameters: [
-        {
-          name: 'params',
-          description: 'The parameters of the request interceptor',
-          type: 'RequestInterceptorParams<Api>'
-        }
-      ]
+      description: 'Inspect the request and prepare context for the handler.',
+      type: '(params: HttpRequestInterceptorHandlerParams) => void | Promise<void>',
+      typeDescriptionLink: '#RequestInterceptorParams'
     },
     response: {
-      description: 'The response interceptor',
-      type: (
-        <span>
-          (params:{' '}
-          <a href='#ResponseInterceptorParams' className='underline'>
-            ResponseInterceptorParams{'<'}Api{'>'}
-          </a>
-          , data: any) {'=>'} void | Promise{'<void>'}
-        </span>
-      ),
-      parameters: [
-        {
-          name: 'params',
-          description: 'The parameters of the response interceptor'
-        },
-        {
-          name: 'data',
-          description: 'Mock data of request'
-        }
-      ]
+      description: 'Update response.headers or return a new Response to change the status or body.',
+      type: '(response: Response, params: HttpResponseInterceptorHandlerParams) => Response | Promise<Response>',
+      typeDescriptionLink: '#ResponseInterceptorParams'
+    }
+  }}
+/>
+
+## Shared request fields
+
+Both interceptors receive these fields in `params`.
+
+<TypeTable
+  type={{
+    request: {
+      description: 'The incoming request. Use request.headers.get(name) to read a header.',
+      type: 'Request',
+      typeDescriptionLink: 'https://developer.mozilla.org/en-US/docs/Web/API/Request',
+      required: true
+    },
+    body: {
+      description: 'Parsed request body, when present.',
+      type: 'any'
+    },
+    cookies: {
+      description: 'Request cookies by name.',
+      type: 'Record<string, string | undefined>',
+      required: true
+    },
+    queries: {
+      description: 'Query parameters. Repeated keys have an array of values.',
+      type: 'Record<string, string | string[]>',
+      required: true
+    },
+    params: {
+      description: 'Path parameters from the matched route.',
+      type: 'Record<string, string>',
+      required: true
+    },
+    context: {
+      description: 'Values shared by the interceptors and handler for this request.',
+      type: 'Record<string, unknown>',
+      required: true
+    },
+    setDelay: {
+      description: 'Await this function to pause processing for the given number of milliseconds.',
+      type: '(delay: number) => Promise<void>',
+      required: true
     }
   }}
 />
 
 <a id='RequestInterceptorParams'></a>
-## RequestInterceptorParams{'<'}Api{'>'}
+## HttpRequestInterceptorHandlerParams
+
+Request interceptors receive the shared fields and a request logger.
 
 <TypeTable
   type={{
-    request: {
-      description: 'Request object',
-      type: 'Request',
-      typeDescriptionLink: 'https://expressjs.com/en/5x/api.html#req',
-      required: true
-    },
-    getCookie: {
-      description: 'Get cookie value by name',
-      type: '(name: string) => InterceptorCookieValue',
-      required: true
-    },
-    getHeader: {
-      description: 'Get header value by name',
-      type: '(field: string) => InterceptorHeaderValue',
-      required: true
-    },
-    getHeaders: {
-      description: 'Get all headers',
-      type: '() => Record<string, InterceptorHeaderValue>',
-      required: true
-    },
     log: {
-      description: 'Log request data',
-      type: "(logger?: Logger<'request', Api>) => Partial<LoggerTokens>",
+      description: 'Log and return the selected request tokens.',
+      type: "(logger?: Logger<'request'>) => Partial<LoggerTokens<'request'>>",
       typeDescriptionLink: './Logger',
-      required: true
-    },
-    setDelay: {
-      description: 'Set an artificial request delay (ms)',
-      type: '(delay: number) => Promise<void>',
       required: true
     }
   }}
 />
 
 <a id='ResponseInterceptorParams'></a>
-## ResponseInterceptorParams{'<'}Api{'>'}
+## HttpResponseInterceptorHandlerParams
+
+Response interceptors receive the shared fields and the following parameters. Pass the response you plan to return to the cookie and attachment helpers.
 
 <TypeTable
   type={{
-    request: {
-      description: 'Incoming request object',
-      type: 'Request',
-      typeDescriptionLink: 'https://expressjs.com/en/5x/api.html#req',
-      required: true
-    },
-    response: {
-      description: 'Response object',
-      type: 'Response',
-      typeDescriptionLink: 'https://expressjs.com/en/5x/api.html#res',
-      required: true
-    },
-    appendHeader: {
-      description: 'Append a header to the response',
-      type: '(field: string, value?: string | string[]) => void',
-      required: true
-    },
-    attachment: {
-      description: 'Set response as an attachment with the given filename',
-      type: '(filename: string) => void',
-      required: true
-    },
-    clearCookie: {
-      description: 'Clear a cookie by name',
-      type: '(name: string, options?: CookieOptions) => void',
-      required: true
-    },
-    getCookie: {
-      description: 'Get cookie value by name',
-      type: '(name: string) => InterceptorCookieValue',
-      required: true
-    },
-    getRequestHeader: {
-      description: 'Get header value by name from the request',
-      type: '(field: string) => InterceptorHeaderValue',
-      required: true
-    },
-    getRequestHeaders: {
-      description: 'Get all headers from the request',
-      type: '() => Record<string, InterceptorHeaderValue>',
-      required: true
-    },
-    getResponseHeader: {
-      description: 'Get header value by name from the response',
-      type: '(field: string) => InterceptorHeaderValue',
-      required: true
-    },
-    getResponseHeaders: {
-      description: 'Get all headers from the response',
-      type: '() => Record<string, InterceptorHeaderValue>',
-      required: true
-    },
-    log: {
-      description: 'Log response data',
-      type: "(logger?: Logger<'response', Api>) => Partial<LoggerTokens>",
-      typeDescriptionLink: './Logger',
+    match: {
+      description: 'Conditions configured on the matched route.',
+      type: 'RestEntitiesByEntityName',
       required: true
     },
     setCookie: {
-      description: 'Set a cookie on the response',
-      type: '(name: string, value: string, options?: CookieOptions) => void',
-      required: true
-
-    },
-    setDelay: {
-      description: 'Set an artificial response delay (ms)',
-      type: '(delay: number) => Promise<void>',
+      description: 'Add a cookie to the response.',
+      type: '(response: Response, name: string, value: string, options?: SerializeOptions) => void',
       required: true
     },
-    setHeader: {
-      description: 'Set or replace a response header',
-      type: '(field: string, value?: string | string[]) => void',
+    clearCookie: {
+      description: 'Expire a cookie by name.',
+      type: '(response: Response, name: string, options?: SerializeOptions) => void',
       required: true
     },
-    setStatusCode: {
-      description: 'Set the response status code',
-      type: '(statusCode: number) => void',
+    attachment: {
+      description: 'Set the download filename.',
+      type: '(response: Response, filename: string) => void',
+      required: true
+    },
+    log: {
+      description: 'Log the current response asynchronously. Await log() before returning the response to get the selected tokens.',
+      type: "(logger?: Logger<'response'>) => Promise<Partial<LoggerTokens<'response'>>>",
+      typeDescriptionLink: './Logger',
       required: true
     }
-
-}}
+  }}
 />

@@ -1,322 +1,162 @@
-import type { Request, Response } from 'express';
-
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HttpResponseInterceptorHandlerParams, PlainObject } from '@/utils/types';
+import { createMockServer, graphql, http, mock, rest } from '../../../../index';
 
-import { graphql, http, rest } from '@/core/interceptors';
+describe('HTTP response interceptors', () => {
+  it('Should reject an interceptor that returns plain data', async () => {
+    const engine = createMockServer(
+      mock({
+        configs: [rest.get('/', 'ok')],
+        // @ts-expect-error ✅ important: JavaScript interceptors can return plain data.
+        interceptors: [http.response.all(() => ({ status: 200 }))]
+      })
+    );
 
-import { callHttpResponseInterceptors } from './callHttpResponseInterceptors';
+    await expect(engine.handleRequest(new Request('http://localhost/'))).rejects.toThrow(
+      new TypeError('HTTP response interceptor must return a Response')
+    );
+  });
 
-const createRequest = (value: PlainObject = {}) =>
-  ({
-    headers: {},
-    cookies: {},
-    ...value
-  }) as Request;
+  it('Should skip response interceptors when the request is aborted during the route delay', async () => {
+    const controller = new AbortController();
+    const onResponse = vi.fn((response: Response) => response);
+    const engine = createMockServer(
+      mock({
+        configs: [rest.get('/', 'ok', { delay: 1000 })],
+        interceptors: [http.response.all(onResponse)]
+      })
+    );
 
-const meta = { type: 'rest', method: 'get' } as const;
+    vi.useFakeTimers();
+    try {
+      const result = engine.handleRequest(
+        new Request('http://localhost/', { signal: controller.signal })
+      );
 
-describe('callHttpResponseInterceptors: order of calls', () => {
-  it('Should call all passed response interceptors in order: component -> server', async () => {
-    const componentInterceptor = vi.fn((data) => `${data}componentInterceptor;`);
-    const serverInterceptor = vi.fn((data) => `${data}serverInterceptor`);
-    const request = createRequest();
-    const response = {} as Response;
+      await vi.advanceTimersByTimeAsync(500);
+      controller.abort();
 
-    expect(
-      await callHttpResponseInterceptors(
+      await expect(result).rejects.toBe(controller.signal.reason);
+      expect(onResponse).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Should allow an interceptor to attach a fetched response without losing its body', async () => {
+    const engine = createMockServer(
+      mock({
+        configs: [rest.get('/', () => fetch('data:text/plain,report'))],
+        interceptors: [
+          http.response.all((response, { attachment }) => {
+            attachment(response, 'report.txt');
+            return response;
+          })
+        ]
+      })
+    );
+
+    const response = await engine.handleRequest(new Request('http://localhost/'));
+
+    expect(response.headers.get('content-disposition')).toBe('attachment; filename="report.txt"');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.text()).toBe('report');
+  });
+
+  it('Should allow the next interceptor to set headers and cookies on a redirect', async () => {
+    const engine = createMockServer(
+      mock({
+        configs: [rest.get('/', 'ok')],
+        interceptors: [
+          http.response.all(() => Response.redirect('https://example.com/login')),
+          http.response.all((response, { setCookie }) => {
+            response.headers.set('X-Mock', 'true');
+            setCookie(response, 'token', 'abc');
+            return response;
+          })
+        ]
+      })
+    );
+
+    const response = await engine.handleRequest(new Request('http://localhost/'));
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('https://example.com/login');
+    expect(response.headers.get('x-mock')).toBe('true');
+    expect(response.headers.get('set-cookie')).toBe('token=abc; Path=/');
+  });
+
+  it('Should pass a replacement Response from the component to the server and client', async () => {
+    let originalHeader: string | null = null;
+    let originalBody: unknown;
+    let serverInput: unknown;
+    const replacement = Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const skipped = vi.fn();
+    const engine = createMockServer(
+      mock(
         {
-          data: '',
-          meta,
-          request,
-          response
+          interceptors: [
+            rest.response.post(skipped),
+            graphql.response.query(skipped),
+            http.response.all(
+              (response, { cookies, setCookie, clearCookie, request, params, queries, match }) => {
+                serverInput = {
+                  status: response.status,
+                  contentType: response.headers.get('content-type'),
+                  testHeader: request.headers.get('x-test'),
+                  id: params.id,
+                  page: queries.page,
+                  match
+                };
+                response.headers.set('X-Mock', 'true');
+                setCookie(response, 'token', `${cookies.token}-new`, { httpOnly: true });
+                clearCookie(response, 'old');
+                return response;
+              }
+            )
+          ]
         },
-        {}
-      )
-    ).toBe('');
-    expect(componentInterceptor).toBeCalledTimes(0);
-    expect(serverInterceptor).toBeCalledTimes(0);
-
-    expect(
-      await callHttpResponseInterceptors(
         {
-          data: '',
-          meta,
-          request,
-          response
-        },
-        {
-          componentInterceptors: [rest.response.get(componentInterceptor)],
-          serverInterceptors: [rest.response.get(serverInterceptor)]
+          interceptors: [
+            rest.response.all((response) => {
+              response.headers.set('X-Original', 'true');
+              return response;
+            }),
+            rest.response.get(async (response) => {
+              originalHeader = response.headers.get('X-Original');
+              originalBody = await response.json();
+              return replacement;
+            })
+          ],
+          configs: [rest.get('/users/:id', { name: 'John' }, { match: { queries: { page: '1' } } })]
         }
       )
-    ).toBe('componentInterceptor;serverInterceptor');
-    expect(componentInterceptor).toBeCalledTimes(1);
-    expect(serverInterceptor).toBeCalledTimes(1);
-    expect(componentInterceptor.mock.invocationCallOrder[0]).toBeLessThan(
-      serverInterceptor.mock.invocationCallOrder[0]
-    );
-  });
-});
-
-describe('callHttpResponseInterceptors: interceptors filtering', () => {
-  it('Should call only interceptors matched by rest method', async () => {
-    const allInterceptor = vi.fn((data) => data);
-    const getInterceptor = vi.fn((data) => data);
-    const postInterceptor = vi.fn((data) => data);
-
-    await callHttpResponseInterceptors(
-      {
-        data: { key: 'value' },
-        meta,
-        request: createRequest(),
-        response: {} as Response
-      },
-      {
-        componentInterceptors: [
-          http.response.all(allInterceptor),
-          rest.response.get(getInterceptor),
-          rest.response.post(postInterceptor)
-        ]
-      }
     );
 
-    expect(allInterceptor).toBeCalledTimes(1);
-    expect(getInterceptor).toBeCalledTimes(1);
-    expect(postInterceptor).toBeCalledTimes(0);
-  });
-
-  it('Should call only interceptors matched by graphql operation type', async () => {
-    const queryInterceptor = vi.fn((data) => data);
-    const mutationInterceptor = vi.fn((data) => data);
-
-    await callHttpResponseInterceptors(
-      {
-        data: { key: 'value' },
-        meta: { type: 'graphql', operationType: 'query' },
-        request: createRequest(),
-        response: {} as Response
-      },
-      {
-        componentInterceptors: [
-          graphql.response.query(queryInterceptor),
-          graphql.response.mutation(mutationInterceptor)
-        ]
-      }
+    const result = await engine.handleRequest(
+      new Request('http://localhost/users/42?page=1', {
+        headers: { Cookie: 'token=abc', 'X-Test': '42' }
+      })
     );
 
-    expect(queryInterceptor).toBeCalledTimes(1);
-    expect(mutationInterceptor).toBeCalledTimes(0);
-  });
-});
-
-describe('callHttpResponseInterceptors: params functions', () => {
-  it('Should correctly get header from request.headers object when use getRequestHeader param', async () => {
-    const request = createRequest({ headers: { name: 'value' } });
-    const interceptor = vi.fn((data, { getRequestHeader }) => {
-      expect(getRequestHeader('name')).toBe('value');
-      return data;
+    expect(originalHeader).toBe('true');
+    expect(originalBody).toEqual({ name: 'John' });
+    expect(serverInput).toEqual({
+      status: 401,
+      contentType: 'application/json',
+      testHeader: '42',
+      id: '42',
+      page: '1',
+      match: { queries: { page: '1' } }
     });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request, response: {} as Response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(interceptor).toBeCalledTimes(1);
-  });
-
-  it('Should correctly get headers as request.headers object when use getRequestHeaders param', async () => {
-    const request = createRequest({ headers: { name: 'value' } });
-    const interceptor = vi.fn((data, { getRequestHeaders }) => {
-      expect(getRequestHeaders()).toStrictEqual({ name: 'value' });
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request, response: {} as Response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(interceptor).toBeCalledTimes(1);
-  });
-
-  it('Should correctly call response getHeader method when use getResponseHeader param', async () => {
-    const response = { getHeader: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { getResponseHeader }) => {
-      getResponseHeader('header');
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.getHeader).toHaveBeenCalledWith('header');
-    expect(response.getHeader).toBeCalledTimes(1);
-  });
-
-  it('Should correctly call response getHeaders method when use getResponseHeaders param', async () => {
-    const response = { getHeaders: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { getResponseHeaders }) => {
-      getResponseHeaders();
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.getHeaders).toHaveBeenCalledWith();
-    expect(response.getHeaders).toBeCalledTimes(1);
-  });
-
-  it('Should correctly call response set method when use setHeader param', async () => {
-    const response = { set: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { setHeader }) => {
-      setHeader('name', 'value');
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.set).toHaveBeenCalledWith('name', 'value');
-    expect(response.set).toBeCalledTimes(1);
-  });
-
-  it('Should correctly call response append method when use appendHeader param', async () => {
-    const response = { append: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { appendHeader }) => {
-      appendHeader('name', 'value');
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.append).toHaveBeenCalledWith('name', 'value');
-    expect(response.append).toBeCalledTimes(1);
-  });
-
-  it('Should correctly set statusCode into response when use setStatusCode param', async () => {
-    const response = {} as Response;
-    const interceptor = vi.fn((data, { setStatusCode }) => {
-      setStatusCode(204);
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.statusCode).toBe(204);
-    expect(interceptor).toBeCalledTimes(1);
-  });
-
-  it('Should correctly get cookie from request.cookies object when use getCookie param', async () => {
-    const request = createRequest({ cookies: { name: 'value' } });
-    const interceptor = vi.fn((data, { getCookie }) => {
-      expect(getCookie('name')).toBe('value');
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request, response: {} as Response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(interceptor).toBeCalledTimes(1);
-  });
-
-  it('Should correctly call response cookie method when use setCookie param without options', async () => {
-    const response = { cookie: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { setCookie }) => {
-      setCookie('name', 'value');
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.cookie).toHaveBeenCalledWith('name', 'value');
-    expect(response.cookie).toBeCalledTimes(1);
-  });
-
-  it('Should correctly call response cookie method when use setCookie param with options', async () => {
-    const response = { cookie: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { setCookie }) => {
-      setCookie('name', 'value', { path: '/your/path' });
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.cookie).toHaveBeenCalledWith('name', 'value', { path: '/your/path' });
-    expect(response.cookie).toBeCalledTimes(1);
-  });
-
-  it('Should correctly call response clearCookie method when use clearCookie param', async () => {
-    const response = { clearCookie: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { clearCookie }) => {
-      clearCookie('name', { path: '/your/path' });
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.clearCookie).toHaveBeenCalledWith('name', { path: '/your/path' });
-    expect(response.clearCookie).toBeCalledTimes(1);
-  });
-
-  it('Should correctly provide params', async () => {
-    const request = createRequest();
-    const response = {} as Response;
-    let params: HttpResponseInterceptorHandlerParams;
-    const interceptor = vi.fn((data, interceptorParams) => {
-      params = interceptorParams;
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request, response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(params!.request).toBe(request);
-    expect(params!.response).toBe(response);
-    await expect(params!.setDelay(0)).resolves.toBeUndefined();
-  });
-
-  it('Should correctly call response attachment method when use attachment param', async () => {
-    const response = { attachment: vi.fn() } as unknown as Response;
-    const interceptor = vi.fn((data, { attachment }) => {
-      attachment('filename');
-      return data;
-    });
-
-    await callHttpResponseInterceptors(
-      { data: null, meta, request: createRequest(), response },
-      { componentInterceptors: [rest.response.get(interceptor)] }
-    );
-
-    expect(response.attachment).toHaveBeenCalledWith('filename');
-    expect(response.attachment).toBeCalledTimes(1);
+    expect(skipped).not.toHaveBeenCalled();
+    expect(result.status).toBe(401);
+    expect(await result.json()).toEqual({ error: 'Unauthorized' });
+    expect(result.headers.get('x-original')).toBeNull();
+    expect(result.headers.get('x-mock')).toBe('true');
+    expect(result.headers.getSetCookie()).toEqual([
+      'token=abc-new; Path=/; HttpOnly',
+      'old=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT'
+    ]);
   });
 });

@@ -4,7 +4,7 @@ export const mockServerConfig = mock(
   {
     interceptors: [
       http.request.all((params) => {
-        console.log(params.getHeaders());
+        console.log(params.request.headers);
       })
     ]
   },

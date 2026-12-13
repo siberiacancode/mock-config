@@ -7,7 +7,7 @@ import { sleep } from '@/utils/helpers';
 
 import type { WsHandlerContext } from '../types';
 
-import { isCloseRequestMatchedByEntities } from '../../helpers';
+import { isCloseRequestMatched } from '../../helpers';
 
 interface CreateWsCloseHandlerParams extends WsHandlerContext {
   artifacts: CloseWsRequestArtifact[];
@@ -35,7 +35,7 @@ export const createWsCloseHandler =
     );
 
     const matchedArtifact = artifacts.find((artifact) =>
-      isCloseRequestMatchedByEntities({ code, reason }, artifact.config.entities)
+      isCloseRequestMatched({ code, reason }, artifact.config.entities)
     );
 
     if (!matchedArtifact) return;

@@ -7,17 +7,17 @@ import type {
   PlainObject
 } from '@/utils/types';
 
-import { isComparator, resolveEntityValues } from '@/utils/helpers';
+import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
-interface IsGraphQLRequestMatchedByEntitiesParams {
+interface IsGraphQLRequestMatchedParams {
   request: Request;
   variables?: PlainObject;
 }
 
-export const isGraphQLRequestMatchedByEntities = (
-  { request, variables }: IsGraphQLRequestMatchedByEntitiesParams,
+export const isGraphQLRequestMatched = (
+  { request, variables }: IsGraphQLRequestMatchedParams,
   entities: GraphQLRequestArtifact['config']['entities']
 ) => {
   if (!entities) return true;
@@ -28,11 +28,11 @@ export const isGraphQLRequestMatchedByEntities = (
     const actualEntity = entityName === 'variables' ? variables : request[entityName];
 
     if (isComparator(valueOrComparator)) {
-      return resolveEntityValues({ actual: actualEntity, comparator: valueOrComparator });
+      return evaluateComparator({ actual: actualEntity, comparator: valueOrComparator });
     }
 
     if (entityName === 'variables') {
-      return resolveEntityValues({ actual: actualEntity, comparator: equals(valueOrComparator) });
+      return evaluateComparator({ actual: actualEntity, comparator: equals(valueOrComparator) });
     }
 
     const mappedEntityEntries = Object.entries(valueOrComparator) as Entries<
@@ -51,7 +51,7 @@ export const isGraphQLRequestMatchedByEntities = (
         ? valueOrComparator
         : equals(valueOrComparator);
 
-      return resolveEntityValues({ actual: actualPropertyValue, comparator });
+      return evaluateComparator({ actual: actualPropertyValue, comparator });
     });
   });
 };

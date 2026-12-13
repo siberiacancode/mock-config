@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlainObject } from '@/utils/types';
 
 import { equals } from '../../../../entities';
-import { isConnectionRequestMatchedByEntities } from './isConnectionRequestMatchedByEntities';
+import { isConnectionRequestMatched } from './isConnectionRequestMatched';
 
 const createRequest = (value: PlainObject = {}) =>
   ({
@@ -15,21 +15,21 @@ const createRequest = (value: PlainObject = {}) =>
     ...value
   }) as unknown as IncomingMessage;
 
-describe('isConnectionRequestMatchedByEntities', () => {
+describe('isConnectionRequestMatched', () => {
   it('Should match route configuration without entities', () => {
-    expect(isConnectionRequestMatchedByEntities(createRequest(), undefined)).toBe(true);
+    expect(isConnectionRequestMatched(createRequest(), undefined)).toBe(true);
   });
 
   it('Should match by headers', () => {
     const request = createRequest({ headers: { key: 'value' } });
 
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         headers: { key: 'value' }
       })
     ).toBe(true);
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         headers: { key: 'other' }
       })
     ).toBe(false);
@@ -37,7 +37,7 @@ describe('isConnectionRequestMatchedByEntities', () => {
 
   it('Should be case-insensitive for header keys', () => {
     expect(
-      isConnectionRequestMatchedByEntities(createRequest({ headers: { uppercase: 'value' } }), {
+      isConnectionRequestMatched(createRequest({ headers: { uppercase: 'value' } }), {
         headers: { UPPERCASE: 'value' }
       })
     ).toBe(true);
@@ -47,12 +47,12 @@ describe('isConnectionRequestMatchedByEntities', () => {
     const request = createRequest({ cookies: { token: 'value' } });
 
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         cookies: { token: 'value' }
       })
     ).toBe(true);
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         cookies: { token: 'other' }
       })
     ).toBe(false);
@@ -62,12 +62,12 @@ describe('isConnectionRequestMatchedByEntities', () => {
     const request = createRequest({ queries: { room: 'public' } });
 
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         queries: { room: 'public' }
       })
     ).toBe(true);
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         queries: { room: 'private' }
       })
     ).toBe(false);
@@ -77,12 +77,12 @@ describe('isConnectionRequestMatchedByEntities', () => {
     const request = createRequest({ queries: { room: 'public' } });
 
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         queries: { room: equals('public') }
       })
     ).toBe(true);
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         queries: equals({ room: 'public' })
       })
     ).toBe(true);
@@ -95,13 +95,13 @@ describe('isConnectionRequestMatchedByEntities', () => {
     });
 
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         headers: { key: 'value' },
         queries: { room: 'public' }
       })
     ).toBe(true);
     expect(
-      isConnectionRequestMatchedByEntities(request, {
+      isConnectionRequestMatched(request, {
         headers: { key: 'value' },
         queries: { room: 'private' }
       })

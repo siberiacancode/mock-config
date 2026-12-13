@@ -5,27 +5,26 @@ const COOKIE_NAME = 'auth-token';
 export const mockServerConfig = mock(
   {
     interceptors: [
-      graphql.response.query((data, params) => {
+      graphql.response.query((response, params) => {
         const operationName =
-          params.request.body?.operationName ??
-          params.request.body?.query?.match(/(?:query|mutation)\s+(\w+)/)?.[1];
+          params.body?.operationName ??
+          params.body?.query?.match(/(?:query|mutation)\s+(\w+)/)?.[1];
 
-        if (operationName === 'GetSession' && !params.getCookie(COOKIE_NAME)) {
-          params.setStatusCode(401);
-          return { data: { error: 'unauthorized' } };
+        if (operationName === 'GetSession' && !params.cookies[COOKIE_NAME]) {
+          return Response.json({ data: { error: 'unauthorized' } }, { status: 401 });
         }
 
-        if (operationName === 'Logout') params.clearCookie(COOKIE_NAME);
+        if (operationName === 'Logout') params.clearCookie(response, COOKIE_NAME);
 
         if (operationName === 'SignIn') {
-          params.setCookie(COOKIE_NAME, 'mock-config-token', {
+          params.setCookie(response, COOKIE_NAME, 'mock-config-token', {
             maxAge: 3600,
             sameSite: true,
             secure: true
           });
         }
 
-        return data;
+        return response;
       })
     ]
   },

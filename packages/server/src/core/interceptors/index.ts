@@ -1,6 +1,5 @@
 import type {
   GraphQLOperationType,
-  GraphQLTransportWsOperationType,
   HttpRequestInterceptor,
   HttpRequestInterceptorHandler,
   HttpResponseInterceptor,
@@ -64,16 +63,17 @@ export const rest = {
   response: httpResponse('rest.response', REST_NAMES)
 };
 
-type GraphqlInterceptorName = 'all' | GraphQLOperationType | GraphQLTransportWsOperationType;
-const GRAPHQL_NAMES = [
-  'all',
-  'query',
-  'mutation',
-  'subscription'
-] satisfies GraphqlInterceptorName[];
+type GraphqlInterceptorName = 'all' | GraphQLOperationType;
+const GRAPHQL_NAMES = ['all', 'query', 'mutation'] satisfies GraphqlInterceptorName[];
 export const graphql = {
-  request: httpRequest('graphql.request', GRAPHQL_NAMES),
-  response: httpResponse('graphql.response', GRAPHQL_NAMES)
+  request: {
+    ...httpRequest('graphql.request', GRAPHQL_NAMES),
+    ...wsRequest('graphql.request', ['subscription'])
+  },
+  response: {
+    ...httpResponse('graphql.response', GRAPHQL_NAMES),
+    ...wsResponse('graphql.response', ['subscription'])
+  }
 };
 
 // ✅ important:

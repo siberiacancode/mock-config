@@ -1,19 +1,25 @@
 import { parseCookie } from 'cookie';
 
-import type { MockServerEngine, RestRequestArtifact } from '@/utils/types';
+import type { Interceptor, MockServerEngine, RestRequestArtifact } from '@/utils/types';
 
 import { collectFields, normalizeUrl, parseRequestBody } from '@/utils/helpers';
 
 import {
   extractPathParams,
-  isRestRequestMatchedByEntities,
+  isRestRequestMatched,
   matchRestRequestArtifacts
 } from '../createRestRoute/helpers';
 import { resolveRouteResponse } from './helpers';
 
-export const createRestHandler =
-  (artifacts: RestRequestArtifact[]): MockServerEngine['handleRequest'] =>
-  async (request) => {
+export const createRestHandler = (
+  artifacts: RestRequestArtifact[],
+  serverInterceptors: Interceptor[] = []
+): MockServerEngine['handleRequest'] => {
+  let requestId = 0;
+
+  return async (request) => {
+    const id = ++requestId;
+    const timestamp = Date.now();
     const url = new URL(request.url);
     const requestPath = normalizeUrl(url.pathname);
     const matchedArtifacts = matchRestRequestArtifacts({
@@ -36,7 +42,7 @@ export const createRestHandler =
     try {
       if (!isGet) body = await parseRequestBody(request);
     } catch (error) {
-      // Fetch formData() throws TypeError for malformed multipart or URL-encoded bodies.
+      // ✅ important: Fetch formData() throws TypeError for malformed multipart or URL-encoded bodies.
       if (error instanceof SyntaxError || error instanceof TypeError) {
         return new Response(null, { status: 400 });
       }
@@ -58,10 +64,16 @@ export const createRestHandler =
       }
 
       const values = { cookies, params, queries, ...(!isGet && { body }) };
-      if (!isRestRequestMatchedByEntities({ ...values, headers }, artifact.match)) continue;
+      if (!isRestRequestMatched({ ...values, headers }, artifact.match)) continue;
 
-      return resolveRouteResponse(request, artifact, values);
+      return resolveRouteResponse(request, artifact, values, serverInterceptors, {
+        type: 'rest',
+        method: artifact.method,
+        id,
+        timestamp
+      });
     }
 
     return new Response(null, { status: 404 });
   };
+};

@@ -1,10 +1,10 @@
 import type { CloseWsRequestArtifact, Entries, WsCloseParams } from '@/utils/types';
 
-import { isComparator, resolveEntityValues } from '@/utils/helpers';
+import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
-export const isCloseRequestMatchedByEntities = (
+export const isCloseRequestMatched = (
   close: Pick<WsCloseParams, 'code' | 'reason'>,
   entities: CloseWsRequestArtifact['config']['entities']
 ) => {
@@ -19,6 +19,6 @@ export const isCloseRequestMatchedByEntities = (
       ? valueOrComparator
       : equals(valueOrComparator);
 
-    return resolveEntityValues({ actual: actualEntity, comparator });
+    return evaluateComparator({ actual: actualEntity, comparator });
   });
 };
