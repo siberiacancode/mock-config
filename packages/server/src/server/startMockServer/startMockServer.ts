@@ -1,17 +1,17 @@
 import color from 'ansi-colors';
 
-import type { MockServerConfig } from '@/utils/types';
+import type { MockServerConfig, MockServerEngine, MockServerSettings } from '@/utils/types';
 
 import { DEFAULT } from '@/utils/constants';
 
 import { createMockServer } from '../createMockServer/createMockServer';
 import { nodeAdapter } from '../nodeAdapter/nodeAdapter';
 
-export const startMockServer = (mockServerConfig: MockServerConfig) => {
-  const engine = createMockServer(mockServerConfig);
+export const listen = (
+  engine: MockServerEngine,
+  { host = DEFAULT.HOST, port = DEFAULT.PORT }: MockServerSettings
+) => {
   const server = nodeAdapter(engine);
-
-  const { host = DEFAULT.HOST, port = DEFAULT.PORT } = mockServerConfig.settings;
 
   server.listen(port, host, () => {
     const address = server.address();
@@ -22,3 +22,6 @@ export const startMockServer = (mockServerConfig: MockServerConfig) => {
 
   return server;
 };
+
+export const startMockServer = (config: MockServerConfig) =>
+  listen(createMockServer(config), config.settings);

@@ -7,4 +7,4 @@ const packageJson = require('../package.json');
 
 pleaseUpgradeNode(packageJson);
 
-import('./cli').then(({ cli }) => cli());
+import('./cli').then(({ cli }) => cli(packageJson.version));

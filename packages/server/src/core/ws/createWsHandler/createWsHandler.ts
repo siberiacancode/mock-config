@@ -3,6 +3,7 @@ import { parseCookie } from 'cookie';
 import type {
   Broadcast,
   Data,
+  GraphqlTransportWsMessage,
   Interceptor,
   MaybePromise,
   MockServerEngine,
@@ -10,6 +11,7 @@ import type {
   WsConnection,
   WsConnectionParams,
   WsInterceptorMeta,
+  WsRequestConfig,
   WsRequestInterceptorHandlerParams,
   WsTransport
 } from '@/utils/types';
@@ -36,10 +38,10 @@ import { serializeMessage } from './serializeMessage';
 
 const GRAPHQL_TRANSPORT_WS = 'graphql-transport-ws';
 
-type WsRoute = WsArtifacts[keyof WsArtifacts][number];
+type WsRoute = WsArtifacts[WsRequestConfig['type']][number];
 
 export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Interceptor[] = []) => {
-  const clients = new Set<WsTransport>();
+  const broadcastClients = new Set<WsTransport>();
   let connectionId = 0;
   let eventId = 0;
 
@@ -47,7 +49,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
     const message = serializeMessage(data);
     if (message === undefined) return;
 
-    for (const client of clients) {
+    for (const client of broadcastClients) {
       try {
         client.send(message);
       } catch {
@@ -58,22 +60,28 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
 
   const handleConnection: MockServerEngine['handleConnection'] = (request, transport) => {
     const controller = new AbortController();
+    const { signal } = controller;
     const activeSubscriptions = new Map<string, symbol>();
+
+    const cleanupConnection = () => {
+      broadcastClients.delete(transport);
+      activeSubscriptions.clear();
+      controller.abort();
+    };
+
     const connection: WsConnection = {
       id: ++connectionId,
       timestamp: Date.now(),
       context: {},
       send(data) {
-        if (!clients.has(transport)) return;
+        if (signal.aborted) return;
         const message = serializeMessage(data);
         if (message !== undefined) transport.send(message);
       },
       close(code, reason) {
-        if (!clients.has(transport)) return;
-        activeSubscriptions.clear();
-        controller.abort();
+        if (signal.aborted) return;
+        cleanupConnection();
         transport.close(code, reason);
-        clients.delete(transport);
       }
     };
 
@@ -84,9 +92,9 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
 
     const path = trimTrailingSlashes(url.pathname);
     const protocol = request.headers.get('sec-websocket-protocol')?.split(',')[0].trim();
+    const usesGraphQLProtocol = protocol === GRAPHQL_TRANSPORT_WS;
     const subscriptions = artifacts.subscriptions.filter(({ baseUrl }) => baseUrl === path);
-    const supportsSubscriptions =
-      subscriptions.length > 0 && (!protocol || protocol === GRAPHQL_TRANSPORT_WS);
+    const supportsSubscriptions = subscriptions.length > 0 && (!protocol || usesGraphQLProtocol);
 
     const matchesPath = ({ baseUrl }: { baseUrl: string }) =>
       isPathWithinBaseUrl(url.pathname, baseUrl);
@@ -106,6 +114,19 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       setDelay: sleep,
       event: { id: ++eventId, timestamp: Date.now() }
     });
+
+    const sendResponse = async (response: Data, delay?: number) => {
+      if (delay) {
+        try {
+          await sleep(delay, signal);
+        } catch (error) {
+          if (signal.aborted) return;
+          throw error;
+        }
+      }
+
+      connection.send(response);
+    };
 
     const dispatch = async <Route extends WsRoute>(
       meta: WsInterceptorMeta,
@@ -128,17 +149,43 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
         { componentInterceptors, serverInterceptors }
       );
 
-      if (meta.event !== 'message' && meta.event !== 'open') return;
-      if ('settings' in route && route.settings?.delay) {
-        try {
-          await sleep(route.settings.delay, controller.signal);
-        } catch (error) {
-          if (controller.signal.aborted) return;
-          throw error;
-        }
+      if (route.type === 'connection' || route.type === 'message') {
+        return sendResponse(response, route.settings?.delay);
       }
+    };
 
-      connection.send(response);
+    const dispatchRawMessage = (message: string | Uint8Array, params: WsConnectionParams) => {
+      const frame = createWsFrame(message);
+
+      return dispatch(
+        { type: 'ws', event: 'message', messageType: 'raw' },
+        { ...params, frame },
+        () => routes.message.find(({ match }) => isRawRequestMatched(frame, match)),
+        (route) => route.data({ ...params, ...frame })
+      );
+    };
+
+    const dispatchGraphQLMessage = (
+      raw: string,
+      input: GraphqlTransportWsMessage,
+      params: WsConnectionParams
+    ) => {
+      if (signal.aborted) return;
+
+      // ✅ important: Clients can start GraphQL without negotiating a WebSocket subprotocol.
+      broadcastClients.delete(transport);
+
+      return handleGraphqlTransportWsMessage({
+        activeSubscriptions,
+        artifacts: subscriptions,
+        headers,
+        input,
+        params,
+        path,
+        raw,
+        serverInterceptors,
+        signal
+      });
     };
 
     const dispatchError = (error: Error) => {
@@ -152,7 +199,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       );
     };
 
-    clients.add(transport);
+    if (!usesGraphQLProtocol) broadcastClients.add(transport);
 
     const openParams = createEventParams();
     const opened = dispatch(
@@ -174,42 +221,19 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
         await opened;
 
         const params = createEventParams();
+
         if (supportsSubscriptions && typeof message === 'string') {
           const input = getGraphqlTransportWsInput(message);
-          if (input) {
-            if (!clients.has(transport)) return;
-
-            return handleGraphqlTransportWsMessage({
-              activeSubscriptions,
-              artifacts: subscriptions,
-              headers,
-              input,
-              params,
-              path,
-              raw: message,
-              serverInterceptors,
-              signal: controller.signal
-            });
-          }
+          if (input) return dispatchGraphQLMessage(message, input, params);
         }
 
-        if (supportsSubscriptions && protocol === GRAPHQL_TRANSPORT_WS) return;
-
-        const frame = createWsFrame(message);
-
-        await dispatch(
-          { type: 'ws', event: 'message', messageType: 'raw' },
-          { ...params, frame },
-          () => routes.message.find(({ match }) => isRawRequestMatched(frame, match)),
-          (route) => route.data({ ...params, ...frame })
-        );
+        if (supportsSubscriptions && usesGraphQLProtocol) return;
+        return dispatchRawMessage(message, params);
       },
 
       async onClose(code, reason) {
         // ✅ important: Stop broadcasts to this client even while the open handler is pending.
-        clients.delete(transport);
-        activeSubscriptions.clear();
-        controller.abort();
+        cleanupConnection();
         await opened;
 
         const params = { ...createEventParams(), code, reason };

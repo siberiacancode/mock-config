@@ -29,8 +29,8 @@ export default mock(
         return Response.json({ data: { createUser: user } });
       }),
       graphql.mutation('ChangeUser', ({ variables }) => {
-        const user = variables;
-        users[Number(user.id) - 1] = user;
+        const { id, ...user } = variables;
+        users[Number(id) - 1] = user;
         return Response.json({ data: { changeUser: user } });
       }),
       graphql.mutation('DeleteUser', ({ variables }) => {

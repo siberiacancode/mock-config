@@ -46,7 +46,7 @@ rest.get('/report', ({ attachment }) => {
 
 ## Delay a response and notify WebSocket clients
 
-Await `setDelay` to pause for a number of milliseconds. `broadcast` sends a message to all WebSocket clients connected to the same engine.
+Await `setDelay` to pause for a number of milliseconds. `broadcast` sends a message to ordinary WebSocket clients connected to the same engine. It skips GraphQL subscription clients.
 
 ```ts
 rest.post('/users', async ({ body, broadcast, setDelay }) => {
