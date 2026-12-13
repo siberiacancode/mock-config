@@ -1,163 +1,36 @@
-import type {
-  Data,
-  MaybePromise,
-  WsCloseEntitiesByEntityName,
-  WsCloseParams,
-  WsCloseRouteConfig,
-  WsConnectionEntitiesByEntityName,
-  WsConnectionParams,
-  WsConnectionRouteConfig,
-  WsErrorEntitiesByEntityName,
-  WsErrorParams,
-  WsErrorRouteConfig,
-  WsMessageParams,
-  WsRawEntitiesByEntityName,
-  WsRawRouteConfig,
-  WsRequestConfig
-} from '@/utils/types';
+import type { BaseWsRequestConfig, WsSettings } from '@/utils/types';
 
 import { ws as wsInterceptors } from '@/core/interceptors';
 
-/* connection */
+const createReplyWsFactory =
+  <Type extends 'connection' | 'message'>(type: Type) =>
+  (
+    data: BaseWsRequestConfig<Type>['data'],
+    { match = {}, ...settings }: WsSettings & Pick<BaseWsRequestConfig<Type>, 'match'> = {}
+  ): BaseWsRequestConfig<Type> => ({
+    kind: 'ws',
+    type,
+    data,
+    match,
+    settings
+  });
 
-type WsConnectionHandler = (params: WsConnectionParams) => MaybePromise<Data>;
-interface WsConnectionHandlerObject {
-  handler: WsConnectionHandler;
-  match?: WsConnectionEntitiesByEntityName;
-}
-
-const createConnectionRouteConfig = (
-  config: WsConnectionHandler | WsConnectionHandlerObject
-): WsConnectionRouteConfig => {
-  if (typeof config === 'function') {
-    return {
-      data: config
-    };
-  }
-
-  return {
-    data: config.handler,
-    entities: config.match
-  };
-};
-
-export function createWsConnectionRequestConfig(handler: WsConnectionHandler): WsRequestConfig;
-export function createWsConnectionRequestConfig(config: WsConnectionHandlerObject): WsRequestConfig;
-export function createWsConnectionRequestConfig(
-  config: WsConnectionHandler | WsConnectionHandlerObject
-): WsRequestConfig {
-  return {
-    type: 'connection',
-    routes: [createConnectionRouteConfig(config)]
-  };
-}
-
-/* message */
-
-type WsMessageHandler = (params: WsMessageParams) => MaybePromise<Data>;
-interface WsMessageHandlerObject {
-  handler: WsMessageHandler;
-  match?: WsRawEntitiesByEntityName;
-}
-
-const createRawRouteConfig = (
-  config: WsMessageHandler | WsMessageHandlerObject
-): WsRawRouteConfig => {
-  if (typeof config === 'function') {
-    return {
-      data: config
-    };
-  }
-
-  return {
-    data: config.handler,
-    entities: config.match
-  };
-};
-
-export function createWsMessageRequestConfig(handler: WsMessageHandler): WsRequestConfig;
-export function createWsMessageRequestConfig(config: WsMessageHandlerObject): WsRequestConfig;
-export function createWsMessageRequestConfig(
-  config: WsMessageHandler | WsMessageHandlerObject
-): WsRequestConfig {
-  return {
-    type: 'raw',
-    routes: [createRawRouteConfig(config)]
-  };
-}
-
-/* error */
-
-type WsErrorHandler = (params: WsErrorParams) => MaybePromise<Data>;
-interface WsErrorHandlerObject {
-  handler: WsErrorHandler;
-  match?: WsErrorEntitiesByEntityName;
-}
-
-const createErrorRouteConfig = (
-  config: WsErrorHandler | WsErrorHandlerObject
-): WsErrorRouteConfig => {
-  if (typeof config === 'function') {
-    return {
-      data: config
-    };
-  }
-
-  return {
-    data: config.handler,
-    entities: config.match
-  };
-};
-
-export function createWsErrorRequestConfig(handler: WsErrorHandler): WsRequestConfig;
-export function createWsErrorRequestConfig(config: WsErrorHandlerObject): WsRequestConfig;
-export function createWsErrorRequestConfig(
-  config: WsErrorHandler | WsErrorHandlerObject
-): WsRequestConfig {
-  return {
-    type: 'error',
-    routes: [createErrorRouteConfig(config)]
-  };
-}
-
-/* close */
-
-type WsCloseHandler = (params: WsCloseParams) => MaybePromise<Data>;
-interface WsCloseHandlerObject {
-  handler: WsCloseHandler;
-  match?: WsCloseEntitiesByEntityName;
-}
-
-const createCloseRouteConfig = (
-  config: WsCloseHandler | WsCloseHandlerObject
-): WsCloseRouteConfig => {
-  if (typeof config === 'function') {
-    return {
-      data: config
-    };
-  }
-
-  return {
-    data: config.handler,
-    entities: config.match
-  };
-};
-
-export function createWsCloseRequestConfig(handler: WsCloseHandler): WsRequestConfig;
-export function createWsCloseRequestConfig(config: WsCloseHandlerObject): WsRequestConfig;
-export function createWsCloseRequestConfig(
-  config: WsCloseHandler | WsCloseHandlerObject
-): WsRequestConfig {
-  return {
-    type: 'close',
-    routes: [createCloseRouteConfig(config)]
-  };
-}
+const createEventWsFactory =
+  <Type extends 'close' | 'error'>(type: Type) =>
+  (
+    data: BaseWsRequestConfig<Type>['data'],
+    { match = {} }: Pick<BaseWsRequestConfig<Type>, 'match'> = {}
+  ): BaseWsRequestConfig<Type> => ({
+    kind: 'ws',
+    type,
+    data,
+    match
+  });
 
 export const ws = {
   ...wsInterceptors,
-  connection: createWsConnectionRequestConfig,
-  message: createWsMessageRequestConfig,
-  error: createWsErrorRequestConfig,
-  close: createWsCloseRequestConfig
+  connection: createReplyWsFactory('connection'),
+  message: createReplyWsFactory('message'),
+  error: createEventWsFactory('error'),
+  close: createEventWsFactory('close')
 };

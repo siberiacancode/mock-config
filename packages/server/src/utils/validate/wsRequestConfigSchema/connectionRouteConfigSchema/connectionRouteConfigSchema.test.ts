@@ -7,13 +7,17 @@ const data = () => ({ ok: true });
 
 describe('connectionRouteConfigSchema: entities', () => {
   it('Should pass route config without entities', () => {
-    expect(connectionRouteConfigSchema.safeParse({ data }).success).toBe(true);
+    expect(
+      connectionRouteConfigSchema.safeParse({ kind: 'ws', type: 'connection', data }).success
+    ).toBe(true);
   });
 
   it('Should pass supported entities', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'connection',
       data,
-      entities: {
+      match: {
         headers: { key: 'value' },
         cookies: { token: 'abc' },
         queries: { room: 'public' }
@@ -24,24 +28,30 @@ describe('connectionRouteConfigSchema: entities', () => {
 
   it('Should pass comparator entities', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'connection',
       data,
-      entities: { queries: equals({ room: 'public' }) }
+      match: { queries: equals({ room: 'public' }) }
     });
     expect(parseResult.success).toBe(true);
   });
 
   it('Should return error on invalid headers entity', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'connection',
       data,
-      entities: { headers: 'value' }
+      match: { headers: 'value' }
     });
     expect(parseResult.success).toBe(false);
   });
 
   it('Should return error on unsupported entity name', () => {
     const parseResult = connectionRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'connection',
       data,
-      entities: { params: { key: 'value' } }
+      match: { params: { key: 'value' } }
     });
     expect(parseResult.success).toBe(false);
   });

@@ -4,16 +4,16 @@ import type { Comparator } from '@/utils/types';
 
 import { isComparator } from '@/utils/helpers';
 
-import { settingsSchema } from '../../settingsSchema/settingsSchema';
 import { plainObjectSchema } from '../../utils';
 
 export const closeRouteConfigSchema = z.strictObject({
+  kind: z.literal('ws'),
+  type: z.literal('close'),
   data: z.function(),
-  entities: plainObjectSchema(
+  match: plainObjectSchema(
     z.strictObject({
       code: z.union([z.number(), z.custom<Comparator>(isComparator)]).optional(),
       reason: z.union([z.string(), z.custom<Comparator>(isComparator)]).optional()
     })
-  ).optional(),
-  settings: plainObjectSchema(settingsSchema.pick({ delay: true })).optional()
+  ).optional()
 });

@@ -1,19 +1,16 @@
-import type { RawData } from 'ws';
-
 import type {
   GraphqlTransportWsExecutionResult,
   GraphqlTransportWsMessage,
   GraphqlTransportWsParams,
   GraphqlTransportWsRequestArtifact,
-  WsEventContext,
+  Interceptor,
+  WsConnectionParams,
   WsFrame,
   WsInterceptorMeta
 } from '@/utils/types';
 
 import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
 import { parseGraphQLQuery, sleep } from '@/utils/helpers';
-
-import type { WsHandlerContext } from '../../../types';
 
 import {
   isGraphqlTransportWsRequestMatched,
@@ -28,14 +25,14 @@ export const GRAPHQL_TRANSPORT_WS_META: WsInterceptorMeta = {
   messageType: 'graphql-ws'
 };
 
-interface HandleGraphqlTransportWsMessageParams extends WsHandlerContext {
+interface HandleGraphqlTransportWsMessageParams extends WsConnectionParams {
   artifacts: GraphqlTransportWsRequestArtifact[];
   completedSubscriptionIds: Set<string>;
-  event: WsEventContext;
   frame: WsFrame;
   input: GraphqlTransportWsMessage;
-  raw: RawData;
+  raw: string;
   requestPathname: string;
+  serverInterceptors: Interceptor[];
 }
 
 export const handleGraphqlTransportWsMessage = async ({
@@ -43,14 +40,15 @@ export const handleGraphqlTransportWsMessage = async ({
   event,
   frame,
   artifacts,
-  handshake,
+  request: handshake,
+  cookies,
+  queries,
   input,
   raw,
   requestPathname,
   serverInterceptors,
-  socket,
+  connection: socket,
   broadcast,
-  send,
   setDelay
 }: HandleGraphqlTransportWsMessageParams) => {
   if (input.type === 'connection_init') {
@@ -91,10 +89,18 @@ export const handleGraphqlTransportWsMessage = async ({
 
   if (!matchedArtifact) return;
 
-  await callWsRequestInterceptors(
-    { event, meta: GRAPHQL_TRANSPORT_WS_META, frame, socket, broadcast, send },
-    matchedArtifact.componentInterceptors ?? []
-  );
+  const interceptorParams = {
+    event,
+    meta: GRAPHQL_TRANSPORT_WS_META,
+    frame,
+    connection: socket,
+    request: handshake,
+    cookies,
+    queries,
+    broadcast,
+    setDelay
+  };
+  await callWsRequestInterceptors(interceptorParams, matchedArtifact.componentInterceptors ?? []);
 
   const params: GraphqlTransportWsParams = {
     event,
@@ -124,15 +130,7 @@ export const handleGraphqlTransportWsMessage = async ({
       : matchedArtifact.config.data;
 
   const data = await callWsResponseInterceptors(
-    {
-      event,
-      data: resolvedData,
-      meta: GRAPHQL_TRANSPORT_WS_META,
-      frame,
-      socket,
-      broadcast,
-      send
-    },
+    { ...interceptorParams, data: resolvedData },
     {
       componentInterceptors: matchedArtifact.componentInterceptors,
       serverInterceptors

@@ -1,4 +1,4 @@
-import type { WsRequestArtifact } from '@/utils/types';
+import type { GraphqlTransportWsRequestArtifact } from '@/utils/types';
 
-export const prepareWsRequestArtifacts = (requestArtifacts: WsRequestArtifact[]) =>
+export const prepareWsRequestArtifacts = (requestArtifacts: GraphqlTransportWsRequestArtifact[]) =>
   requestArtifacts.toSorted((first, second) => second.weight - first.weight);

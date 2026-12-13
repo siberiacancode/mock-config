@@ -1,11 +1,11 @@
 import type { graphql, http, rest, ws } from '../../core/interceptors';
 import type { INTERCEPTOR_NAME } from '../constants';
-import type { ApiContext, WsEventContext } from './context';
+import type { ApiContext } from './context';
 import type { Logger, LoggerTokens } from './logger';
 import type { RestParams } from './rest';
 import type { ApiType } from './shared';
 import type { LeafKeys, MaybePromise } from './utils';
-import type { WsCloseParams, WsErrorParams, WsEvent, WsFrame, WsMessageType, WsSocket } from './ws';
+import type { WsConnectionParams, WsEvent, WsFrame, WsMessageType } from './ws';
 
 export type HttpRequestInterceptorHandlerParams = Pick<
   RestParams,
@@ -29,32 +29,18 @@ export type HttpResponseInterceptorHandler = (
   params: HttpResponseInterceptorHandlerParams
 ) => MaybePromise<Response>;
 
-export interface WsRequestInterceptorHandlerParams {
-  code?: WsCloseParams['code'];
-  error?: WsErrorParams['error'];
-  event: WsEventContext;
+export interface WsRequestInterceptorHandlerParams extends WsConnectionParams {
+  code?: number;
+  error?: Error;
   frame?: WsFrame;
-  reason?: WsCloseParams['reason'];
-  socket: WsSocket;
-  broadcast: <Response = unknown>(response: Response) => void;
-  send: <Response = unknown>(response: Response) => void;
-  setDelay: (delay: number) => Promise<void>;
+  reason?: string;
 }
 
 export type WsRequestInterceptorHandler = (
   params: WsRequestInterceptorHandlerParams
 ) => MaybePromise<void>;
 
-export interface WsResponseInterceptorHandlerParams {
-  code?: WsCloseParams['code'];
-  event: WsEventContext;
-  frame?: WsFrame;
-  reason?: WsCloseParams['reason'];
-  socket: WsSocket;
-  broadcast: <Response = unknown>(response: Response) => void;
-  send: <Response = unknown>(response: Response) => void;
-  setDelay: (delay: number) => Promise<void>;
-}
+export type WsResponseInterceptorHandlerParams = WsRequestInterceptorHandlerParams;
 
 export type WsResponseInterceptorHandler<Data = any> = (
   data: Data,

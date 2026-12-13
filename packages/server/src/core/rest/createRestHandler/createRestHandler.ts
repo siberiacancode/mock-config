@@ -1,6 +1,6 @@
 import { parseCookie } from 'cookie';
 
-import type { Interceptor, MockServerEngine, RestRequestArtifact } from '@/utils/types';
+import type { Broadcast, Interceptor, MockServerEngine, RestRequestArtifact } from '@/utils/types';
 
 import { collectFields, normalizeUrl, parseRequestBody } from '@/utils/helpers';
 
@@ -13,6 +13,7 @@ import { resolveRouteResponse } from './helpers';
 
 export const createRestHandler = (
   artifacts: RestRequestArtifact[],
+  broadcast: Broadcast,
   serverInterceptors: Interceptor[] = []
 ): MockServerEngine['handleRequest'] => {
   let requestId = 0;
@@ -63,7 +64,7 @@ export const createRestHandler = (
         throw error;
       }
 
-      const values = { cookies, params, queries, ...(!isGet && { body }) };
+      const values = { broadcast, cookies, params, queries, ...(!isGet && { body }) };
       if (!isRestRequestMatched({ ...values, headers }, artifact.match)) continue;
 
       return resolveRouteResponse(

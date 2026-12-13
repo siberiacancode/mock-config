@@ -1,13 +1,11 @@
 import type { ExecutionResult, GraphQLError } from 'graphql';
-import type { IncomingMessage } from 'node:http';
-import type { RawData } from 'ws';
 
 import type { WsEventContext } from './context';
 import type { VariablesEntity } from './entities';
 import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
 import type { MaybePromise } from './utils';
 import type { PlainObject } from './values';
-import type { WsSocket } from './ws';
+import type { WsConnection } from './ws';
 
 export type GraphqlTransportWsOperationId = string;
 export type GraphqlTransportWsMessagePayload = Record<string, unknown> | null;
@@ -80,11 +78,11 @@ export interface GraphqlTransportWsParams {
   entities: GraphqlTransportWsEntitiesByEntityName;
   event: WsEventContext;
   eventName?: string;
-  handshake: IncomingMessage;
+  handshake: Request;
   operationName?: string;
   query?: string;
-  raw: RawData;
-  socket: WsSocket;
+  raw: string;
+  socket: WsConnection;
   variables?: PlainObject;
   complete: () => void;
   next: (payload: GraphqlTransportWsExecutionResult) => void;

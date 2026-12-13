@@ -1,0 +1,183 @@
+import { parseCookie } from 'cookie';
+
+import type {
+  Broadcast,
+  Data,
+  Interceptor,
+  MaybePromise,
+  MockServerEngine,
+  WsArtifacts,
+  WsConnection,
+  WsConnectionParams,
+  WsInterceptorMeta,
+  WsRequestInterceptorHandlerParams,
+  WsTransport
+} from '@/utils/types';
+
+import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
+import { WS_CLOSE_CODE } from '@/utils/constants';
+import { collectFields, isPathWithinBaseUrl, sleep } from '@/utils/helpers';
+
+import {
+  createWsFrame,
+  isCloseRequestMatched,
+  isConnectionRequestMatched,
+  isErrorRequestMatched,
+  isRawRequestMatched
+} from '../createWsRoute/helpers';
+import { serializeMessage } from './serializeMessage';
+
+type WsRoute = WsArtifacts[keyof WsArtifacts][number];
+
+export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Interceptor[] = []) => {
+  const clients = new Set<WsTransport>();
+  let connectionId = 0;
+  let eventId = 0;
+
+  const broadcast: Broadcast = (data) => {
+    const message = serializeMessage(data);
+    if (message === undefined) return;
+
+    for (const client of clients) {
+      try {
+        client.send(message);
+      } catch {
+        // ✅ important: A broken transport must not interrupt delivery to other clients.
+      }
+    }
+  };
+
+  const handleConnection: MockServerEngine['handleConnection'] = (request, transport) => {
+    const connection: WsConnection = {
+      id: ++connectionId,
+      timestamp: Date.now(),
+      context: {},
+      send(data) {
+        if (!clients.has(transport)) return;
+        const message = serializeMessage(data);
+        if (message !== undefined) transport.send(message);
+      },
+      close(code, reason) {
+        if (!clients.has(transport)) return;
+        transport.close(code, reason);
+        clients.delete(transport);
+      }
+    };
+
+    const url = new URL(request.url);
+    const cookies = parseCookie(request.headers.get('cookie') ?? '');
+    const queries = collectFields(url.searchParams);
+    const headers = Object.fromEntries(request.headers);
+
+    const matchesPath = ({ baseUrl }: { baseUrl: string }) =>
+      isPathWithinBaseUrl(url.pathname, baseUrl);
+    const routes = {
+      connection: artifacts.connection.filter(matchesPath),
+      message: artifacts.message.filter(matchesPath),
+      close: artifacts.close.filter(matchesPath),
+      error: artifacts.error.filter(matchesPath)
+    };
+
+    const createEventParams = (): WsConnectionParams => ({
+      connection,
+      request,
+      cookies,
+      queries,
+      broadcast,
+      setDelay: sleep,
+      event: { id: ++eventId, timestamp: Date.now() }
+    });
+
+    const dispatch = async <Route extends WsRoute>(
+      meta: WsInterceptorMeta,
+      interceptorParams: WsRequestInterceptorHandlerParams,
+      findRoute: () => Route | undefined,
+      callRoute: (route: Route) => MaybePromise<Data>
+    ) => {
+      const input = { ...interceptorParams, meta };
+      await callWsRequestInterceptors(input, serverInterceptors);
+
+      const route = findRoute();
+      if (!route) return;
+
+      const { componentInterceptors = [] } = route;
+      await callWsRequestInterceptors(input, componentInterceptors);
+
+      const data = await callRoute(route);
+      const response = await callWsResponseInterceptors(
+        { ...input, data },
+        { componentInterceptors, serverInterceptors }
+      );
+
+      if (meta.event !== 'message' && meta.event !== 'open') return;
+      if ('settings' in route && route.settings?.delay) await sleep(route.settings.delay);
+      connection.send(response);
+    };
+
+    const dispatchError = (error: Error) => {
+      const params = { ...createEventParams(), error };
+
+      return dispatch(
+        { type: 'ws', event: 'error' },
+        params,
+        () => routes.error.find(({ match }) => isErrorRequestMatched(error, match)),
+        (route) => route.data(params)
+      );
+    };
+
+    clients.add(transport);
+
+    const openParams = createEventParams();
+    const opened = dispatch(
+      { type: 'ws', event: 'open' },
+      openParams,
+      () =>
+        routes.connection.find(({ match }) =>
+          isConnectionRequestMatched({ cookies, queries, headers }, match)
+        ),
+      (route) => route.data(openParams)
+    ).catch((cause: unknown) => {
+      // ✅ important: A failed open must release queued events even if the error handler is slow.
+      const error = cause instanceof Error ? cause : new Error(String(cause));
+      void dispatchError(error).catch(() => connection.close(WS_CLOSE_CODE.INTERNAL_ERROR));
+    });
+
+    return {
+      async onMessage(message) {
+        await opened;
+
+        const params = createEventParams();
+        const frame = createWsFrame(message);
+
+        await dispatch(
+          { type: 'ws', event: 'message', messageType: 'raw' },
+          { ...params, frame },
+          () => routes.message.find(({ match }) => isRawRequestMatched(frame, match)),
+          (route) => route.data({ ...params, ...frame })
+        );
+      },
+
+      async onClose(code, reason) {
+        // ✅ important: Stop broadcasts to this client even while the open handler is pending.
+        clients.delete(transport);
+        await opened;
+
+        const params = { ...createEventParams(), code, reason };
+
+        await dispatch(
+          { type: 'ws', event: 'close' },
+          params,
+          () => routes.close.find(({ match }) => isCloseRequestMatched(params, match)),
+          (route) => route.data(params)
+        );
+      },
+
+      async onError(error) {
+        await opened;
+        await dispatchError(error);
+      }
+    };
+  };
+
+  return { handleConnection, broadcast };
+};

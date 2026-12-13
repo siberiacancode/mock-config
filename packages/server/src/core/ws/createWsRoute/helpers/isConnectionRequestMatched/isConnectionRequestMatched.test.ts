@@ -1,5 +1,3 @@
-import type { IncomingMessage } from 'node:http';
-
 import { describe, expect, it } from 'vitest';
 
 import type { PlainObject } from '@/utils/types';
@@ -7,13 +5,12 @@ import type { PlainObject } from '@/utils/types';
 import { equals } from '../../../../entities';
 import { isConnectionRequestMatched } from './isConnectionRequestMatched';
 
-const createRequest = (value: PlainObject = {}) =>
-  ({
-    headers: {},
-    cookies: {},
-    queries: {},
-    ...value
-  }) as unknown as IncomingMessage;
+const createRequest = (value: PlainObject = {}) => ({
+  headers: {},
+  cookies: {},
+  queries: {},
+  ...value
+});
 
 describe('isConnectionRequestMatched', () => {
   it('Should match route configuration without entities', () => {

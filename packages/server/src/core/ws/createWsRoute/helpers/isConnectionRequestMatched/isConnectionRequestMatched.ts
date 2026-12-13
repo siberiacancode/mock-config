@@ -1,18 +1,20 @@
-import type { IncomingMessage } from 'node:http';
-
-import type { ConnectionWsRequestArtifact, Entries } from '@/utils/types';
+import type { Entries, WsConnectionEntitiesByEntityName } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
 export const isConnectionRequestMatched = (
-  request: IncomingMessage,
-  entities: ConnectionWsRequestArtifact['config']['entities']
+  request: {
+    headers: Record<string, string>;
+    cookies: Record<string, string | undefined>;
+    queries: Record<string, string | string[]>;
+  },
+  match: WsConnectionEntitiesByEntityName | undefined
 ) => {
-  if (!entities) return true;
+  if (!match) return true;
 
-  const entityEntries = Object.entries(entities) as Entries<Required<typeof entities>>;
+  const entityEntries = Object.entries(match) as Entries<Required<typeof match>>;
 
   return entityEntries.every(([entityName, valueOrComparator]) => {
     const actualEntity = request[entityName];

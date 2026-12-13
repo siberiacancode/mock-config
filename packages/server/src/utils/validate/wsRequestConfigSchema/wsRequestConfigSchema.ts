@@ -5,21 +5,9 @@ import { connectionRouteConfigSchema } from './connectionRouteConfigSchema/conne
 import { errorRouteConfigSchema } from './errorRouteConfigSchema/errorRouteConfigSchema';
 import { rawRouteConfigSchema } from './rawRouteConfigSchema/rawRouteConfigSchema';
 
-export const wsRequestConfigSchema = z.union([
-  z.strictObject({
-    type: z.literal('raw'),
-    routes: z.array(rawRouteConfigSchema)
-  }),
-  z.strictObject({
-    type: z.literal('connection'),
-    routes: z.array(connectionRouteConfigSchema)
-  }),
-  z.strictObject({
-    type: z.literal('close'),
-    routes: z.array(closeRouteConfigSchema)
-  }),
-  z.strictObject({
-    type: z.literal('error'),
-    routes: z.array(errorRouteConfigSchema)
-  })
+export const wsRequestConfigSchema = z.discriminatedUnion('type', [
+  connectionRouteConfigSchema,
+  rawRouteConfigSchema,
+  closeRouteConfigSchema,
+  errorRouteConfigSchema
 ]);

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { WsRequestArtifact } from '@/utils/types';
+import type { GraphqlTransportWsRequestArtifact } from '@/utils/types';
 
 import { prepareWsRequestArtifacts } from './prepareWsRequestArtifacts';
 
-const makeArtifact = (overrides: Partial<WsRequestArtifact>): WsRequestArtifact =>
+const makeArtifact = (
+  overrides: Partial<GraphqlTransportWsRequestArtifact>
+): GraphqlTransportWsRequestArtifact =>
   ({
     baseUrl: '',
     type: 'graphql-ws',
@@ -13,7 +15,7 @@ const makeArtifact = (overrides: Partial<WsRequestArtifact>): WsRequestArtifact 
     config: { data: { ok: true } },
     weight: 0,
     ...overrides
-  }) as WsRequestArtifact;
+  }) as GraphqlTransportWsRequestArtifact;
 
 describe('prepareWsRequestArtifacts', () => {
   it('Should sort by weight descending', () => {

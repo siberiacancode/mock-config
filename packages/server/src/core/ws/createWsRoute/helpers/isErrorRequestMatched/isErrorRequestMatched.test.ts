@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { equals, regExp } from '../../../../entities';
 import { isErrorRequestMatched } from './isErrorRequestMatched';
 
-const error: NodeJS.ErrnoException = Object.assign(new Error('socket hang up'), {
+const error = Object.assign(new Error('socket hang up'), {
   code: 'ECONNRESET'
 });
 

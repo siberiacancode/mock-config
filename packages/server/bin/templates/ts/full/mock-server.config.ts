@@ -66,7 +66,7 @@ export default mock(
       })),
       ws.message(async (params) => {
         await params.setDelay(200);
-        params.send({ ok: true });
+        params.connection.send({ ok: true });
       })
     ]
   }

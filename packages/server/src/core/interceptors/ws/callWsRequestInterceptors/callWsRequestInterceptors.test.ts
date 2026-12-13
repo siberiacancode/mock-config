@@ -1,15 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { WsFrame, WsSocket } from '@/utils/types';
+import type { WsFrame } from '@/utils/types';
 
 import { graphql, ws } from '@/core/interceptors';
 
 import { callWsRequestInterceptors } from './callWsRequestInterceptors';
 
-const socket = {} as WsSocket;
+const connection = { id: 1, timestamp: Date.now(), context: {}, send: vi.fn(), close: vi.fn() };
 const event = { id: 1, timestamp: Date.now() };
 const broadcast = vi.fn();
-const send = vi.fn();
+const context = {
+  connection,
+  request: new Request('http://localhost'),
+  cookies: {},
+  queries: {},
+  broadcast,
+  setDelay: vi.fn()
+};
 
 const frame: WsFrame = {
   isBinary: false,
@@ -25,9 +32,7 @@ describe('callWsRequestInterceptors: order of calls', () => {
       {
         event,
         meta: { type: 'ws', event: 'open' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.all(firstInterceptor), ws.request.open(secondInterceptor)]
     );
@@ -50,9 +55,7 @@ describe('callWsRequestInterceptors: interceptors filtering', () => {
       {
         event,
         meta: { type: 'ws', event: 'open' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [
         ws.request.all(allInterceptor),
@@ -74,9 +77,7 @@ describe('callWsRequestInterceptors: interceptors filtering', () => {
       {
         event,
         meta: { type: 'ws', event: 'message', messageType: 'graphql-ws' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [
         ws.request.message(messageInterceptor),
@@ -95,9 +96,7 @@ describe('callWsRequestInterceptors: interceptors filtering', () => {
       {
         event,
         meta: { type: 'ws', event: 'message', messageType: 'raw' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.raw(rawInterceptor)]
     );
@@ -106,9 +105,7 @@ describe('callWsRequestInterceptors: interceptors filtering', () => {
       {
         event,
         meta: { type: 'ws', event: 'message', messageType: 'graphql-ws' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.raw(rawInterceptor)]
     );
@@ -117,9 +114,7 @@ describe('callWsRequestInterceptors: interceptors filtering', () => {
       {
         event,
         meta: { type: 'ws', event: 'open' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.raw(rawInterceptor)]
     );
@@ -134,9 +129,7 @@ describe('callWsRequestInterceptors: interceptors filtering', () => {
       {
         event,
         meta: { type: 'ws', event: 'message', messageType: 'raw' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [graphql.request.subscription(subscriptionInterceptor)]
     );
@@ -151,9 +144,7 @@ describe('callWsRequestInterceptors: interceptors filtering', () => {
       {
         event,
         meta: { type: 'ws', event: 'open' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.response.open(responseInterceptor)]
     );
@@ -171,9 +162,7 @@ describe('callWsRequestInterceptors: params functions', () => {
         event,
         meta: { type: 'ws', event: 'message', messageType: 'raw' },
         frame,
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.message(interceptor)]
     );
@@ -190,9 +179,7 @@ describe('callWsRequestInterceptors: params functions', () => {
         meta: { type: 'ws', event: 'close' },
         code: 1000,
         reason: 'normal closure',
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.close(interceptor)]
     );
@@ -212,9 +199,7 @@ describe('callWsRequestInterceptors: params functions', () => {
         event,
         meta: { type: 'ws', event: 'error' },
         error,
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.error(interceptor)]
     );
@@ -229,9 +214,7 @@ describe('callWsRequestInterceptors: params functions', () => {
       {
         event,
         meta: { type: 'ws', event: 'open' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.open(interceptor)]
     );
@@ -242,23 +225,21 @@ describe('callWsRequestInterceptors: params functions', () => {
     expect(params.reason).toBeUndefined();
   });
 
-  it('Should correctly provide socket, send, broadcast and setDelay', async () => {
+  it('Should correctly provide connection, broadcast and setDelay', async () => {
     const interceptor = vi.fn();
 
     await callWsRequestInterceptors(
       {
         event,
         meta: { type: 'ws', event: 'open' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       [ws.request.open(interceptor)]
     );
 
     const params = interceptor.mock.calls[0][0];
-    expect(params.socket).toBe(socket);
-    expect(params.send).toBe(send);
+    expect(params.connection).toBe(connection);
+    expect(params.connection.send).toBe(connection.send);
     expect(params.broadcast).toBe(broadcast);
     expect(typeof params.setDelay).toBe('function');
   });

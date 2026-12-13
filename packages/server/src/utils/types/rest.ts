@@ -4,6 +4,7 @@ import type { BodyEntity, MappedEntity } from './entities';
 import type { Interceptor } from './interceptors';
 import type { MaybePromise } from './utils';
 import type { Data } from './values';
+import type { Broadcast } from './ws';
 
 export type RestMethod = 'delete' | 'get' | 'options' | 'patch' | 'post' | 'put';
 
@@ -30,6 +31,7 @@ export type RestParams<
   Body = any,
   Params = Record<string, string>
 > = {
+  broadcast: Broadcast;
   context: Record<string, unknown>;
   cookies: Cookies;
   match: RestEntitiesByEntityName<Method>;

@@ -8,8 +8,10 @@ import { settingsSchema } from '../../settingsSchema/settingsSchema';
 import { plainObjectSchema } from '../../utils';
 
 export const rawRouteConfigSchema = z.strictObject({
+  kind: z.literal('ws'),
+  type: z.literal('message'),
   data: z.function(),
-  entities: plainObjectSchema(
+  match: plainObjectSchema(
     z.strictObject({
       isBinary: z.union([z.boolean(), z.custom<Comparator>(isComparator)]).optional(),
       raw: z.function().optional()

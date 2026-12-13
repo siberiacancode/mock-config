@@ -1,9 +1,9 @@
 import type { WsRequestInterceptorHandlerParams } from 'mock-config-server';
 
-import { mock, startMockServer, ws } from 'mock-config-server';
+import { createMockServer, mock, nodeAdapter, ws } from 'mock-config-server';
 
 const onRequest = (params: WsRequestInterceptorHandlerParams) => {
-  console.log('WS event:', params.event);
+  console.log('WS event:', params.connection.id, params.request.url, params.event);
 };
 
 const onResponse = (data: unknown) => {
@@ -29,10 +29,10 @@ export const mockServerConfig = mock({
   ],
   configs: [
     ws.connection(() => ({ type: 'connected' })),
-    ws.message((params) => ({ type: 'echo', message: params.raw.toString() })),
+    ws.message(({ raw, connection }) => connection.send(raw)),
     ws.close(() => ({ type: 'closed' })),
     ws.error(() => ({ type: 'error' }))
   ]
 });
 
-startMockServer(mockServerConfig);
+nodeAdapter(createMockServer(mockServerConfig)).listen(7777);

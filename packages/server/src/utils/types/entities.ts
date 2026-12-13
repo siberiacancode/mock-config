@@ -17,6 +17,7 @@ export type BodyEntity = BodyEntityValue | Comparator<BodyEntityValue>;
 type VariablesEntityValue = Record<string, unknown>;
 export type VariablesEntity = Comparator<VariablesEntityValue> | VariablesEntityValue;
 
+export type WsRawEntity = (raw: string | Uint8Array) => boolean;
 export type WsIsBinaryEntity = boolean | Comparator<boolean>;
 
 export type WsCloseCodeEntity = number | Comparator<number>;
