@@ -5,11 +5,11 @@ import type {
   RestParams
 } from '@/utils/types';
 
+import { REST_FILE_CONFIG, REST_POLLING_CONFIG } from '@/utils/constants';
 import { isGeneratorFunction } from '@/utils/helpers';
 
-import type { RestPollingObject } from '../../../../functions/rest/rest';
+import type { RestFileObject, RestPollingObject } from '../../../../functions/rest/rest';
 
-import { isRestFile, isRestPolling } from '../../../../functions/rest/rest';
 import { createGenerator, createPolling } from '../../../../functions/shared/helpers';
 import { createDataResponse } from '../../../../http/response';
 import { createFileResponse } from '../createFileResponse/createFileResponse';
@@ -20,6 +20,12 @@ interface RestPollingState {
   readonly [REST_POLLING_STATE]: true;
   getNextItem: () => RestPollingObject['polling'][number] | undefined;
 }
+
+const isRestFile = (data: unknown): data is RestFileObject =>
+  typeof data === 'object' && data !== null && REST_FILE_CONFIG in data;
+
+const isRestPolling = (data: unknown): data is RestPollingObject =>
+  typeof data === 'object' && data !== null && REST_POLLING_CONFIG in data;
 
 const isRestPollingState = (data: unknown): data is RestPollingState =>
   typeof data === 'object' && data !== null && REST_POLLING_STATE in data;

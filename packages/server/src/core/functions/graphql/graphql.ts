@@ -17,6 +17,12 @@ import type {
 
 import { graphql as graphqlInterceptors } from '@/core/interceptors';
 import { GRAPHQL_POLLING_CONFIG } from '@/utils/constants';
+import {
+  graphqlArgumentsSchema,
+  graphqlPollingArgumentsSchema,
+  graphqlSubscriptionArgumentsSchema,
+  withValidation
+} from '@/utils/validate';
 
 interface GraphQLRequestInput {
   body?: unknown;
@@ -91,7 +97,7 @@ const createGraphQLFactory = <Operation extends GraphQLOperationType>(operationT
     };
   }
 
-  return createRequestConfig;
+  return withValidation(`graphql.${operationType}`, graphqlArgumentsSchema, createRequestConfig);
 };
 
 const subscription = <
@@ -119,7 +125,11 @@ const polling = <Input extends GraphQLRequestInput = GraphQLRequestInput>(
 export const graphql = {
   ...graphqlInterceptors,
   mutation: createGraphQLFactory('mutation'),
-  polling,
+  polling: withValidation('graphql.polling', graphqlPollingArgumentsSchema, polling),
   query: createGraphQLFactory('query'),
-  subscription
+  subscription: withValidation(
+    'graphql.subscription',
+    graphqlSubscriptionArgumentsSchema,
+    subscription
+  )
 };

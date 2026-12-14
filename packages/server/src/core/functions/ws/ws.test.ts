@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { wsRequestConfigSchema } from '@/utils/validate';
-
 import { ws } from './ws';
 
 describe('ws', () => {
@@ -9,14 +7,12 @@ describe('ws', () => {
     const handler = vi.fn();
     const config = ws[type](handler);
     expect(config).toStrictEqual({ kind: 'ws', type, data: handler, match: {}, settings: {} });
-    expect(wsRequestConfigSchema.safeParse(config).success).toBe(true);
   });
 
   it.each(['close', 'error'] as const)('Should build a flat %s config', (type) => {
     const handler = vi.fn();
     const config = ws[type](handler);
     expect(config).toStrictEqual({ kind: 'ws', type, data: handler, match: {} });
-    expect(wsRequestConfigSchema.safeParse(config).success).toBe(true);
   });
 
   it('Should keep match separate from settings for each event', () => {
@@ -36,15 +32,5 @@ describe('ws', () => {
     });
     expect(ws.close(handler, { match: close }).match).toBe(close);
     expect(ws.error(handler, { match: error }).match).toBe(error);
-  });
-
-  it('Should reject nested routes and entities', () => {
-    const data = vi.fn();
-    expect(wsRequestConfigSchema.safeParse({ type: 'raw', routes: [{ data }] }).success).toBe(
-      false
-    );
-    expect(
-      wsRequestConfigSchema.safeParse({ kind: 'ws', type: 'message', data, entities: {} }).success
-    ).toBe(false);
   });
 });

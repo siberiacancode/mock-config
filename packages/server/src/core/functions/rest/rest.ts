@@ -11,13 +11,18 @@ import type {
 } from '@/utils/types';
 
 import { rest as restInterceptors } from '@/core/interceptors';
+import { REST_FILE_CONFIG, REST_POLLING_CONFIG } from '@/utils/constants';
+import {
+  restArgumentsSchema,
+  restFileArgumentsSchema,
+  restPollingArgumentsSchema,
+  restStreamArgumentsSchema,
+  withValidation
+} from '@/utils/validate';
 
 import type { RestSseClient } from './helpers';
 
 import { createStreamResponse } from './helpers';
-
-const REST_FILE_CONFIG = Symbol.for('mock-config-server.rest.file');
-const REST_POLLING_CONFIG = Symbol.for('mock-config-server.rest.polling');
 
 interface RestRequestInput<Method extends RestMethod = RestMethod> {
   body?: Method extends 'get' ? never : unknown;
@@ -45,7 +50,7 @@ type RestGeneratorFunction<Method extends RestMethod, Input extends RestRequestI
   params: RestHandlerParams<Method, Input>
 ) => Generator<MaybePromise<Response>, MaybePromise<Response>, RestHandlerParams<Method, Input>>;
 
-interface RestFileObject {
+export interface RestFileObject {
   file: RestFileResponse;
   readonly [REST_FILE_CONFIG]: true;
 }
@@ -67,12 +72,6 @@ export interface RestPollingObject<
   polling: RestPolling<Method, Input>;
   readonly [REST_POLLING_CONFIG]: true;
 }
-
-export const isRestFile = (data: unknown): data is RestFileObject =>
-  typeof data === 'object' && data !== null && REST_FILE_CONFIG in data;
-
-export const isRestPolling = (data: unknown): data is RestPollingObject =>
-  typeof data === 'object' && data !== null && REST_POLLING_CONFIG in data;
 
 type RestConfig<Method extends RestMethod, Input extends RestRequestInput> =
   | ((params: RestHandlerParams<Method, Input>) => MaybePromise<Response>)
@@ -102,6 +101,9 @@ const createRestFactory = <Method extends RestMethod>(method: Method) => {
   return createRequestConfig;
 };
 
+const createRestMethod = <Method extends RestMethod>(method: Method) =>
+  withValidation(`rest.${method}`, restArgumentsSchema(method), createRestFactory(method));
+
 const createSseRestFactory = <Method extends 'get' | 'post'>(method: Method) => {
   const createRequestConfig = createRestFactory(method);
 
@@ -127,7 +129,8 @@ const createSseRestFactory = <Method extends 'get' | 'post'>(method: Method) => 
     );
   }
 
-  return createSseRequestConfig;
+  const name = method === 'get' ? 'sse' : 'stream';
+  return withValidation(`rest.${name}`, restStreamArgumentsSchema(method), createSseRequestConfig);
 };
 
 const file = (path: RestFileResponse): RestFileObject => ({
@@ -147,14 +150,14 @@ const polling = <
 
 export const rest = {
   ...restInterceptors,
-  delete: createRestFactory('delete'),
-  file,
-  get: createRestFactory('get'),
-  options: createRestFactory('options'),
-  patch: createRestFactory('patch'),
-  polling,
-  post: createRestFactory('post'),
-  put: createRestFactory('put'),
+  delete: createRestMethod('delete'),
+  file: withValidation('rest.file', restFileArgumentsSchema, file),
+  get: createRestMethod('get'),
+  options: createRestMethod('options'),
+  patch: createRestMethod('patch'),
+  polling: withValidation('rest.polling', restPollingArgumentsSchema, polling),
+  post: createRestMethod('post'),
+  put: createRestMethod('put'),
   sse: createSseRestFactory('get'),
   stream: createSseRestFactory('post')
 };
