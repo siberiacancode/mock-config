@@ -104,14 +104,18 @@ export default mock(
       ws.connection<{ response: ServerMessage }>(() => ({
         type: 'connected'
       })),
-      ws.message<{ response: ClientMessage }>(({ raw }) => ({
-        type: 'echo',
-        payload: JSON.parse(raw) as ClientMessage
-      }))
+      ws.message<{ response: ServerMessage }>(({ raw, isBinary }) => {
+        if (isBinary) return;
+
+        const message = JSON.parse(raw) as ClientMessage;
+        return { type: 'echo', payload: message.payload };
+      })
     ]
   }
 );
 ```
+
+The optional `response` type checks the value returned by a handler and the messages passed to `connection.send` and `broadcast`. Use it with `ws.connection`, `ws.message`, `ws.error`, and `ws.close`. Only `ws.connection` and `ws.message` automatically send the returned value to the client.
 
   </Tab>
 </Tabs>

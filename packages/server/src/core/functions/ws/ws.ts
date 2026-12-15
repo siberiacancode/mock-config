@@ -1,11 +1,15 @@
-import type { BaseWsRequestConfig, WsSettings } from '@/utils/types';
+import type { BaseWsRequestConfig, Data, WsHandler, WsSettings } from '@/utils/types';
 
 import { ws as wsInterceptors } from '@/core/interceptors';
 
+interface WsRequestInput {
+  response?: Data;
+}
+
 const createReplyWsFactory =
   <Type extends 'connection' | 'message'>(type: Type) =>
-  (
-    data: BaseWsRequestConfig<Type>['data'],
+  <Input extends WsRequestInput = {}>(
+    data: WsHandler<Type, Input['response']>,
     { match = {}, ...settings }: WsSettings & Pick<BaseWsRequestConfig<Type>, 'match'> = {}
   ): BaseWsRequestConfig<Type> => ({
     kind: 'ws',
@@ -17,8 +21,8 @@ const createReplyWsFactory =
 
 const createEventWsFactory =
   <Type extends 'close' | 'error'>(type: Type) =>
-  (
-    data: BaseWsRequestConfig<Type>['data'],
+  <Input extends WsRequestInput = {}>(
+    data: WsHandler<Type, Input['response']>,
     { match = {} }: Pick<BaseWsRequestConfig<Type>, 'match'> = {}
   ): BaseWsRequestConfig<Type> => ({
     kind: 'ws',
