@@ -21,14 +21,16 @@ export interface WsTransport {
   send: (message: string | Uint8Array) => void;
 }
 
-type WsSend<Response> = <Message extends Response = Response>(data: Message) => void;
+type WsSend<Response> = [Response] extends [Data]
+  ? (data: Response) => void
+  : <Message = unknown>(data: Message) => void;
 
 export interface WsConnection<Response = unknown> {
   close: WsTransport['close'];
   context: Record<string, any>;
   id: number;
-  timestamp: number;
   send: WsSend<Response>;
+  timestamp: number;
 }
 
 export interface WsConnectionEvents {
@@ -105,16 +107,20 @@ export interface WsCloseEntitiesByEntityName {
   reason?: WsCloseReasonEntity;
 }
 
-interface WsEvents<Response = unknown> {
+interface WsEvents<Response = unknown, Frame extends WsFrame = WsFrame> {
   close: { params: WsCloseParams<Response>; match: WsCloseEntitiesByEntityName };
   connection: { params: WsConnectionParams<Response>; match: WsConnectionEntitiesByEntityName };
   error: { params: WsErrorParams<Response>; match: WsErrorEntitiesByEntityName };
-  message: { params: WsMessageParams<Response>; match: WsRawEntitiesByEntityName };
+  message: { params: WsMessageParams<Response> & Frame; match: WsRawEntitiesByEntityName };
 }
 
-export type WsHandler<Type extends keyof WsEvents, Response = unknown> = (
-  params: WsEvents<Response>[Type]['params']
-) => MaybePromise<(Response extends Data ? Response : Data) | void>;
+export type WsHandler<
+  Type extends keyof WsEvents,
+  Response = unknown,
+  Frame extends WsFrame = WsFrame
+> = (
+  params: WsEvents<Response, Frame>[Type]['params']
+) => MaybePromise<([Response] extends [Data] ? Response : Data) | void>;
 
 export type BaseWsRequestConfig<Type extends keyof WsEvents> = {
   kind: 'ws';

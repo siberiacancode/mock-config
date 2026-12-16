@@ -104,18 +104,21 @@ export default mock(
       ws.connection<{ response: ServerMessage }>(() => ({
         type: 'connected'
       })),
-      ws.message<{ response: ServerMessage }>(({ raw, isBinary }) => {
-        if (isBinary) return;
-
-        const message = JSON.parse(raw) as ClientMessage;
-        return { type: 'echo', payload: message.payload };
-      })
+      ws.message<{ response: ServerMessage }>(
+        ({ raw }) => {
+          const message = JSON.parse(raw) as ClientMessage;
+          return { type: 'echo', payload: message.payload };
+        },
+        { match: { isBinary: false } }
+      )
     ]
   }
 );
 ```
 
 The optional `response` type checks the value returned by a handler and the messages passed to `connection.send` and `broadcast`. Use it with `ws.connection`, `ws.message`, `ws.error`, and `ws.close`. Only `ws.connection` and `ws.message` automatically send the returned value to the client.
+
+In `ws.message`, setting `match.isBinary` to `false` narrows `raw` to `string` in both the handler and the `match.raw` predicate. Setting it to `true` narrows `raw` to `Uint8Array`. Without a literal flag, check `isBinary` in the handler to distinguish the two frame types.
 
   </Tab>
 </Tabs>
