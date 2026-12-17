@@ -22,7 +22,7 @@ describe('ws types', () => {
       return { type: 'connected' };
     });
 
-    // @ts-expect-error TS2345
+    // @ts-expect-error ServerMessage only allows 'connected' and 'echo'
     ws.connection<{ response: ServerMessage }>(() => ({ type: 'unknown' }));
   });
 
@@ -39,14 +39,14 @@ describe('ws types', () => {
         expectTypeOf(isBinary).toEqualTypeOf<false>();
         expectTypeOf(raw).toEqualTypeOf<string>();
         connection.send({ type: 'connected' });
-        // @ts-expect-error TS2322
+        // @ts-expect-error echo payloads must be strings
         broadcast({ type: 'echo', payload: 1 });
         return { type: 'echo', payload: raw };
       },
       { match: { isBinary: false, raw: (raw) => raw.startsWith('echo:') }, delay: 5 }
     );
 
-    // @ts-expect-error TS2345
+    // @ts-expect-error echo replies require a payload
     ws.message<{ response: ServerMessage }>(async () => ({ type: 'echo' }));
   });
 
@@ -93,11 +93,11 @@ describe('ws types', () => {
       await setDelay(10);
       connection.send({ type: 'connected' });
       broadcast({ type: 'echo', payload: 'hello' });
-      // @ts-expect-error TS2353
+      // @ts-expect-error connected messages cannot include extra fields
       connection.send({ type: 'connected', extra: 1 });
-      // @ts-expect-error TS2353
+      // @ts-expect-error echo messages cannot include extra fields
       broadcast({ type: 'echo', payload: 'hello', extra: 1 });
-      // @ts-expect-error TS2558
+      // @ts-expect-error send cannot override the declared response type
       connection.send<number>(42);
     });
   });
@@ -105,20 +105,20 @@ describe('ws types', () => {
   it('Should apply an optional response field to sends, broadcasts and replies', () => {
     ws.message<{ response?: string }>(({ connection, broadcast }) => {
       connection.send('hello');
-      // @ts-expect-error TS2345
+      // @ts-expect-error an optional string response still excludes numbers
       connection.send(42);
-      // @ts-expect-error TS2345
+      // @ts-expect-error broadcast must respect the optional string response
       broadcast(42);
       return 'hello';
     });
-    // @ts-expect-error TS2322
+    // @ts-expect-error an optional string response cannot be a number
     ws.message<{ response?: string }>(() => 42);
   });
 
   it('Should allow error handlers to send a typed message without returning a reply', () => {
     ws.error<{ response: string }>(({ error, connection }) => {
       connection.send(error.message);
-      // @ts-expect-error TS2345
+      // @ts-expect-error this error handler can only send strings
       connection.send(42);
     });
   });
@@ -142,9 +142,9 @@ describe('ws types', () => {
   });
 
   it('Should reject invalid close and error replies', () => {
-    // @ts-expect-error TS2322
+    // @ts-expect-error close replies must match the declared string type
     ws.close<{ response: string }>(() => 42);
-    // @ts-expect-error TS2345
+    // @ts-expect-error async error replies must resolve to the declared string type
     ws.error<{ response: string }>(async () => 42);
   });
 });
