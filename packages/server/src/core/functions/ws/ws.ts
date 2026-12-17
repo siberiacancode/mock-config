@@ -1,11 +1,23 @@
-import type { BaseWsRequestConfig, WsSettings } from '@/utils/types';
+import type {
+  BaseWsRequestConfig,
+  Data,
+  WsFrame,
+  WsFrameBinary,
+  WsFrameText,
+  WsHandler,
+  WsSettings
+} from '@/utils/types';
 
 import { ws as wsInterceptors } from '@/core/interceptors';
 
+interface WsRequestInput {
+  response?: Data;
+}
+
 const createReplyWsFactory =
   <Type extends 'connection' | 'message'>(type: Type) =>
-  (
-    data: BaseWsRequestConfig<Type>['data'],
+  <Input extends WsRequestInput = {}>(
+    data: WsHandler<Type, Input['response']>,
     { match = {}, ...settings }: WsSettings & Pick<BaseWsRequestConfig<Type>, 'match'> = {}
   ): BaseWsRequestConfig<Type> => ({
     kind: 'ws',
@@ -17,8 +29,8 @@ const createReplyWsFactory =
 
 const createEventWsFactory =
   <Type extends 'close' | 'error'>(type: Type) =>
-  (
-    data: BaseWsRequestConfig<Type>['data'],
+  <Input extends WsRequestInput = {}>(
+    data: WsHandler<Type, Input['response']>,
     { match = {} }: Pick<BaseWsRequestConfig<Type>, 'match'> = {}
   ): BaseWsRequestConfig<Type> => ({
     kind: 'ws',
@@ -27,10 +39,25 @@ const createEventWsFactory =
     match
   });
 
+type MatchedMessageFactory<Frame extends WsFrame> = <Input extends WsRequestInput = {}>(
+  data: WsHandler<'message', Input['response'], Frame>,
+  options: WsSettings & {
+    match: {
+      isBinary: Frame['isBinary'];
+      raw?: (raw: Frame['raw']) => boolean;
+    };
+  }
+) => BaseWsRequestConfig<'message'>;
+
+const message = createReplyWsFactory('message');
+
 export const ws = {
   ...wsInterceptors,
   connection: createReplyWsFactory('connection'),
-  message: createReplyWsFactory('message'),
+  // ✅ important: isRawRequestMatched checks isBinary before the raw predicate and handler run.
+  message: message as MatchedMessageFactory<WsFrameText> &
+    MatchedMessageFactory<WsFrameBinary> &
+    typeof message,
   error: createEventWsFactory('error'),
   close: createEventWsFactory('close')
 };

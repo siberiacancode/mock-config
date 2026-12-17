@@ -21,12 +21,16 @@ export interface WsTransport {
   send: (message: string | Uint8Array) => void;
 }
 
-export interface WsConnection {
+type WsSend<Response> = [Response] extends [Data]
+  ? (data: Response) => void
+  : <Message = unknown>(data: Message) => void;
+
+export interface WsConnection<Response = unknown> {
   close: WsTransport['close'];
   context: Record<string, any>;
   id: number;
+  send: WsSend<Response>;
   timestamp: number;
-  send: (data: unknown) => void;
 }
 
 export interface WsConnectionEvents {
@@ -67,9 +71,9 @@ export type WsConnectionEntitiesByEntityName = {
   [EntityName in WsConnectionEntityName]?: MappedEntity;
 };
 
-export interface WsConnectionParams {
-  broadcast: Broadcast;
-  connection: WsConnection;
+export interface WsConnectionParams<Response = unknown> {
+  broadcast: WsSend<Response>;
+  connection: WsConnection<Response>;
   cookies: Cookies;
   event: WsEventContext;
   queries: Record<string, string | string[]>;
@@ -77,14 +81,14 @@ export interface WsConnectionParams {
   setDelay: (delay: number) => Promise<void>;
 }
 
-export type WsMessageParams = WsConnectionParams & WsFrame;
+export type WsMessageParams<Response = unknown> = WsConnectionParams<Response> & WsFrame;
 
-export interface WsCloseParams extends WsConnectionParams {
+export interface WsCloseParams<Response = unknown> extends WsConnectionParams<Response> {
   code: number;
   reason: string;
 }
 
-export interface WsErrorParams extends WsConnectionParams {
+export interface WsErrorParams<Response = unknown> extends WsConnectionParams<Response> {
   error: Error;
 }
 
@@ -103,18 +107,26 @@ export interface WsCloseEntitiesByEntityName {
   reason?: WsCloseReasonEntity;
 }
 
-interface WsEvents {
-  close: { params: WsCloseParams; match: WsCloseEntitiesByEntityName };
-  connection: { params: WsConnectionParams; match: WsConnectionEntitiesByEntityName };
-  error: { params: WsErrorParams; match: WsErrorEntitiesByEntityName };
-  message: { params: WsMessageParams; match: WsRawEntitiesByEntityName };
+interface WsEvents<Response = unknown, Frame extends WsFrame = WsFrame> {
+  close: { params: WsCloseParams<Response>; match: WsCloseEntitiesByEntityName };
+  connection: { params: WsConnectionParams<Response>; match: WsConnectionEntitiesByEntityName };
+  error: { params: WsErrorParams<Response>; match: WsErrorEntitiesByEntityName };
+  message: { params: WsMessageParams<Response> & Frame; match: WsRawEntitiesByEntityName };
 }
+
+export type WsHandler<
+  Type extends keyof WsEvents,
+  Response = unknown,
+  Frame extends WsFrame = WsFrame
+> = (
+  params: WsEvents<Response, Frame>[Type]['params']
+) => MaybePromise<([Response] extends [Data] ? Response : Data) | void>;
 
 export type BaseWsRequestConfig<Type extends keyof WsEvents> = {
   kind: 'ws';
   match?: WsEvents[Type]['match'];
   type: Type;
-  data: (params: WsEvents[Type]['params']) => MaybePromise<Data>;
+  data: WsHandler<Type>;
 } & (Type extends 'connection' | 'message' ? { settings?: WsSettings } : {});
 
 export type WsRequestConfig = {
