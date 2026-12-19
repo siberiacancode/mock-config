@@ -1,10 +1,10 @@
 import type { Entries, ErrorWsRequestArtifact, WsErrorParams } from '@/utils/types';
 
-import { isComparator, resolveEntityValues } from '@/utils/helpers';
+import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
-export const isErrorRequestMatchedByEntities = (
+export const isErrorRequestMatched = (
   error: WsErrorParams['error'],
   entities: ErrorWsRequestArtifact['config']['entities']
 ) => {
@@ -19,6 +19,6 @@ export const isErrorRequestMatchedByEntities = (
       ? valueOrComparator
       : equals(valueOrComparator);
 
-    return resolveEntityValues({ actual: actualEntity, comparator });
+    return evaluateComparator({ actual: actualEntity, comparator });
   });
 };

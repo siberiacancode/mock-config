@@ -1,165 +1,120 @@
-import type { Request } from 'express';
-
 import { describe, expect, it, vi } from 'vitest';
 
-import { graphql, http, rest } from '@/core/interceptors';
+import { createMockServer, graphql, http, mock, rest } from '../../../../index';
 
-import { callHttpRequestInterceptors } from './callHttpRequestInterceptors';
-
-const createRequest = (value: object) =>
-  ({
-    headers: {},
-    cookies: {},
-    ...value
-  }) as Request;
-
-describe('callHttpRequestInterceptors: order of calls', () => {
-  it('Should call passed interceptors in order', async () => {
-    const firstInterceptor = vi.fn();
-    const secondInterceptor = vi.fn();
-
-    await callHttpRequestInterceptors(
-      {
-        request: createRequest({}),
-        meta: { type: 'rest', method: 'get' }
-      },
-      [http.request.all(firstInterceptor), rest.request.get(secondInterceptor)]
+describe('HTTP request interceptors', () => {
+  it('Should call a shared handler once for each registered method', async () => {
+    const handler = vi.fn();
+    const engine = createMockServer(
+      mock({
+        configs: [rest.get('/', 'ok'), rest.post('/', 'ok')],
+        interceptors: [rest.request.get(handler), rest.request.post(handler)]
+      })
     );
 
-    expect(firstInterceptor).toBeCalledTimes(1);
-    expect(secondInterceptor).toBeCalledTimes(1);
-    expect(firstInterceptor.mock.invocationCallOrder[0]).toBeLessThan(
-      secondInterceptor.mock.invocationCallOrder[0]
-    );
-  });
-});
+    await engine.handleRequest(new Request('http://localhost/'));
+    await engine.handleRequest(new Request('http://localhost/', { method: 'POST' }));
 
-describe('callHttpRequestInterceptors: interceptors filtering', () => {
-  it('Should call only interceptors matched by rest method', async () => {
-    const allInterceptor = vi.fn();
-    const getInterceptor = vi.fn();
-    const postInterceptor = vi.fn();
-
-    await callHttpRequestInterceptors(
-      {
-        request: createRequest({}),
-        meta: { type: 'rest', method: 'get' }
-      },
-      [
-        rest.request.all(allInterceptor),
-        rest.request.get(getInterceptor),
-        rest.request.post(postInterceptor)
-      ]
-    );
-
-    expect(allInterceptor).toBeCalledTimes(1);
-    expect(getInterceptor).toBeCalledTimes(1);
-    expect(postInterceptor).toBeCalledTimes(0);
+    expect(handler.mock.calls.map(([{ request }]) => request.method)).toEqual(['GET', 'POST']);
   });
 
-  it('Should call only interceptors matched by graphql operation type', async () => {
-    const queryInterceptor = vi.fn();
-    const mutationInterceptor = vi.fn();
-    const restInterceptor = vi.fn();
-
-    await callHttpRequestInterceptors(
-      {
-        request: createRequest({}),
-        meta: { type: 'graphql', operationType: 'query' }
-      },
-      [
-        graphql.request.query(queryInterceptor),
-        graphql.request.mutation(mutationInterceptor),
-        rest.request.get(restInterceptor)
-      ]
+  it('Should skip both interceptor phases when no route matches', async () => {
+    const onRequest = vi.fn();
+    const onResponse = vi.fn((response: Response) => response);
+    const engine = createMockServer(
+      mock(
+        { interceptors: [http.request.all(onRequest), http.response.all(onResponse)] },
+        { configs: [rest.get('/users', 'ok', { match: { queries: { page: '1' } } })] }
+      )
     );
 
-    expect(queryInterceptor).toBeCalledTimes(1);
-    expect(mutationInterceptor).toBeCalledTimes(0);
-    expect(restInterceptor).toBeCalledTimes(0);
+    for (const path of ['/missing', '/users?page=2']) {
+      const response = await engine.handleRequest(new Request(`http://localhost${path}`));
+
+      expect(response.status).toBe(404);
+    }
+
+    expect(onRequest).not.toHaveBeenCalled();
+    expect(onResponse).not.toHaveBeenCalled();
   });
 
-  it('Should not call response interceptors', async () => {
-    const responseInterceptor = vi.fn();
-
-    await callHttpRequestInterceptors(
-      {
-        request: createRequest({}),
-        meta: { type: 'rest', method: 'get' }
-      },
-      [rest.response.get(responseInterceptor)]
+  it('Should share matched request fields and context in server, component, handler and response order', async () => {
+    const observed: unknown[] = [];
+    const handlerParams: unknown[] = [];
+    const skipped = vi.fn();
+    const engine = createMockServer(
+      mock(
+        {
+          interceptors: [
+            rest.request.get(skipped),
+            graphql.request.query(skipped),
+            http.request.all(
+              async ({ request, cookies, body, params, queries, context, setDelay }) => {
+                observed.push({
+                  request,
+                  user: request.headers.get('x-user'),
+                  params,
+                  queries,
+                  body,
+                  context: { ...context }
+                });
+                await setDelay(1);
+                context.token = cookies.token;
+              }
+            )
+          ]
+        },
+        {
+          interceptors: [
+            rest.request.all(({ context }) => {
+              context.user = `user-${context.token}`;
+            }),
+            rest.request.post(({ context }) => {
+              context.user = String(context.user).toUpperCase();
+            }),
+            http.response.all((response, { context }) => {
+              response.headers.set('x-user', String(context.user));
+              return response;
+            })
+          ],
+          configs: [
+            rest.post('/users/:id', (params) => {
+              handlerParams.push(params);
+              return Response.json({ user: params.context.user });
+            })
+          ]
+        }
+      )
     );
 
-    expect(responseInterceptor).toBeCalledTimes(0);
-  });
-});
+    for (const token of ['abc', 'xyz']) {
+      const result = await engine.handleRequest(
+        new Request('http://localhost/users/42?tag=one&tag=two', {
+          method: 'POST',
+          headers: {
+            Cookie: `token=${token}`,
+            'X-User': 'Jane',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ name: 'Jane' })
+        })
+      );
 
-describe('callHttpRequestInterceptors: params functions', () => {
-  it('Should correctly get header from request.headers object when use getHeader param', async () => {
-    const request = createRequest({ headers: { name: 'value' } });
-    const interceptor = vi.fn(({ getHeader }) => {
-      expect(getHeader('name')).toBe('value');
-    });
+      expect(observed.at(-1)).toEqual({
+        request: expect.any(Request),
+        user: 'Jane',
+        params: { id: '42' },
+        queries: { tag: ['one', 'two'] },
+        body: { name: 'Jane' },
+        context: {}
+      });
+      expect(handlerParams.at(-1)).not.toHaveProperty('log');
 
-    await callHttpRequestInterceptors(
-      {
-        request,
-        meta: { type: 'rest', method: 'get' }
-      },
-      [rest.request.get(interceptor)]
-    );
+      const user = `USER-${token.toUpperCase()}`;
+      expect(result.headers.get('x-user')).toBe(user);
+      expect(await result.json()).toEqual({ user });
+    }
 
-    expect(interceptor).toBeCalledTimes(1);
-  });
-
-  it('Should correctly get headers as request.headers object when use getHeaders param', async () => {
-    const request = createRequest({ headers: { name: 'value' } });
-    const interceptor = vi.fn(({ getHeaders }) => {
-      expect(getHeaders()).toStrictEqual({ name: 'value' });
-    });
-
-    await callHttpRequestInterceptors(
-      {
-        request,
-        meta: { type: 'rest', method: 'get' }
-      },
-      [rest.request.get(interceptor)]
-    );
-
-    expect(interceptor).toBeCalledTimes(1);
-  });
-
-  it('Should correctly get cookie from request.cookies object when use getCookie param', async () => {
-    const request = createRequest({ cookies: { name: 'value' } });
-    const interceptor = vi.fn(({ getCookie }) => {
-      expect(getCookie('name')).toBe('value');
-    });
-
-    await callHttpRequestInterceptors(
-      {
-        request,
-        meta: { type: 'rest', method: 'get' }
-      },
-      [rest.request.get(interceptor)]
-    );
-
-    expect(interceptor).toBeCalledTimes(1);
-  });
-
-  it('Should correctly provide params', async () => {
-    const request = createRequest({});
-    const interceptor = vi.fn();
-
-    await callHttpRequestInterceptors(
-      {
-        request,
-        meta: { type: 'rest', method: 'get' }
-      },
-      [rest.request.get(interceptor)]
-    );
-
-    const params = interceptor.mock.calls[0][0];
-    expect(params.request).toBe(request);
-    expect(typeof params.setDelay).toBe('function');
+    expect(skipped).not.toHaveBeenCalled();
   });
 });

@@ -80,7 +80,12 @@ describe('createMockServer', () => {
     const result = engine.handleRequest(request);
 
     expectTypeOf(result).toEqualTypeOf<Promise<Response>>();
-    expect(await result).toBe(response);
+    const actual = await result;
+    expect(actual).not.toBe(response);
+    expect(actual.status).toBe(201);
+    expect(await actual.text()).toBe('created');
+    expect(actual.headers.get('access-control-allow-origin')).toBe('*');
+    expect(response.headers.has('access-control-allow-origin')).toBe(false);
   });
 
   it('Should isolate context and changes to a discarded response', async () => {

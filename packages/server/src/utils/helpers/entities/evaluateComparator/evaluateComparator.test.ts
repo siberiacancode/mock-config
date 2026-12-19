@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Comparators } from './resolveEntityValues';
+import type { Comparators } from './evaluateComparator';
 
 import { createComparator } from '../createComparator/createComparator';
-import { resolveEntityValues } from './resolveEntityValues';
+import { evaluateComparator } from './evaluateComparator';
 
 const resolve = (name: keyof Comparators, actual: unknown, expected?: unknown) =>
-  resolveEntityValues({
+  evaluateComparator({
     actual,
     comparator: createComparator((actualValue, comparators) =>
       (comparators[name] as (actual: unknown, expected: unknown) => boolean)(actualValue, expected)
     )
   });
 
-describe('resolveEntityValues', () => {
+describe('evaluateComparator', () => {
   it('Should pass actual value and comparators to the comparator', () => {
     const comparator = vi.fn();
 
-    resolveEntityValues({ actual: 'primitive', comparator: createComparator(comparator) });
+    evaluateComparator({ actual: 'primitive', comparator: createComparator(comparator) });
 
     expect(comparator).toBeCalledTimes(1);
     expect(comparator).toBeCalledWith(
@@ -28,10 +28,10 @@ describe('resolveEntityValues', () => {
 
   it('Should return the comparator result', () => {
     expect(
-      resolveEntityValues({ actual: 'primitive', comparator: createComparator(() => true) })
+      evaluateComparator({ actual: 'primitive', comparator: createComparator(() => true) })
     ).toBe(true);
     expect(
-      resolveEntityValues({ actual: 'primitive', comparator: createComparator(() => false) })
+      evaluateComparator({ actual: 'primitive', comparator: createComparator(() => false) })
     ).toBe(false);
   });
 

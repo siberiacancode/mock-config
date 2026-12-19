@@ -1,5 +1,3 @@
-import type { Request } from 'express';
-
 import type { RestMethod } from './rest';
 import type { MaybePromise } from './utils';
 

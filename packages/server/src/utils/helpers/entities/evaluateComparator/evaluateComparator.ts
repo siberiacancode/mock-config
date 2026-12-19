@@ -148,10 +148,10 @@ const comparators = {
 
 export type Comparators = typeof comparators;
 
-interface ResolveEntityValuesParams {
+interface EvaluateComparatorParams {
   actual: unknown;
   comparator: Comparator;
 }
 
-export const resolveEntityValues = ({ actual, comparator }: ResolveEntityValuesParams) =>
+export const evaluateComparator = ({ actual, comparator }: EvaluateComparatorParams) =>
   comparator(actual, comparators);

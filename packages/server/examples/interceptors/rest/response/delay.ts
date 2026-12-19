@@ -1,11 +1,11 @@
-import { http, mock, rest, startMockServer } from 'mock-config-server';
+import { createMockServer, http, mock, nodeAdapter, rest } from 'mock-config-server';
 
 export const mockServerConfig = mock(
   {
     interceptors: [
-      http.response.all(async (data, params) => {
+      http.response.all(async (response, params) => {
         await params.setDelay(1000);
-        return data;
+        return response;
       })
     ]
   },
@@ -14,4 +14,7 @@ export const mockServerConfig = mock(
   }
 );
 
-startMockServer(mockServerConfig);
+const engine = createMockServer(mockServerConfig);
+const server = nodeAdapter(engine);
+
+server.listen(3000);

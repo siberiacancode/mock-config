@@ -66,9 +66,9 @@ import { http, mock } from 'mock-config-server';
 
 const mockServerConfig = mock({
   interceptors: [
-    http.response.all((data, { setHeader }) => {
-      setHeader('x-mock-server', 'true');
-      return data;
+    http.response.all((response) => {
+      response.headers.set('x-mock-server', 'true');
+      return response;
     })
   ]
 });

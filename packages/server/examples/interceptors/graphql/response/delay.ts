@@ -3,9 +3,9 @@ import { graphql, http, mock, startMockServer } from 'mock-config-server';
 export const mockServerConfig = mock(
   {
     interceptors: [
-      http.response.all(async (data, params) => {
+      http.response.all(async (response, params) => {
         await params.setDelay(1000);
-        return data;
+        return response;
       })
     ]
   },

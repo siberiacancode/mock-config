@@ -5,11 +5,11 @@ import type {
   PlainObject
 } from '@/utils/types';
 
-import { isComparator, resolveEntityValues } from '@/utils/helpers';
+import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
-export const isGraphqlTransportWsRequestMatchedByEntities = (
+export const isGraphqlTransportWsRequestMatched = (
   variables: PlainObject | null | undefined,
   entities: GraphqlTransportWsRequestArtifact['config']['entities']
 ) => {
@@ -22,6 +22,6 @@ export const isGraphqlTransportWsRequestMatchedByEntities = (
       ? valueOrComparator
       : equals(valueOrComparator);
 
-    return resolveEntityValues({ actual: variables, comparator });
+    return evaluateComparator({ actual: variables, comparator });
   });
 };

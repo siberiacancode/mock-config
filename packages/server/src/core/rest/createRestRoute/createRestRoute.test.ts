@@ -190,7 +190,6 @@ describe('createRestRoutes: interceptors', () => {
     const serverResponseInterceptor = vi.fn((data) => data);
 
     const server = createServer({
-      // ✅ important: server request interceptors are called by middleware, not by route
       interceptors: [restInterceptors.response.post(serverResponseInterceptor)],
       rest: {
         interceptors: [
@@ -233,15 +232,10 @@ describe('createRestRoutes: interceptors', () => {
     );
   });
 
-  it('Should not send data when a response interceptor has already sent the response', async () => {
+  it('Should send the replacement Response from an interceptor', async () => {
     const server = createServer({
       rest: {
-        interceptors: [
-          restInterceptors.response.get((data, { response }) => {
-            response.send('from interceptor');
-            return data;
-          })
-        ],
+        interceptors: [restInterceptors.response.get(() => new Response('from interceptor'))],
         configs: [
           {
             path: '/users',

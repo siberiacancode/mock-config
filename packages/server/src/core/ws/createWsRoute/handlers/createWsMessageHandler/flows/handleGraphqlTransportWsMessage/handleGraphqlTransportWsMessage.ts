@@ -16,7 +16,7 @@ import { parseGraphQLQuery, sleep } from '@/utils/helpers';
 import type { WsHandlerContext } from '../../../types';
 
 import {
-  isGraphqlTransportWsRequestMatchedByEntities,
+  isGraphqlTransportWsRequestMatched,
   matchGraphqlTransportWsRequestArtifacts,
   sendGraphqlTransportWsComplete,
   sendGraphqlTransportWsData
@@ -86,7 +86,7 @@ export const handleGraphqlTransportWsMessage = async ({
       operationName: query.operationName
     }
   }).find(({ config }) =>
-    isGraphqlTransportWsRequestMatchedByEntities(input.payload.variables, config.entities)
+    isGraphqlTransportWsRequestMatched(input.payload.variables, config.entities)
   );
 
   if (!matchedArtifact) return;

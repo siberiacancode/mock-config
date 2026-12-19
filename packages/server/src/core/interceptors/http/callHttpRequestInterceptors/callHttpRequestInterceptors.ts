@@ -1,5 +1,3 @@
-import type { Request } from 'express';
-
 import type {
   HttpInterceptorMeta,
   HttpRequestInterceptor,
@@ -10,40 +8,12 @@ import type {
 
 import { callRequestLogger } from '@/core/logger';
 import { INTERCEPTOR_NAME } from '@/utils/constants';
-import { sleep } from '@/utils/helpers';
-
-interface CallHttpRequestInterceptorsParams {
-  meta: HttpInterceptorMeta;
-  request: Request;
-}
 
 export const callHttpRequestInterceptors = async (
-  { meta, request }: CallHttpRequestInterceptorsParams,
+  meta: HttpInterceptorMeta,
+  params: Omit<HttpRequestInterceptorHandlerParams, 'log'>,
   interceptors: Interceptor[]
 ) => {
-  const getHeader: HttpRequestInterceptorHandlerParams['getHeader'] = (field) =>
-    request.headers[field];
-  const getHeaders: HttpRequestInterceptorHandlerParams['getHeaders'] = () => request.headers;
-
-  const getCookie: HttpRequestInterceptorHandlerParams['getCookie'] = (name) =>
-    request.cookies[name];
-
-  const log: HttpRequestInterceptorHandlerParams['log'] = (logger) =>
-    callRequestLogger({ logger, request });
-
-  const setDelay: HttpRequestInterceptorHandlerParams['setDelay'] = async (delay) => {
-    await sleep(delay);
-  };
-
-  const requestInterceptorFnParams: HttpRequestInterceptorHandlerParams = {
-    request,
-    setDelay,
-    getHeader,
-    getHeaders,
-    getCookie,
-    log
-  };
-
   const interceptorNames: InterceptorName[] = [
     'http.request.all',
     ...(meta.type === 'rest' ? (['rest.request.all', `rest.request.${meta.method}`] as const) : []),
@@ -57,7 +27,10 @@ export const callHttpRequestInterceptors = async (
       interceptorNames.includes(interceptor[INTERCEPTOR_NAME])
   );
 
-  for (const requestInterceptor of requestInterceptors) {
-    await requestInterceptor(requestInterceptorFnParams);
+  const log: HttpRequestInterceptorHandlerParams['log'] = (logger) =>
+    callRequestLogger({ logger, meta, requestFields: params });
+
+  for (const interceptor of requestInterceptors) {
+    await interceptor({ ...params, log });
   }
 };

@@ -1,10 +1,10 @@
 import type { RawWsRequestArtifact, WsFrame } from '@/utils/types';
 
-import { isComparator, resolveEntityValues } from '@/utils/helpers';
+import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
-export const isRawRequestMatchedByEntities = (
+export const isRawRequestMatched = (
   frame: WsFrame,
   entities: RawWsRequestArtifact['config']['entities']
 ) => {
@@ -14,7 +14,7 @@ export const isRawRequestMatchedByEntities = (
 
   if (isBinary !== undefined) {
     const comparator = isComparator(isBinary) ? isBinary : equals(isBinary);
-    if (!resolveEntityValues({ actual: frame.isBinary, comparator })) return false;
+    if (!evaluateComparator({ actual: frame.isBinary, comparator })) return false;
   }
 
   return raw?.(frame.raw) ?? true;

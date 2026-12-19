@@ -9,14 +9,10 @@ import type {
   RestRequestArtifact
 } from '@/utils/types';
 
-import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
 import { asyncHandler, normalizeUrl, sleep } from '@/utils/helpers';
 
-import {
-  extractPathParams,
-  isRestRequestMatchedByEntities,
-  matchRestRequestArtifacts
-} from './helpers';
+import { interceptExpressRequest } from '../../../server/startMockServer/interceptExpressRequest';
+import { extractPathParams, isRestRequestMatched, matchRestRequestArtifacts } from './helpers';
 
 interface CreateRestRoutesParams {
   restRequestArtifacts: RestRequestArtifact[];
@@ -32,11 +28,6 @@ export const createRestRoute = ({
   server.use(
     asyncHandler(async (request, response, next) => {
       const requestMethod = request.method.toLowerCase() as RestMethod;
-      await callHttpRequestInterceptors(
-        { request, meta: { type: 'rest', method: requestMethod } },
-        serverInterceptors
-      );
-
       const previousParams = { ...request.params };
 
       const requestPath = normalizeUrl(request.path);
@@ -52,7 +43,7 @@ export const createRestRoute = ({
 
       const matchedRouteConfig = matchedRequestArtifacts.find((artifact) => {
         request.params = extractPathParams(artifact, requestPath);
-        return isRestRequestMatchedByEntities(request, artifact.match);
+        return isRestRequestMatched(request, artifact.match);
       });
 
       if (!matchedRouteConfig) {
@@ -60,9 +51,12 @@ export const createRestRoute = ({
         return next();
       }
 
-      await callHttpRequestInterceptors(
-        { request, meta: { type: 'rest', method: requestMethod } },
-        matchedRouteConfig.componentInterceptors ?? []
+      const sendInterceptedResponse = await interceptExpressRequest(
+        request,
+        { type: 'rest', method: requestMethod },
+        serverInterceptors,
+        matchedRouteConfig.componentInterceptors,
+        matchedRouteConfig.match
       );
 
       if (matchedRouteConfig.settings?.status) {
@@ -121,19 +115,6 @@ export const createRestRoute = ({
         return;
       }
 
-      const data = await callHttpResponseInterceptors(
-        {
-          data: resolvedData,
-          request,
-          response,
-          meta: { type: 'rest', method: requestMethod }
-        },
-        {
-          componentInterceptors: matchedRouteConfig.componentInterceptors,
-          serverInterceptors
-        }
-      );
-
       if (matchedRouteConfig.settings?.delay) {
         await sleep(matchedRouteConfig.settings.delay);
       }
@@ -142,10 +123,12 @@ export const createRestRoute = ({
         return;
       }
 
+      if (sendInterceptedResponse) return sendInterceptedResponse(response, resolvedData);
+
       if (response.getHeader('content-type')) {
-        return response.send(data);
+        return response.send(resolvedData);
       }
 
-      return response.json(data);
+      return response.json(resolvedData);
     })
   );

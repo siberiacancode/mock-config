@@ -1160,7 +1160,6 @@ describe('createGraphQLRoute: interceptors', () => {
     const serverResponseInterceptor = vi.fn((data) => data);
 
     const server = createServer({
-      // ✅ important: server request interceptors are called by middleware, not by route
       interceptors: [graphqlInterceptors.response.query(serverResponseInterceptor)],
       graphql: {
         interceptors: [
@@ -1190,15 +1189,10 @@ describe('createGraphQLRoute: interceptors', () => {
     );
   });
 
-  it('Should not send data when a response interceptor has already sent the response', async () => {
+  it('Should send the replacement Response from an interceptor', async () => {
     const server = createServer({
       graphql: {
-        interceptors: [
-          graphqlInterceptors.response.query((data, { response }) => {
-            response.send('from interceptor');
-            return data;
-          })
-        ],
+        interceptors: [graphqlInterceptors.response.query(() => new Response('from interceptor'))],
         configs: [
           {
             identifier: 'GetUsers',

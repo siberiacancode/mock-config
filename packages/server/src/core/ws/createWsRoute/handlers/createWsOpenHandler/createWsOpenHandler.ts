@@ -4,7 +4,7 @@ import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/in
 
 import type { WsHandlerContext } from '../types';
 
-import { isConnectionRequestMatchedByEntities, sendWsData } from '../../helpers';
+import { isConnectionRequestMatched, sendWsData } from '../../helpers';
 
 interface CreateWsOpenHandlerParams extends WsHandlerContext {
   artifacts: ConnectionWsRequestArtifact[];
@@ -28,7 +28,7 @@ export const createWsOpenHandler =
     await callWsRequestInterceptors({ event, meta, socket, broadcast, send }, serverInterceptors);
 
     const matchedArtifact = artifacts.find((artifact) =>
-      isConnectionRequestMatchedByEntities(handshake, artifact.config.entities)
+      isConnectionRequestMatched(handshake, artifact.config.entities)
     );
 
     if (!matchedArtifact) return;

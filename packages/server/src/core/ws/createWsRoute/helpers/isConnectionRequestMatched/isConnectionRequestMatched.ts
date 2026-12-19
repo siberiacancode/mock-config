@@ -2,11 +2,11 @@ import type { IncomingMessage } from 'node:http';
 
 import type { ConnectionWsRequestArtifact, Entries } from '@/utils/types';
 
-import { isComparator, resolveEntityValues } from '@/utils/helpers';
+import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
-export const isConnectionRequestMatchedByEntities = (
+export const isConnectionRequestMatched = (
   request: IncomingMessage,
   entities: ConnectionWsRequestArtifact['config']['entities']
 ) => {
@@ -18,7 +18,7 @@ export const isConnectionRequestMatchedByEntities = (
     const actualEntity = request[entityName];
 
     if (isComparator(valueOrComparator)) {
-      return resolveEntityValues({ actual: actualEntity, comparator: valueOrComparator });
+      return evaluateComparator({ actual: actualEntity, comparator: valueOrComparator });
     }
 
     const mappedEntityEntries = Object.entries(valueOrComparator);
@@ -31,7 +31,7 @@ export const isConnectionRequestMatchedByEntities = (
         ? propertyValueOrComparator
         : equals(propertyValueOrComparator);
 
-      return resolveEntityValues({ actual: actualPropertyValue, comparator });
+      return evaluateComparator({ actual: actualPropertyValue, comparator });
     });
   });
 };

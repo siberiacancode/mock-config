@@ -1,8 +1,8 @@
-import type { Request, Response } from 'express';
+import type { Logger, LoggerOptions, LoggerTokens } from '@/utils/types';
 
-import type { Data, Logger, LoggerOptions, LoggerTokens, RestMethod } from '@/utils/types';
+import type { RequestLogParams } from '../helpers';
 
-import { filterTokens, formatTokens } from '../helpers';
+import { filterTokens, formatTokens, requestTokens } from '../helpers';
 
 const DEFAULT_RESPONSE_LOGGER_OPTIONS: LoggerOptions<'response'> = {
   type: true,
@@ -14,49 +14,41 @@ const DEFAULT_RESPONSE_LOGGER_OPTIONS: LoggerOptions<'response'> = {
   data: true
 };
 
-interface CallResponseLoggerParams {
-  data: Data;
+interface CallResponseLoggerParams extends RequestLogParams {
   logger?: Logger<'response'>;
-  request: Request;
   response: Response;
 }
 
-export const callResponseLogger = ({
-  logger,
-  data,
-  request,
-  response
-}: CallResponseLoggerParams) => {
-  const tokens: LoggerTokens<'response'> = {
-    type: 'response',
-    apiType: request.api.type,
-    id: request.id,
-    timestamp: Date.now(),
-    method: request.method.toLowerCase() as RestMethod,
-    url: decodeURI(`${request.protocol}://${request.get('host')}${request.originalUrl}`),
-    ...(request.api.type === 'graphql'
-      ? {
-          graphQLOperationType: request.api.operationType,
-          graphQLOperationName: request.api.operationName ?? null,
-          graphQLQuery: request.api.query,
-          variables: request.api.variables ?? null
-        }
-      : {
-          graphQLOperationType: null,
-          graphQLOperationName: null,
-          graphQLQuery: null,
-          variables: null
-        }),
-    statusCode: response.statusCode,
-    headers: request.headers,
-    cookies: request.cookies,
-    queries: request.query,
-    params: request.params,
-    body: request.body,
-    data
-  };
+const readResponseData = async (response: Response) => {
+  if (!response.body) return;
 
+  const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  // ✅ important: text() waits for the stream to close, which would block delivery of an open event stream.
+  if (type === 'text/event-stream') return;
+
+  const text = await response.clone().text();
+  if (type !== 'application/json' && !type?.endsWith('+json')) return text;
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
+
+export const callResponseLogger = async ({
+  logger,
+  response,
+  ...input
+}: CallResponseLoggerParams) => {
   const options = logger?.options ?? DEFAULT_RESPONSE_LOGGER_OPTIONS;
+  const tokens: LoggerTokens<'response'> = {
+    ...requestTokens(input),
+    type: 'response',
+    timestamp: Date.now(),
+    statusCode: response.status,
+    data: options.data ? await readResponseData(response) : undefined
+  };
 
   const filteredTokens = filterTokens(tokens, options);
 

@@ -5,7 +5,7 @@ import { sleep } from '@/utils/helpers';
 
 import type { WsHandlerContext } from '../types';
 
-import { isErrorRequestMatchedByEntities } from '../../helpers';
+import { isErrorRequestMatched } from '../../helpers';
 
 interface CreateWsErrorHandlerParams extends WsHandlerContext {
   artifacts: ErrorWsRequestArtifact[];
@@ -32,7 +32,7 @@ export const createWsErrorHandler =
     );
 
     const matchedArtifact = artifacts.find((artifact) =>
-      isErrorRequestMatchedByEntities(error, artifact.config.entities)
+      isErrorRequestMatched(error, artifact.config.entities)
     );
 
     if (!matchedArtifact) return;

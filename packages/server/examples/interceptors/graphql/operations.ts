@@ -2,26 +2,29 @@ import type { HttpRequestInterceptorHandlerParams } from 'mock-config-server';
 
 import { graphql, mock, startMockServer } from 'mock-config-server';
 
-const onRequest = (params: HttpRequestInterceptorHandlerParams) => {
-  console.log('GraphQL request:', params.request.api.type);
+const onRequest = (operation: string) => (params: HttpRequestInterceptorHandlerParams) => {
+  console.log(`GraphQL ${operation} request:`, params.request.method);
 };
 
-const onResponse = (data: unknown) => {
-  console.log('GraphQL response:', data);
-  return data;
+const onResponse = (operation: string) => (response: Response) => {
+  console.log(`GraphQL ${operation} response:`, response.status);
+  return response;
 };
 
 export const mockServerConfig = mock({
   baseUrl: '/graphql',
   interceptors: [
-    graphql.request.all(onRequest),
-    graphql.request.query(onRequest),
-    graphql.request.mutation(onRequest),
-    graphql.request.subscription(() => console.log('Subscription request')),
-    graphql.response.all(onResponse),
-    graphql.response.query(onResponse),
-    graphql.response.mutation(onResponse),
-    graphql.response.subscription(onResponse)
+    graphql.request.all(onRequest('all')),
+    graphql.request.query(onRequest('query')),
+    graphql.request.mutation(onRequest('mutation')),
+    graphql.request.subscription(() => console.log('GraphQL subscription request')),
+    graphql.response.all(onResponse('all')),
+    graphql.response.query(onResponse('query')),
+    graphql.response.mutation(onResponse('mutation')),
+    graphql.response.subscription((data) => {
+      console.log('GraphQL subscription response:', data);
+      return data;
+    })
   ],
   configs: [
     graphql.query('GetItem', { data: { item: { id: 1 } } }),
