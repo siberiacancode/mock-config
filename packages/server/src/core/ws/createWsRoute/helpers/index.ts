@@ -1,4 +1,3 @@
-export * from './broadcastWsData/broadcastWsData';
 export * from './calculateGraphqlTransportWsRouteConfigWeight/calculateGraphqlTransportWsRouteConfigWeight';
 export * from './createWsFrame/createWsFrame';
 export * from './isCloseRequestMatched/isCloseRequestMatched';
@@ -10,4 +9,3 @@ export * from './matchGraphqlTransportWsRequestArtifacts/matchGraphqlTransportWs
 export * from './prepareWsRequestArtifacts/prepareWsRequestArtifacts';
 export * from './sendGraphqlTransportWsComplete/sendGraphqlTransportWsComplete';
 export * from './sendGraphqlTransportWsData/sendGraphqlTransportWsData';
-export * from './sendWsData/sendWsData';

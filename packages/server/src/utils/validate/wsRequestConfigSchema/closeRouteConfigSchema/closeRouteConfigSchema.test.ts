@@ -7,48 +7,58 @@ const data = () => ({ ok: true });
 
 describe('closeRouteConfigSchema: entities', () => {
   it('Should pass route config without entities', () => {
-    expect(closeRouteConfigSchema.safeParse({ data }).success).toBe(true);
+    expect(closeRouteConfigSchema.safeParse({ kind: 'ws', type: 'close', data }).success).toBe(
+      true
+    );
   });
 
   it('Should pass supported entities', () => {
     const parseResult = closeRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'close',
       data,
-      entities: { code: 1000, reason: 'normal closure' }
+      match: { code: 1000, reason: 'normal closure' }
     });
     expect(parseResult.success).toBe(true);
   });
 
   it('Should pass comparator entities', () => {
     const parseResult = closeRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'close',
       data,
-      entities: { code: equals(1000) }
+      match: { code: equals(1000) }
     });
     expect(parseResult.success).toBe(true);
   });
 
   it('Should return error on invalid code entity', () => {
     const parseResult = closeRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'close',
       data,
-      entities: { code: '1000' }
+      match: { code: '1000' }
     });
     expect(parseResult.success).toBe(false);
   });
 
   it('Should return error on unsupported entity name', () => {
     const parseResult = closeRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'close',
       data,
-      entities: { message: 'normal closure' }
+      match: { message: 'normal closure' }
     });
     expect(parseResult.success).toBe(false);
   });
 
-  it('Should pass settings with delay', () => {
-    const parseResult = closeRouteConfigSchema.safeParse({ data, settings: { delay: 100 } });
-    expect(parseResult.success).toBe(true);
-  });
-
-  it('Should return error on status in settings', () => {
-    const parseResult = closeRouteConfigSchema.safeParse({ data, settings: { status: 200 } });
+  it('Should return error on settings', () => {
+    const parseResult = closeRouteConfigSchema.safeParse({
+      kind: 'ws',
+      type: 'close',
+      data,
+      settings: { delay: 100 }
+    });
     expect(parseResult.success).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import type { WebSocketServer } from 'ws';
 import { Buffer } from 'node:buffer';
 import { WebSocket } from 'ws';
 
-import type { ApiContext, GraphQLOperationType, RestMethod, WsSocket } from '@/utils/types';
+import type { ApiContext, GraphQLOperationType, RestMethod, WsConnection } from '@/utils/types';
 
 import { getGraphQLInput, parseCookie, parseGraphQLQuery, parseQuery } from '@/utils/helpers';
 
@@ -97,7 +97,7 @@ export const contextMiddleware = (server: Express, { ws }: { ws: WebSocketServer
     // ✅ important:
     // socket fields are connection scoped, so they are assigned once and never mutated by events
     // per event id and timestamp are passed through route params instead
-    const wsSocket = socket as WsSocket;
+    const wsSocket = socket as typeof socket & WsConnection;
     connectionId += 1;
     wsSocket.id = connectionId;
     wsSocket.timestamp = Date.now();

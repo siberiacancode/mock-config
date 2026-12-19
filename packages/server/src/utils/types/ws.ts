@@ -1,6 +1,4 @@
-import type { Buffer } from 'node:buffer';
-import type { IncomingMessage } from 'node:http';
-import type { WebSocket } from 'ws';
+import type { Cookies } from 'cookie';
 
 import type { WsEventContext } from './context';
 import type {
@@ -9,7 +7,8 @@ import type {
   WsCloseReasonEntity,
   WsErrorCodeEntity,
   WsErrorMessageEntity,
-  WsIsBinaryEntity
+  WsIsBinaryEntity,
+  WsRawEntity
 } from './entities';
 import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
 import type { GraphqlTransportWsRouteConfig } from './graphql-transport-ws';
@@ -17,16 +16,26 @@ import type { Interceptor } from './interceptors';
 import type { MaybePromise } from './utils';
 import type { Data } from './values';
 
-/* shared */
+export interface WsTransport {
+  close: (code?: number, reason?: string) => void;
+  send: (message: string | Uint8Array) => void;
+}
 
-// ✅ important:
-// @types/ws exports WebSocket via `export =`, so `declare module 'ws'` cannot reach the
-// instance type — connection scoped fields are declared here and cast once in createWsRoute
-export interface WsSocket extends WebSocket {
+export interface WsConnection {
+  close: WsTransport['close'];
   context: Record<string, any>;
   id: number;
   timestamp: number;
+  send: (data: unknown) => void;
 }
+
+export interface WsConnectionEvents {
+  onClose: (code: number, reason: string) => Promise<void>;
+  onError: (error: Error) => Promise<void>;
+  onMessage: (message: string | Uint8Array) => Promise<void>;
+}
+
+export type Broadcast = (data: unknown) => void;
 
 export type WsEvent = 'close' | 'error' | 'message' | 'open';
 export type WsMessageType = 'graphql-ws' | 'raw';
@@ -37,7 +46,7 @@ export interface WsSettings {
 
 export interface WsFrameBinary {
   isBinary: true;
-  raw: Buffer;
+  raw: Uint8Array;
 }
 export interface WsFrameText {
   isBinary: false;
@@ -59,126 +68,62 @@ export type WsConnectionEntitiesByEntityName = {
 };
 
 export interface WsConnectionParams {
+  broadcast: Broadcast;
+  connection: WsConnection;
+  cookies: Cookies;
   event: WsEventContext;
-  handshake: IncomingMessage;
-  socket: WsSocket;
-  broadcast: <Response = unknown>(response: Response) => void;
-  send: <Response = unknown>(response: Response) => void;
+  queries: Record<string, string | string[]>;
+  request: Request;
   setDelay: (delay: number) => Promise<void>;
 }
-export type WsConnectionDataResponse = (params: WsConnectionParams) => MaybePromise<Data>;
 
-export interface WsConnectionRouteConfig {
-  data: WsConnectionDataResponse;
-  entities?: WsConnectionEntitiesByEntityName;
-}
-interface WsConnectionRequestConfig {
-  routes: WsConnectionRouteConfig[];
-  type: 'connection';
-}
-export interface ConnectionWsRequestArtifact extends BaseWsRequestArtifact {
-  config: WsConnectionRouteConfig;
-  type: 'connection';
+export type WsMessageParams = WsConnectionParams & WsFrame;
+
+export interface WsCloseParams extends WsConnectionParams {
+  code: number;
+  reason: string;
 }
 
-/* message */
-
-export type WsRawEntity = (raw: string | Buffer) => boolean;
+export interface WsErrorParams extends WsConnectionParams {
+  error: Error;
+}
 
 export interface WsRawEntitiesByEntityName {
   isBinary?: WsIsBinaryEntity;
   raw?: WsRawEntity;
 }
 
-export type WsMessageParams = WsFrame & {
-  event: WsEventContext;
-  handshake: IncomingMessage;
-  broadcast: <Response = unknown>(response: Response) => void;
-  socket: WsSocket;
-  send: <Response = unknown>(response: Response) => void;
-  setDelay: (delay: number) => Promise<void>;
-};
-export type WsRawDataResponse = (params: WsMessageParams) => MaybePromise<Data>;
-
-export interface WsRawRouteConfig {
-  data: WsRawDataResponse;
-  entities?: WsRawEntitiesByEntityName;
-  settings?: WsSettings;
-}
-interface WsRawRequestConfig {
-  routes: WsRawRouteConfig[];
-  type: 'raw';
-}
-export interface RawWsRequestArtifact extends BaseWsRequestArtifact {
-  config: WsRawRouteConfig;
-  type: 'raw';
-}
-
-/* error */
-
 export interface WsErrorEntitiesByEntityName {
   code?: WsErrorCodeEntity;
   message?: WsErrorMessageEntity;
 }
-
-export interface WsErrorParams {
-  error: NodeJS.ErrnoException;
-  event: WsEventContext;
-  handshake: IncomingMessage;
-  socket: WsSocket;
-  broadcast: <Response = unknown>(response: Response) => void;
-  send: <Response = unknown>(response: Response) => void;
-  setDelay: (delay: number) => Promise<void>;
-}
-export type WsErrorDataResponse = (params: WsErrorParams) => MaybePromise<Data>;
-
-export interface WsErrorRouteConfig {
-  data: WsErrorDataResponse;
-  entities?: WsErrorEntitiesByEntityName;
-  settings?: WsSettings;
-}
-interface WsErrorRequestConfig {
-  routes: WsErrorRouteConfig[];
-  type: 'error';
-}
-export interface ErrorWsRequestArtifact extends BaseWsRequestArtifact {
-  config: WsErrorRouteConfig;
-  type: 'error';
-}
-
-/* close */
 
 export interface WsCloseEntitiesByEntityName {
   code?: WsCloseCodeEntity;
   reason?: WsCloseReasonEntity;
 }
 
-export interface WsCloseParams {
-  code: number;
-  event: WsEventContext;
-  handshake: IncomingMessage;
-  reason: string;
-  socket: WsSocket;
-  broadcast: <Response = unknown>(response: Response) => void;
-  setDelay: (delay: number) => Promise<void>;
-}
-export type WsCloseDataResponse = (params: WsCloseParams) => MaybePromise<Data>;
-
-export interface WsCloseRouteConfig {
-  data: WsCloseDataResponse;
-  entities?: WsCloseEntitiesByEntityName;
-  settings?: WsSettings;
-}
-interface WsCloseRequestConfig {
-  routes: WsCloseRouteConfig[];
-  type: 'close';
-}
-export interface CloseWsRequestArtifact extends BaseWsRequestArtifact {
-  config: WsCloseRouteConfig;
-  type: 'close';
+interface WsEvents {
+  close: { params: WsCloseParams; match: WsCloseEntitiesByEntityName };
+  connection: { params: WsConnectionParams; match: WsConnectionEntitiesByEntityName };
+  error: { params: WsErrorParams; match: WsErrorEntitiesByEntityName };
+  message: { params: WsMessageParams; match: WsRawEntitiesByEntityName };
 }
 
-/* graphql-ws */
+export type BaseWsRequestConfig<Type extends keyof WsEvents> = {
+  kind: 'ws';
+  match?: WsEvents[Type]['match'];
+  type: Type;
+  data: (params: WsEvents[Type]['params']) => MaybePromise<Data>;
+} & (Type extends 'connection' | 'message' ? { settings?: WsSettings } : {});
+
+export type WsRequestConfig = {
+  [Type in keyof WsEvents]: BaseWsRequestConfig<Type>;
+}[keyof WsEvents];
+
+export type WsArtifacts = {
+  [Type in keyof WsEvents]: (BaseWsRequestConfig<Type> & BaseWsRequestArtifact)[];
+};
 
 export interface GraphqlTransportWsRequestArtifact extends BaseWsRequestArtifact {
   config: GraphqlTransportWsRouteConfig;
@@ -186,24 +131,3 @@ export interface GraphqlTransportWsRequestArtifact extends BaseWsRequestArtifact
   operationType: GraphQLTransportWsOperationType;
   type: 'graphql-ws';
 }
-
-/* unions */
-
-export type WsRouteConfig =
-  | WsCloseRouteConfig
-  | WsConnectionRouteConfig
-  | WsErrorRouteConfig
-  | WsRawRouteConfig;
-
-export type WsRequestConfig =
-  | WsCloseRequestConfig
-  | WsConnectionRequestConfig
-  | WsErrorRequestConfig
-  | WsRawRequestConfig;
-
-export type WsRequestArtifact =
-  | CloseWsRequestArtifact
-  | ConnectionWsRequestArtifact
-  | ErrorWsRequestArtifact
-  | GraphqlTransportWsRequestArtifact
-  | RawWsRequestArtifact;

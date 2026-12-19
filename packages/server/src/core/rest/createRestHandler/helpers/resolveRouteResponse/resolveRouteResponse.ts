@@ -15,7 +15,7 @@ import { responseHelpers } from '../responseHelpers/responseHelpers';
 export const resolveRouteResponse = async (
   request: Request,
   { data, match = {}, settings, componentInterceptors = [] }: RestRequestArtifact,
-  values: Pick<RestParams, 'cookies' | 'params' | 'queries'> & { body?: unknown },
+  values: Pick<RestParams, 'broadcast' | 'cookies' | 'params' | 'queries'> & { body?: unknown },
   serverInterceptors: Interceptor[],
   meta: HttpInterceptorMeta,
   options?: RequestOptions

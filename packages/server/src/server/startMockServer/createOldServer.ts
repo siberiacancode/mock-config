@@ -6,9 +6,9 @@ import { WebSocketServer } from 'ws';
 
 import type {
   GraphQLRequestArtifact,
+  GraphqlTransportWsRequestArtifact,
   MockServerConfig,
-  RestRequestArtifact,
-  WsRequestArtifact
+  RestRequestArtifact
 } from '@/utils/types';
 
 import { createGraphQLRoute, prepareGraphQLRequestArtifacts } from '@/core/graphql';
@@ -34,6 +34,7 @@ import {
 } from '@/utils/helpers';
 import { validateMockServerConfig } from '@/utils/validate';
 
+import { createMockServer } from '../createMockServer/createMockServer';
 import { toFetchRequest } from '../nodeAdapter/helpers';
 
 export const createOldServer = (
@@ -126,19 +127,6 @@ export const createOldServer = (
             });
           });
         }
-
-        const isWs = 'type' in config;
-        if (isWs) {
-          config.routes.forEach((route) => {
-            acc.wsRequestArtifacts.push({
-              baseUrl,
-              type: config.type,
-              config: route,
-              weight: calculateMatchWeight(route.entities),
-              componentInterceptors: component.interceptors
-            } as WsRequestArtifact);
-          });
-        }
       });
 
       return acc;
@@ -146,7 +134,7 @@ export const createOldServer = (
     {
       restRequestArtifacts: [] as RestRequestArtifact[],
       graphQLRequestArtifacts: [] as GraphQLRequestArtifact[],
-      wsRequestArtifacts: [] as WsRequestArtifact[]
+      wsRequestArtifacts: [] as GraphqlTransportWsRequestArtifact[]
     }
   );
 
@@ -192,6 +180,7 @@ export const createOldServer = (
   if (wsRequestArtifacts.length) {
     createWsRoute({
       server: ws,
+      engine: createMockServer(mockServerConfig),
       wsRequestArtifacts: prepareWsRequestArtifacts(wsRequestArtifacts),
       serverInterceptors
     });

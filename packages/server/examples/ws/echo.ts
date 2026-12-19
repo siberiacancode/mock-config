@@ -1,11 +1,11 @@
-import { mock, startMockServer, ws } from 'mock-config-server';
+import { createMockServer, mock, nodeAdapter, ws } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   baseUrl: '/ws',
   configs: [
     ws.connection(() => ({ type: 'connected' })),
-    ws.message((params) => ({ type: 'echo', message: params.raw.toString() }))
+    ws.message(({ raw, connection }) => connection.send(raw))
   ]
 });
 
-startMockServer(mockServerConfig);
+nodeAdapter(createMockServer(mockServerConfig)).listen(7777);

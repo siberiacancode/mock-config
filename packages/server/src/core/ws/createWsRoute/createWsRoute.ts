@@ -1,118 +1,77 @@
 import type { WebSocketServer } from 'ws';
 
 import type {
-  CloseWsRequestArtifact,
-  ConnectionWsRequestArtifact,
-  ErrorWsRequestArtifact,
   GraphqlTransportWsRequestArtifact,
   Interceptor,
-  RawWsRequestArtifact,
-  WsEventContext,
-  WsRequestArtifact,
-  WsSocket
+  MockServerEngine,
+  WsConnection,
+  WsFrameText
 } from '@/utils/types';
 
-import { isPathWithinBaseUrl, sleep, trimTrailingSlashes } from '@/utils/helpers';
+import { callWsRequestInterceptors } from '@/core/interceptors';
+import { getGraphqlTransportWsInput, sleep, trimTrailingSlashes } from '@/utils/helpers';
 
+import { toFetchRequest } from '../../../server/nodeAdapter/helpers';
 import {
-  createWsCloseHandler,
-  createWsErrorHandler,
-  createWsMessageHandler,
-  createWsOpenHandler
-} from './handlers';
-import { broadcastWsData, sendWsData } from './helpers';
+  GRAPHQL_TRANSPORT_WS_META,
+  handleGraphqlTransportWsMessage
+} from './handlers/createWsMessageHandler/flows/handleGraphqlTransportWsMessage/handleGraphqlTransportWsMessage';
 
 interface CreateWsRouteParams {
+  engine: MockServerEngine;
   server: WebSocketServer;
   serverInterceptors?: Interceptor[];
-  wsRequestArtifacts: WsRequestArtifact[];
+  wsRequestArtifacts: GraphqlTransportWsRequestArtifact[];
 }
 
 export const createWsRoute = ({
+  engine,
   server,
   wsRequestArtifacts,
   serverInterceptors = []
 }: CreateWsRouteParams) => {
   let eventId = 0;
-  const createWsEventContext = (): WsEventContext => {
-    eventId += 1;
-    return { id: eventId, timestamp: Date.now() };
-  };
 
-  return server.on('connection', async (rawSocket, handshake) => {
-    const socket = rawSocket as WsSocket;
+  return server.on('connection', (socket, handshake) => {
+    const completedSubscriptionIds = new Set<string>();
+    const request = toFetchRequest(handshake);
+    const events = engine.handleConnection(request, socket);
+    socket.on('close', (code, reason) => events.onClose(code, reason.toString()));
+    socket.on('error', events.onError);
+    const requestPathname = trimTrailingSlashes(new URL(request.url).pathname);
 
-    const context = {
-      handshake,
-      socket,
-      createWsEventContext,
-      serverInterceptors,
-      broadcast: (data: unknown) => broadcastWsData(server, data),
-      send: (data: unknown) => sendWsData(socket, data),
-      setDelay: async (delay: number) => {
-        await sleep(delay);
-      }
-    };
+    socket.on('message', async (data, isBinary) => {
+      if (isBinary) return;
 
-    const requestPathname = trimTrailingSlashes(handshake.url!.split('?')[0]);
+      const raw = data.toString();
+      const input = getGraphqlTransportWsInput(raw);
+      if (!input) return events.onMessage(raw);
 
-    const {
-      connectionArtifacts,
-      graphqlTransportWsArtifacts,
-      rawArtifacts,
-      closeArtifacts,
-      errorArtifacts
-    } = wsRequestArtifacts.reduce(
-      (acc, artifact) => {
-        if (!isPathWithinBaseUrl(requestPathname, artifact.baseUrl)) return acc;
-
-        if (artifact.type === 'connection') acc.connectionArtifacts.push(artifact);
-        if (artifact.type === 'graphql-ws') acc.graphqlTransportWsArtifacts.push(artifact);
-        if (artifact.type === 'raw') acc.rawArtifacts.push(artifact);
-        if (artifact.type === 'close') acc.closeArtifacts.push(artifact);
-        if (artifact.type === 'error') acc.errorArtifacts.push(artifact);
-
-        return acc;
-      },
-      {
-        connectionArtifacts: [] as ConnectionWsRequestArtifact[],
-        graphqlTransportWsArtifacts: [] as GraphqlTransportWsRequestArtifact[],
-        rawArtifacts: [] as RawWsRequestArtifact[],
-        closeArtifacts: [] as CloseWsRequestArtifact[],
-        errorArtifacts: [] as ErrorWsRequestArtifact[]
-      }
-    );
-
-    // ✅ important:
-    // listeners are attached right away so no early frame is lost, but every event waits for the
-    // connection handler — otherwise a slow connection reply lands after a message or close reply.
-    // a failed connection handler still surfaces below, it just does not block the events after it
-    const openPromise = createWsOpenHandler({ ...context, artifacts: connectionArtifacts })();
-    const opened = openPromise.catch(() => {});
-    const afterOpen =
-      <Args extends unknown[]>(handler: (...args: Args) => Promise<void>) =>
-      async (...args: Args) => {
-        await opened;
-        await handler(...args);
+      const frame: WsFrameText = { isBinary: false, raw };
+      const params = {
+        event: { id: ++eventId, timestamp: Date.now() },
+        connection: socket as typeof socket & WsConnection,
+        request,
+        cookies: handshake.cookies,
+        queries: handshake.queries,
+        broadcast: handshake.context.broadcast,
+        setDelay: sleep,
+        frame
       };
 
-    socket.on(
-      'message',
-      afterOpen(
-        createWsMessageHandler({
-          ...context,
-          completedSubscriptionIds: new Set<string>(),
-          graphqlTransportWsArtifacts,
-          rawArtifacts,
-          requestPathname
-        })
-      )
-    );
-
-    socket.on('close', afterOpen(createWsCloseHandler({ ...context, artifacts: closeArtifacts })));
-
-    socket.on('error', afterOpen(createWsErrorHandler({ ...context, artifacts: errorArtifacts })));
-
-    await openPromise;
+      await callWsRequestInterceptors(
+        { ...params, meta: GRAPHQL_TRANSPORT_WS_META },
+        serverInterceptors
+      );
+      await handleGraphqlTransportWsMessage({
+        ...params,
+        serverInterceptors,
+        completedSubscriptionIds,
+        artifacts: wsRequestArtifacts,
+        requestPathname,
+        input,
+        raw
+      });
+    });
   });
 };

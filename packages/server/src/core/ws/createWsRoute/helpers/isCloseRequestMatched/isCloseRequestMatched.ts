@@ -1,4 +1,4 @@
-import type { CloseWsRequestArtifact, Entries, WsCloseParams } from '@/utils/types';
+import type { Entries, WsCloseEntitiesByEntityName, WsCloseParams } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
@@ -6,11 +6,11 @@ import { equals } from '../../../../entities';
 
 export const isCloseRequestMatched = (
   close: Pick<WsCloseParams, 'code' | 'reason'>,
-  entities: CloseWsRequestArtifact['config']['entities']
+  match: WsCloseEntitiesByEntityName | undefined
 ) => {
-  if (!entities) return true;
+  if (!match) return true;
 
-  const entityEntries = Object.entries(entities) as Entries<Required<typeof entities>>;
+  const entityEntries = Object.entries(match) as Entries<Required<typeof match>>;
 
   return entityEntries.every(([entityName, valueOrComparator]) => {
     const actualEntity = close[entityName];

@@ -1,13 +1,17 @@
-import { mock, startMockServer, ws } from 'mock-config-server';
+import { createMockServer, mock, nodeAdapter, ws } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   baseUrl: '/ws',
   configs: [
-    ws.message({
-      match: { isBinary: false, raw: (raw) => raw === 'ping' },
-      handler: () => ({ type: 'pong' })
+    ws.message(({ raw, isBinary, connection, broadcast }) => {
+      if (!isBinary && raw === 'ping') {
+        connection.send('pong');
+        return;
+      }
+
+      broadcast(raw);
     })
   ]
 });
 
-startMockServer(mockServerConfig);
+nodeAdapter(createMockServer(mockServerConfig)).listen(7777);

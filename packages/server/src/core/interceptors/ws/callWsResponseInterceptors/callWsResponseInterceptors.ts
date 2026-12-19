@@ -2,29 +2,12 @@ import type {
   Data,
   Interceptor,
   InterceptorName,
-  WsCloseParams,
-  WsEventContext,
-  WsFrame,
   WsInterceptorMeta,
   WsResponseInterceptor,
-  WsResponseInterceptorHandlerParams,
-  WsSocket
+  WsResponseInterceptorHandlerParams
 } from '@/utils/types';
 
 import { INTERCEPTOR_NAME } from '@/utils/constants';
-import { sleep } from '@/utils/helpers';
-
-interface CallWsResponseInterceptorsParams {
-  code?: WsCloseParams['code'];
-  data: Data;
-  event: WsEventContext;
-  frame?: WsFrame;
-  meta: WsInterceptorMeta;
-  reason?: WsCloseParams['reason'];
-  socket: WsSocket;
-  broadcast: (data: unknown) => void;
-  send: (data: unknown) => void;
-}
 
 interface CallWsResponseInterceptors {
   componentInterceptors?: Interceptor[];
@@ -33,33 +16,12 @@ interface CallWsResponseInterceptors {
 
 export const callWsResponseInterceptors = async (
   {
-    code,
-    data,
-    event,
-    frame,
     meta,
-    reason,
-    socket,
-    broadcast,
-    send
-  }: CallWsResponseInterceptorsParams,
+    data,
+    ...params
+  }: WsResponseInterceptorHandlerParams & { meta: WsInterceptorMeta; data: Data },
   { componentInterceptors = [], serverInterceptors = [] }: CallWsResponseInterceptors
 ) => {
-  const setDelay: WsResponseInterceptorHandlerParams['setDelay'] = async (delay) => {
-    await sleep(delay);
-  };
-
-  const responseInterceptorFnParams: WsResponseInterceptorHandlerParams = {
-    code,
-    frame,
-    event,
-    reason,
-    setDelay,
-    socket,
-    send,
-    broadcast
-  };
-
   let updatedData = data;
 
   const interceptorNames: InterceptorName[] = [
@@ -79,7 +41,7 @@ export const callWsResponseInterceptors = async (
   );
 
   for (const responseInterceptor of responseInterceptors) {
-    updatedData = await responseInterceptor(updatedData, responseInterceptorFnParams);
+    updatedData = await responseInterceptor(updatedData, params);
   }
   return updatedData;
 };

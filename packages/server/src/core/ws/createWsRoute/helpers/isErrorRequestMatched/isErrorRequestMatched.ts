@@ -1,16 +1,16 @@
-import type { Entries, ErrorWsRequestArtifact, WsErrorParams } from '@/utils/types';
+import type { Entries, WsErrorEntitiesByEntityName } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
 import { equals } from '../../../../entities';
 
 export const isErrorRequestMatched = (
-  error: WsErrorParams['error'],
-  entities: ErrorWsRequestArtifact['config']['entities']
+  error: Error & { code?: string },
+  match: WsErrorEntitiesByEntityName | undefined
 ) => {
-  if (!entities) return true;
+  if (!match) return true;
 
-  const entityEntries = Object.entries(entities) as Entries<Required<typeof entities>>;
+  const entityEntries = Object.entries(match) as Entries<Required<typeof match>>;
 
   return entityEntries.every(([entityName, valueOrComparator]) => {
     const actualEntity = error[entityName];

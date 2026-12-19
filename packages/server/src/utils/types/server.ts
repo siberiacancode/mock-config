@@ -6,7 +6,7 @@ import type { GraphqlTransportWsRequestConfig } from './graphql-transport-ws';
 import type { Interceptor } from './interceptors';
 import type { RestRequestConfig } from './rest';
 import type { MaybePromise } from './utils';
-import type { WsRequestConfig } from './ws';
+import type { WsConnectionEvents, WsRequestConfig, WsTransport } from './ws';
 
 interface StaticPathObject {
   path: `/${string}`;
@@ -42,6 +42,7 @@ export interface RequestOptions {
 }
 
 export interface MockServerEngine {
+  handleConnection: (request: Request, transport: WsTransport) => WsConnectionEvents;
   handleRequest: (request: Request, options?: RequestOptions) => Promise<Response>;
 }
 

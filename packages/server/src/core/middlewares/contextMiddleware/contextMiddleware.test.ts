@@ -7,7 +7,7 @@ import supertest from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 
-import type { WsSocket } from '@/utils/types';
+import type { WsConnection } from '@/utils/types';
 
 import { contextMiddleware } from './contextMiddleware';
 
@@ -97,7 +97,7 @@ describe('contextMiddleware: socket context', () => {
     const connectionPromise = once(ws, 'connection');
     const client = new WebSocket(`ws://127.0.0.1:${(ws.address() as AddressInfo).port}`);
     clients.push(client);
-    const [socket] = (await connectionPromise) as [WsSocket];
+    const [socket] = (await connectionPromise) as [WebSocket & WsConnection];
     // ✅ important: server connection event fires while the client is still CONNECTING,
     // closing it at that point throws "WebSocket was closed before the connection was established"
     await once(client, 'open');

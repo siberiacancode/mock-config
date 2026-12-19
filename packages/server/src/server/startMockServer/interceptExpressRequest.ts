@@ -26,6 +26,7 @@ export const interceptExpressRequest = async (
       body: request.method === 'GET' || request.method === 'HEAD' ? undefined : body
     }),
     context: request.context,
+    broadcast: request.context.broadcast,
     cookies: request.cookies,
     params: request.params,
     queries: request.queries,

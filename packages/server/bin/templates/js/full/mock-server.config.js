@@ -46,7 +46,7 @@ export default mock(
       ws.connection(() => ({ message: `${new Date().toISOString()} Hello from server` })),
       ws.message(async (params) => {
         await params.setDelay(200);
-        params.send({ ok: true });
+        params.connection.send({ ok: true });
       })
     ]
   }

@@ -1,9 +1,7 @@
-import type { WebSocket } from 'ws';
-
-import type { GraphqlTransportWsExecutionResult } from '@/utils/types';
+import type { GraphqlTransportWsExecutionResult, WsConnection } from '@/utils/types';
 
 export const sendGraphqlTransportWsData = (
-  socket: WebSocket,
+  socket: WsConnection,
   id: string,
   payload: GraphqlTransportWsExecutionResult
 ) => {

@@ -1,15 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { WsFrame, WsSocket } from '@/utils/types';
+import type { WsFrame } from '@/utils/types';
 
 import { graphql, ws } from '@/core/interceptors';
 
 import { callWsResponseInterceptors } from './callWsResponseInterceptors';
 
-const socket = {} as WsSocket;
+const connection = { id: 1, timestamp: Date.now(), context: {}, send: vi.fn(), close: vi.fn() };
 const wsEventContext = { id: 1, timestamp: Date.now() };
 const broadcast = vi.fn();
-const send = vi.fn();
+const context = {
+  connection,
+  request: new Request('http://localhost'),
+  cookies: {},
+  queries: {},
+  broadcast,
+  setDelay: vi.fn()
+};
 
 const frame: WsFrame = {
   isBinary: false,
@@ -27,9 +34,7 @@ describe('callWsResponseInterceptors: order of calls', () => {
           event: wsEventContext,
           data: '',
           meta: { type: 'ws', event: 'open' },
-          socket,
-          broadcast,
-          send
+          ...context
         },
         {}
       )
@@ -43,9 +48,7 @@ describe('callWsResponseInterceptors: order of calls', () => {
           event: wsEventContext,
           data: '',
           meta: { type: 'ws', event: 'open' },
-          socket,
-          broadcast,
-          send
+          ...context
         },
         {
           componentInterceptors: [ws.response.open(componentInterceptor)],
@@ -72,9 +75,7 @@ describe('callWsResponseInterceptors: interceptors filtering', () => {
         event: wsEventContext,
         data: { key: 'value' },
         meta: { type: 'ws', event: 'close' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       {
         componentInterceptors: [
@@ -98,9 +99,7 @@ describe('callWsResponseInterceptors: interceptors filtering', () => {
         event: wsEventContext,
         data: { key: 'value' },
         meta: { type: 'ws', event: 'message', messageType: 'graphql-ws' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       { componentInterceptors: [graphql.response.subscription(subscriptionInterceptor)] }
     );
@@ -119,9 +118,7 @@ describe('callWsResponseInterceptors: params functions', () => {
         data: { key: 'value' },
         meta: { type: 'ws', event: 'message', messageType: 'raw' },
         frame,
-        socket,
-        broadcast,
-        send
+        ...context
       },
       { componentInterceptors: [ws.response.message(interceptor)] }
     );
@@ -139,9 +136,7 @@ describe('callWsResponseInterceptors: params functions', () => {
         meta: { type: 'ws', event: 'close' },
         code: 1000,
         reason: 'normal closure',
-        socket,
-        broadcast,
-        send
+        ...context
       },
       { componentInterceptors: [ws.response.close(interceptor)] }
     );
@@ -160,9 +155,7 @@ describe('callWsResponseInterceptors: params functions', () => {
         event: wsEventContext,
         data: { key: 'value' },
         meta: { type: 'ws', event: 'open' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       { componentInterceptors: [ws.response.open(interceptor)] }
     );
@@ -170,9 +163,7 @@ describe('callWsResponseInterceptors: params functions', () => {
     expect(interceptor).toHaveBeenCalledWith(
       { key: 'value' },
       expect.objectContaining({
-        socket,
-        send,
-        broadcast,
+        ...context,
         setDelay: expect.any(Function)
       })
     );
@@ -186,9 +177,7 @@ describe('callWsResponseInterceptors: params functions', () => {
         event: wsEventContext,
         data: { ok: true },
         meta: { type: 'ws', event: 'message', messageType: 'raw' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       { componentInterceptors: [ws.response.raw(rawInterceptor)] }
     );
@@ -198,9 +187,7 @@ describe('callWsResponseInterceptors: params functions', () => {
         event: wsEventContext,
         data: { ok: true },
         meta: { type: 'ws', event: 'message', messageType: 'graphql-ws' },
-        socket,
-        broadcast,
-        send
+        ...context
       },
       { componentInterceptors: [ws.response.raw(rawInterceptor)] }
     );
