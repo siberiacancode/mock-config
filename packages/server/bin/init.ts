@@ -1,9 +1,9 @@
 import color from 'ansi-colors';
 import prompts from 'prompts';
 
-import type { MockServerCliArgv } from '@/utils/types';
-
 import { baseUrlSchema, portSchema, staticPathSchema } from '@/utils/validate';
+
+import type { MockServerCliArgv } from './types';
 
 import { createTemplate } from './helpers';
 

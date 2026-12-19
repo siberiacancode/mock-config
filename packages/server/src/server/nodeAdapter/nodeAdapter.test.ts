@@ -1,5 +1,9 @@
+import type { AddressInfo } from 'node:net';
+
+import { once } from 'node:events';
+import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createMockServer, mock, rest } from '../../index';
 import { nodeAdapter } from './nodeAdapter';
@@ -59,6 +63,85 @@ describe('nodeAdapter', () => {
     expect(response.text).toBe('id,name\n1,John');
   });
 
+  it.each([
+    ['gzip', gzipSync],
+    ['deflate', deflateSync],
+    ['br', brotliCompressSync]
+  ] as const)(
+    'Should decompress %s JSON and keep the original request readable',
+    async (encoding, compress) => {
+      const engine = createMockServer(
+        mock({
+          configs: [
+            rest.post('/users', async ({ request, body }) =>
+              Response.json({ body, original: await request.json() })
+            )
+          ]
+        })
+      );
+      const body = { name: 'Ann' };
+      const server = nodeAdapter(engine);
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      try {
+        const { port } = server.address() as AddressInfo;
+        const response = await fetch(`http://127.0.0.1:${port}/users`, {
+          method: 'POST',
+          headers: { 'Content-Encoding': encoding, 'Content-Type': 'application/json' },
+          body: compress(JSON.stringify(body))
+        });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ body, original: body });
+      } finally {
+        await server.destroy();
+      }
+    }
+  );
+
+  it('Should preserve cookie values and serialize maxAge in seconds', async () => {
+    const engine = createMockServer(
+      mock({
+        configs: [
+          rest.get('/', ({ cookies, setCookie }) => {
+            const response = Response.json(cookies);
+            setCookie(response, 'test', '1', { maxAge: 60 });
+            return response;
+          })
+        ]
+      })
+    );
+    const response = await request(nodeAdapter(engine))
+      .get('/')
+      .set('Cookie', 'name=Ann%20Lee; token=abc==')
+      .expect(200, { name: 'Ann Lee', token: 'abc==' });
+    expect(response.headers['set-cookie']).toEqual(['test=1; Max-Age=60; Path=/']);
+  });
+
+  it.each(['/', '/handler'])(
+    'Should revalidate JSON on GET %s against its current content',
+    async (path) => {
+      const data = { value: 1 };
+      const server = nodeAdapter(
+        createMockServer(
+          mock({ configs: [rest.get('/', data), rest.get('/handler', () => Response.json(data))] })
+        )
+      );
+
+      const first = await request(server)
+        .get(path)
+        .expect(200, data)
+        .expect('Cache-Control', 'no-cache');
+      const tag = first.headers.etag;
+      expect(tag).toBeTruthy();
+      await request(server).get(path).expect(200, data).expect('ETag', tag);
+      await request(server).get(path).set('If-None-Match', tag).expect(304, '');
+
+      data.value++;
+      const changed = await request(server).get(path).set('If-None-Match', tag).expect(200, data);
+      expect(changed.headers.etag).not.toBe(tag);
+    }
+  );
+
   it('Should leave the body undefined for an empty POST', async () => {
     const engine = createMockServer(
       mock({
@@ -102,7 +185,15 @@ describe('nodeAdapter', () => {
       })
     );
 
-    await request(nodeAdapter(engine)).get('/users').expect(500);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await request(nodeAdapter(engine)).get('/users').expect(500, 'Failed to load users');
+      expect(log).toHaveBeenCalledWith(
+        expect.stringMatching(/GET \/users Error: Failed to load users\n\s+at /)
+      );
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('Should return 404 for unmatched requests and 400 for malformed JSON', async () => {

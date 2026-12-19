@@ -1,5 +1,3 @@
-import type { Arguments } from 'yargs';
-
 import type { Cors } from './cors';
 import type { GraphQLRequestConfig } from './graphql';
 import type { GraphqlTransportWsRequestConfig } from './graphql-transport-ws';
@@ -26,24 +24,28 @@ export interface BaseServerConfig {
   staticPath?: StaticPath;
 }
 
-export type MockServerCliArgv = Arguments<{
-  baseUrl?: BaseUrl;
-  host?: string;
-  port?: number;
-  staticPath?: `/${string}`;
-  config?: string;
-  watch?: boolean;
-}>;
-
-export type ReadFile = (path: string) => MaybePromise<Uint8Array<ArrayBuffer> | null>;
-
-export interface RequestOptions {
-  readFile?: ReadFile;
+export interface ByteRange {
+  end: number;
+  start: number;
 }
+
+export type StatFile = (path: string) => MaybePromise<{ size: number; version: string } | null>;
+export type FileBytes = Uint8Array<ArrayBuffer>;
+export type FileBody = FileBytes | ReadableStream<Uint8Array>;
+
+export type ReadFile<Body extends FileBody = FileBytes> = (
+  path: string,
+  range?: ByteRange
+) => MaybePromise<Body | null>;
+
+export type RequestOptions =
+  | { readFile?: ReadFile<FileBody>; statFile: StatFile }
+  | { readFile?: ReadFile<FileBytes>; statFile?: undefined };
 
 export interface MockServerEngine {
   handleConnection: (request: Request, transport: WsTransport) => WsConnectionEvents;
   handleRequest: (request: Request, options?: RequestOptions) => Promise<Response>;
+  selectProtocol: (request: Request) => string | null;
 }
 
 export interface MockServerComponent {

@@ -51,3 +51,15 @@ export const mockServerConfig = mock({
   staticPath: ['/images', { path: '/assets', prefix: '/static' }]
 });
 ```
+
+## Directory indexes and byte ranges
+
+With `staticPath: '/public'` and `public/docs/index.html`, a GET for `/docs` redirects to `/docs/` with status 301. The query string is preserved. The redirect and index take priority over a REST route for the same path. A missing file and index let the next mount or mock handle the request.
+
+The Node.js adapter streams the file from disk as the client reads it. It stops reading if the client disconnects. For a range request, it reads only the selected bytes. HEAD, 304 and 416 responses use file metadata and skip reading the contents.
+
+Static responses advertise `Accept-Ranges: bytes`. For a file containing `0123456789`, a request with `Range: bytes=2-4` returns status 206, `Content-Range: bytes 2-4/10` and the body `234`. Open-ended and suffix ranges such as `bytes=7-` and `bytes=-2` also work. A range outside the file returns 416.
+
+## Conditional requests
+
+Static files and ordinary JSON GET responses include an `ETag`. Send its value back in `If-None-Match` on a later GET. An unchanged resource returns 304 with an empty body. When it changes, the response includes the current content and a new tag.

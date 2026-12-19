@@ -99,3 +99,15 @@ Unlike `graphql.query` and `graphql.mutation`, subscriptions:
 - Use the settings argument for matchers, while stream timing is controlled with `setDelay` inside the handler
 - Have no polling support — use `next` + `setDelay` in the handler to stream events
 - Use the WebSocket connection rather than HTTP
+
+## Sharing a WebSocket URL
+
+Connect with `new WebSocket(url, 'graphql-transport-ws')` to select GraphQL. Ordinary WS routes cover their component path and nested paths. Subscriptions require the component path itself. The negotiated protocol applies for the life of the connection.
+
+| Routes on the path | No subprotocol | Only `graphql-transport-ws` offered |
+| --- | --- | --- |
+| Ordinary WebSocket | Ordinary WS | Upgrade rejected |
+| Subscriptions | Opens, then closes with code 4406 | GraphQL |
+| Both | Ordinary WS | GraphQL |
+
+If neither kind of route is available, the server rejects the upgrade. A GraphQL client never receives ordinary broadcasts, even before its first message. See the [shared URL example](/docs/introduction/migrating-from-express#move-websocket-handlers).

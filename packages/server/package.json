@@ -27,6 +27,15 @@
     "config",
     "data"
   ],
+  "exports": {
+    ".": {
+      "browser": "./dist/src/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./engine": "./dist/src/index.mjs",
+    "./package.json": "./package.json",
+    "./dist/*": "./dist/*"
+  },
   "main": "dist/index.mjs",
   "types": "./dist/index.d.mts",
   "bin": {
@@ -47,7 +56,7 @@
     "dev": "nodemon --watch src --watch bin --watch mock-server.config.* -e js,ts --exec \"pnpm start\"",
     "type": "vp check",
     "unit-test": "vp test --typecheck && pnpm smoke-test",
-    "smoke-test": "pnpm build && node --test test/dist.smoke.mjs",
+    "smoke-test": "pnpm build && tsc -p test/tsconfig.engine.json && node --test test/*.smoke.mjs",
     "lint": "eslint . --fix",
     "lint-inspector": "npx @eslint/config-inspector",
     "format": "vp fmt .",
@@ -65,9 +74,9 @@
     "graphql": "^17.1.0",
     "mrmime": "^2.0.1",
     "negotiator": "^1.1.0",
-    "pathe": "^2.0.3",
     "please-upgrade-node": "^3.2.0",
     "prompts": "^2.4.2",
+    "qs-esm": "8.0.2",
     "typescript": "^6.0.3",
     "ws": "^8.23.1",
     "yargs": "^18.2.0",

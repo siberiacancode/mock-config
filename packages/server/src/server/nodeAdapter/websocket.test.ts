@@ -8,7 +8,7 @@ import { WebSocket } from 'ws';
 
 import type { MockServerComponent, MockServerSettings } from '@/utils/types';
 
-import { createMockServer, mock, regExp, rest, ws } from '../../index';
+import { createMockServer, graphql, mock, regExp, rest, ws } from '../../index';
 import { nodeAdapter } from './nodeAdapter';
 
 const clients: WebSocket[] = [];
@@ -29,14 +29,17 @@ const collectMessages = async (client: WebSocket, timeout = 100) => {
   return messages;
 };
 
-const createClient = (url: string, options?: WebSocket.ClientOptions) => {
-  const client = new WebSocket(url, options);
+const createClient = (
+  url: string,
+  { protocols = [], ...options }: WebSocket.ClientOptions & { protocols?: string[] } = {}
+) => {
+  const client = new WebSocket(url, protocols, options);
   clients.push(client);
   return client;
 };
 
-const connectClient = async (url: string) => {
-  const client = createClient(url);
+const connectClient = async (url: string, protocols?: string[]) => {
+  const client = createClient(url, { protocols });
   await once(client, 'open');
   return client;
 };
@@ -887,6 +890,7 @@ describe('nodeAdapter: WebSocket transport', () => {
   it('Should broadcast from a REST handler to both clients', async () => {
     const { port } = await createServer({
       configs: [
+        ws.connection(() => undefined),
         rest.post('/notify', ({ broadcast }) => {
           broadcast('update');
           return new Response(null, { status: 204 });
@@ -905,4 +909,117 @@ describe('nodeAdapter: WebSocket transport', () => {
       [Buffer.from('update'), false]
     ]);
   });
+});
+
+describe('nodeAdapter: WebSocket negotiation', () => {
+  const protocol = 'graphql-transport-ws';
+  const subscription = graphql.subscription('Users', { data: { users: [] } });
+  const echo = ws.message(({ raw }) => raw);
+
+  it.each([
+    { configs: [rest.get('/', 'ok')], path: '/api', protocols: [] },
+    { configs: [echo], path: '/api-other', protocols: [] },
+    { configs: [echo], path: '/api', protocols: [protocol] },
+    { configs: [subscription], path: '/api/child', protocols: [protocol] }
+  ])(
+    'Should reject the upgrade on $path with $protocols before opening',
+    async ({ configs, path, protocols }) => {
+      const { port } = await createServer({ baseUrl: '/api', configs });
+      const client = createClient(`ws://127.0.0.1:${port}${path}`, { protocols });
+      const opened = vi.fn();
+      client.on('open', opened);
+      const [error] = await once(client, 'error');
+      expect(error.message).toMatch(/Unexpected server response: 404/);
+      expect(opened).not.toHaveBeenCalled();
+    }
+  );
+
+  it('Should open and close with 4406 when subscriptions require a subprotocol', async () => {
+    const { port } = await createServer({ configs: [subscription] });
+    const client = createClient(`ws://127.0.0.1:${port}/`);
+    const opened = once(client, 'open');
+    const closed = once(client, 'close');
+    await opened;
+    expect((await closed)[0]).toBe(4406);
+  });
+
+  it('Should use the negotiated protocol when the first offer is unsupported', async () => {
+    const { port } = await createServer({ configs: [echo] });
+    const client = await connectClient(`ws://127.0.0.1:${port}/`, [protocol, 'chat']);
+    expect(client.protocol).toBe('chat');
+    client.send('hello');
+    expect(await once(client, 'message')).toEqual([Buffer.from('hello'), false]);
+  });
+
+  it('Should keep raw ping messages and HTTP broadcasts separate from GraphQL on the same path', async () => {
+    const { port } = await createServer({
+      baseUrl: '/shared',
+      configs: [
+        echo,
+        subscription,
+        rest.get('/', ({ broadcast }) => {
+          broadcast('REST');
+          return new Response();
+        }),
+        graphql.query('Users', ({ broadcast }) => {
+          broadcast('GraphQL');
+          return Response.json({ data: { users: [] } });
+        })
+      ]
+    });
+    const url = `127.0.0.1:${port}/shared`;
+    const ordinary = await connectClient(`ws://${url}`);
+    const subscriber = await connectClient(`ws://${url}`, [protocol]);
+    const messages: string[] = [];
+    subscriber.on('message', (data) => messages.push(data.toString()));
+
+    const ping = JSON.stringify({ type: 'ping' });
+    ordinary.send(ping);
+    expect(await once(ordinary, 'message')).toEqual([Buffer.from(ping), false]);
+
+    const query = new URLSearchParams({ query: 'query Users { users }' });
+    for (const [path, message] of [
+      ['', 'REST'],
+      [`?${query}`, 'GraphQL']
+    ]) {
+      const received = once(ordinary, 'message');
+      const response = await fetch(`http://${url}${path}`);
+      expect(response.status).toBe(200);
+      expect(await received).toEqual([Buffer.from(message), false]);
+    }
+
+    subscriber.send(ping);
+    await once(subscriber, 'message');
+    expect(messages).toEqual([JSON.stringify({ type: 'pong' })]);
+  });
+
+  it.each(['return', 'send', 'broadcast'])(
+    'Should preserve Blob bytes and message order through %s',
+    async (mode) => {
+      const bytes = new Uint8Array([0, 255, 42]);
+      const { port } = await createServer({
+        configs: [
+          ws.message(({ raw, connection, broadcast }) => {
+            if (raw === 'next') return 'next';
+            const blob = new Blob([bytes]);
+            if (mode === 'return') return blob;
+            if (mode === 'broadcast') broadcast(blob);
+            else connection.send(blob);
+            return 'next';
+          })
+        ]
+      });
+      const client = await connectClient(`ws://127.0.0.1:${port}/`);
+      const frames: unknown[] = [];
+      client.on('message', (data, binary) => frames.push([data, binary]));
+      client.send('start');
+      if (mode === 'return') client.send('next');
+      await expect
+        .poll(() => frames)
+        .toEqual([
+          [Buffer.from(bytes), true],
+          [Buffer.from('next'), false]
+        ]);
+    }
+  );
 });

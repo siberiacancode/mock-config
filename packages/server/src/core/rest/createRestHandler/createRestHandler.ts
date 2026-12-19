@@ -1,10 +1,6 @@
-import type {
-  Broadcast,
-  HttpRequestFields,
-  Interceptor,
-  RequestOptions,
-  RestRequestArtifact
-} from '@/utils/types';
+import type { Broadcast, HttpRequestFields, Interceptor, RequestOptions } from '@/utils/types';
+
+import type { PreparedRestRoute, RestCandidate } from '../createRestRoute/helpers';
 
 import {
   extractPathParams,
@@ -14,42 +10,33 @@ import {
 import { resolveRouteResponse } from './helpers';
 
 export const createRestHandler = (
-  artifacts: RestRequestArtifact[],
+  artifacts: PreparedRestRoute[],
   broadcast: Broadcast,
   serverInterceptors: Interceptor[] = []
 ) => {
   function matchRest(request: Request, path: string) {
-    const matchedArtifacts = matchRestRequestArtifacts({
+    const candidates = matchRestRequestArtifacts({
       artifacts,
       meta: { method: request.method.toLowerCase(), path }
     });
 
-    if (!matchedArtifacts.length) return;
+    if (!candidates.length) return;
 
     return (fields: HttpRequestFields, options?: RequestOptions) =>
-      handleRest(request, path, matchedArtifacts, fields, options);
+      handleRest(request, candidates, fields, options);
   }
 
   async function handleRest(
     request: Request,
-    path: string,
-    matchedArtifacts: RestRequestArtifact[],
+    candidates: RestCandidate[],
     { id, timestamp, cookies, queries, headers, body }: HttpRequestFields,
     options?: RequestOptions
   ) {
-    for (const artifact of matchedArtifacts) {
-      let params;
+    for (const candidate of candidates) {
+      const params = extractPathParams(candidate);
+      if (!params) return new Response(null, { status: 400 });
 
-      try {
-        params = extractPathParams(artifact, path);
-      } catch (error) {
-        if (error instanceof URIError) {
-          return new Response(null, { status: 400 });
-        }
-
-        throw error;
-      }
-
+      const { artifact } = candidate;
       const values = {
         broadcast,
         cookies,
@@ -59,19 +46,8 @@ export const createRestHandler = (
       };
       if (!isRestRequestMatched({ ...values, headers }, artifact.match)) continue;
 
-      return resolveRouteResponse(
-        request,
-        artifact,
-        values,
-        serverInterceptors,
-        {
-          type: 'rest',
-          method: artifact.method,
-          id,
-          timestamp
-        },
-        options
-      );
+      const meta = { type: 'rest', method: artifact.method, id, timestamp } as const;
+      return resolveRouteResponse(request, artifact, values, serverInterceptors, meta, options);
     }
 
     return new Response(null, { status: 404 });

@@ -1,4 +1,4 @@
 export * from './core/comparators';
 export * from './core/functions';
-export { createMockServer, nodeAdapter, startMockServer } from './server';
+export { createMockServer } from './server/createMockServer/createMockServer';
 export * from './utils/types';

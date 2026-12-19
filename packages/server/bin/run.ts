@@ -3,10 +3,12 @@
 import { getPort } from 'get-port-please';
 import { once } from 'node:events';
 
+import type { MockServerConfig } from '@/utils/types';
+
 import { createMockServer, listen } from '@/server';
 import { DEFAULT } from '@/utils/constants';
 
-import type { MockServerCliArgv, MockServerConfig } from '../src';
+import type { MockServerCliArgv } from './types';
 
 export const run = async (
   { settings, components }: MockServerConfig,

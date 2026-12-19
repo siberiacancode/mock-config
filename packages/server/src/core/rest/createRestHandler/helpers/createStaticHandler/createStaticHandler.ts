@@ -2,7 +2,8 @@ import type { MockServerSettings, RequestOptions } from '@/utils/types';
 
 import { getBaseUrl, trimTrailingSlashes } from '@/utils/helpers';
 
-import { createFileResponse } from '../createFileResponse/createFileResponse';
+import { findFile } from '../findFile';
+import { staticResponse } from './staticResponse';
 
 const STATIC_METHODS = ['GET', 'HEAD'];
 const INDEX_FILE = 'index.html';
@@ -34,7 +35,8 @@ export const createStaticHandler = ({ baseUrl, staticPath = [] }: MockServerSett
       return;
     }
 
-    const { pathname } = new URL(request.url);
+    const { pathname, search } = new URL(request.url);
+    const hasTrailingSlash = pathname.endsWith('/');
     let segments: string[];
 
     try {
@@ -49,17 +51,18 @@ export const createStaticHandler = ({ baseUrl, staticPath = [] }: MockServerSett
       const relativeSegments = segments.slice(prefixSegments.length);
       if (relativeSegments.some(isUnsafePathSegment)) continue;
 
-      const relativePath = relativeSegments.join('/');
-      const filePath = pathname.endsWith('/') ? `${relativePath}${INDEX_FILE}` : relativePath;
-      if (!filePath) continue;
-
-      const response = await createFileResponse(`${root}/${filePath}`, {
-        readFile: options?.readFile
-      });
-
-      if (response.ok) {
-        return request.method === 'HEAD' ? new Response(null, response) : response;
+      const path = `${root}/${relativeSegments.join('/')}`;
+      if (!hasTrailingSlash && relativeSegments.length) {
+        const file = await findFile(path, options);
+        if (file) return staticResponse(request, file);
       }
+
+      const index = await findFile(`${trimTrailingSlashes(path)}/${INDEX_FILE}`, options);
+      if (!index) continue;
+      if (hasTrailingSlash) return staticResponse(request, index);
+
+      const location = `${pathname.replace(/^\/+/, '/')}/${search}`;
+      return new Response(null, { status: 301, headers: { Location: location } });
     }
   };
 };

@@ -21,6 +21,7 @@ interface CallResponseLoggerParams extends RequestLogParams {
 
 const readResponseData = async (response: Response) => {
   if (!response.body) return;
+  if (response.headers.get('content-disposition')?.toLowerCase().startsWith('attachment')) return;
 
   const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   // ✅ important: text() waits for the stream to close, which would block delivery of an open event stream.

@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { WsConnection } from '@/utils/types';
+import type { Query, WsConnection } from '@/utils/types';
 
 import { graphql } from './graphql';
 
@@ -10,7 +10,7 @@ describe('graphql types', () => {
       expectTypeOf(params.connection).toEqualTypeOf<WsConnection>();
       expectTypeOf(params.request).toEqualTypeOf<Request>();
       expectTypeOf(params.raw).toEqualTypeOf<string>();
-      expectTypeOf(params.queries).toEqualTypeOf<Record<string, string | string[]>>();
+      expectTypeOf(params.queries).toEqualTypeOf<Query>();
       expectTypeOf(params).not.toHaveProperty('socket');
       expectTypeOf(params).not.toHaveProperty('handshake');
 

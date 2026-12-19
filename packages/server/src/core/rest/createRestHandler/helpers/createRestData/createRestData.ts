@@ -1,8 +1,7 @@
 import type {
-  RequestOptions,
   RestDataResponse,
   RestDataResponseFunction,
-  RestParams
+  RestRequestArtifact
 } from '@/utils/types';
 
 import { REST_FILE_CONFIG, REST_POLLING_CONFIG } from '@/utils/constants';
@@ -14,12 +13,7 @@ import { createGenerator, createPolling } from '../../../../functions/shared/hel
 import { createDataResponse } from '../../../../http/response';
 import { createFileResponse } from '../createFileResponse/createFileResponse';
 
-const REST_POLLING_STATE = Symbol('mock-config-server.rest.pollingState');
-
-interface RestPollingState {
-  readonly [REST_POLLING_STATE]: true;
-  getNextItem: () => RestPollingObject['polling'][number] | undefined;
-}
+type RestHandler = RestRequestArtifact['data'];
 
 const isRestFile = (data: unknown): data is RestFileObject =>
   typeof data === 'object' && data !== null && REST_FILE_CONFIG in data;
@@ -27,73 +21,60 @@ const isRestFile = (data: unknown): data is RestFileObject =>
 const isRestPolling = (data: unknown): data is RestPollingObject =>
   typeof data === 'object' && data !== null && REST_POLLING_CONFIG in data;
 
-const isRestPollingState = (data: unknown): data is RestPollingState =>
-  typeof data === 'object' && data !== null && REST_POLLING_STATE in data;
+const createHandlerErrorResponse = (request: Request, error: unknown) => {
+  request.signal.throwIfAborted();
 
-const callRestHandler = async (handler: RestDataResponseFunction, params: RestParams) => {
-  const response = await handler(params);
+  const failure = error instanceof Error ? error : new Error(String(error));
+  const path = new URL(request.url).pathname;
+  console.error(`${request.method} ${path} ${failure.stack ?? failure.message}`);
 
-  if (!(response instanceof Response)) {
-    throw new TypeError('REST handler must return a Response');
-  }
-
-  return response;
+  return new Response(failure.message, { status: 500 });
 };
 
-export const createRestData = (data: RestDataResponse): RestDataResponse => {
-  if (isGeneratorFunction(data)) {
-    return createGenerator(data) as RestDataResponseFunction;
-  }
+const prepareHandler =
+  (handler: RestDataResponseFunction): RestHandler =>
+  async (params) => {
+    let response;
+    try {
+      response = await handler(params);
+    } catch (error) {
+      return createHandlerErrorResponse(params.request, error);
+    }
 
-  if (isRestPolling(data)) {
-    const state: RestPollingState = {
-      [REST_POLLING_STATE]: true,
-      getNextItem: createPolling(data.polling)
-    };
+    if (!(response instanceof Response)) {
+      throw new TypeError('REST handler must return a Response');
+    }
 
-    return state;
-  }
-
-  return data;
-};
-
-export const resolveRestData = async (
-  data: RestDataResponse,
-  params: RestParams,
-  status: number,
-  options?: RequestOptions
-): Promise<Response> => {
-  if (typeof data === 'function') {
-    return callRestHandler(data as RestDataResponseFunction, params);
-  }
-
-  const fileOptions = {
-    attachment: true,
-    readFile: options?.readFile,
-    status
+    return response;
   };
 
-  if (isRestFile(data)) {
-    return createFileResponse(data.file, fileOptions);
-  }
+const prepareFile =
+  (path: string, status: number): RestHandler =>
+  (_, options) =>
+    createFileResponse(path, status, options);
 
-  if (isRestPollingState(data)) {
-    const item = data.getNextItem();
+const preparePolling = (items: RestPollingObject['polling'], status: number): RestHandler => {
+  const responses = items.map((item) => {
+    const { time } = item;
+    if ('handler' in item) return { time, respond: prepareHandler(item.handler) };
+    if ('file' in item) return { time, respond: prepareFile(item.file, status) };
+    return { time, respond: () => createDataResponse(item.response, status) };
+  });
+  const next = createPolling(responses);
 
-    if (!item) {
-      return new Response(null, { status: 404 });
-    }
+  return (params, options) => {
+    const item = next();
+    if (!item) return new Response(null, { status: 404 });
 
-    if ('handler' in item) {
-      return callRestHandler(item.handler, params);
-    }
+    return item.respond(params, options);
+  };
+};
 
-    if ('file' in item) {
-      return createFileResponse(item.file, fileOptions);
-    }
+export const createRestData = (data: RestDataResponse, status = 200): RestHandler => {
+  if (isGeneratorFunction(data)) return prepareHandler(createGenerator(data));
+  if (typeof data === 'function') return prepareHandler(data as RestDataResponseFunction);
+  if (isRestFile(data)) return prepareFile(data.file, status);
+  if (isRestPolling(data)) return preparePolling(data.polling, status);
 
-    return createDataResponse(item.response, status);
-  }
-
-  return createDataResponse(data, status);
+  return () => createDataResponse(data, status);
 };

@@ -5,6 +5,7 @@ import type { GraphqlTransportWsRequestConfig } from './graphql-transport-ws';
 import type { Interceptor } from './interceptors';
 import type {
   PropertyMatch,
+  QueryMatch,
   WsCloseCodeMatch,
   WsCloseReasonMatch,
   WsErrorCodeMatch,
@@ -13,11 +14,12 @@ import type {
   WsRawMatch
 } from './match';
 import type { MaybePromise } from './utils';
-import type { Data } from './values';
+import type { Data, Query } from './values';
 
 export interface WsTransport {
+  protocol?: string;
   close: (code?: number, reason?: string) => void;
-  send: (message: string | Uint8Array) => void;
+  send: (message: string | Blob | Uint8Array) => void;
 }
 
 export interface WsConnection {
@@ -61,18 +63,21 @@ interface BaseWsRequestArtifact {
 
 /* connection */
 
-export type WsConnectionMatchField = 'cookies' | 'headers' | 'queries';
+interface WsConnectionConditions {
+  cookies: PropertyMatch;
+  headers: PropertyMatch;
+  queries: QueryMatch;
+}
 
-export type WsConnectionMatch = {
-  [Field in WsConnectionMatchField]?: PropertyMatch;
-};
+export type WsConnectionMatchField = keyof WsConnectionConditions;
+export type WsConnectionMatch = Partial<WsConnectionConditions>;
 
 export interface WsConnectionParams {
   broadcast: Broadcast;
   connection: WsConnection;
   cookies: Cookies;
   event: WsEventContext;
-  queries: Record<string, string | string[]>;
+  queries: Query;
   request: Request;
   setDelay: (delay: number) => Promise<void>;
 }
