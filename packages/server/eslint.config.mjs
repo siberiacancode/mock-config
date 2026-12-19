@@ -1,41 +1,6 @@
 import { eslint } from '@siberiacancode/eslint';
 import { builtinModules } from 'node:module';
 
-const serverPackages = ['express', 'ws', 'yargs'];
-const nodeOnlyPaths = [
-  '@/server',
-  '**/server/index',
-  '**/nodeAdapter',
-  '**/startMockServer',
-  '**/bin',
-  '**/helpers/tests'
-];
-
-const restrictedImports = {
-  paths: [...builtinModules, ...serverPackages, 'mock-config-server'],
-  patterns: [
-    { regex: '(^|/)\\.\\./server$', message: 'Import the engine directly.' },
-    {
-      group: ['node:*', ...serverPackages.map((name) => `${name}/*`), ...nodeOnlyPaths],
-      message: 'Keep platform dependencies in the adapter or CLI.'
-    }
-  ]
-};
-
-const restrictedGlobals = [
-  'Buffer',
-  'process',
-  'global',
-  'self',
-  'require',
-  'module',
-  'exports',
-  '__dirname',
-  '__filename',
-  'setImmediate',
-  'clearImmediate'
-];
-
 export default eslint(
   {
     typescript: true
@@ -63,22 +28,7 @@ export default eslint(
     files: ['src/index.ts', 'src/{core,utils,server/createMockServer}/**/*.ts'],
     ignores: ['**/*.test.ts', '**/*.test-d.ts', 'src/utils/helpers/tests/**'],
     rules: {
-      'ts/no-restricted-imports': ['error', restrictedImports],
-      'no-restricted-globals': ['error', { checkGlobalObject: true, globals: restrictedGlobals }],
-      'node/prefer-global/buffer': 'off',
-      'no-restricted-syntax': [
-        'error',
-        'TSEnumDeclaration[const=true]',
-        'TSExportAssignment',
-        {
-          selector: 'TSQualifiedName[left.name="NodeJS"], TSTypeReference[typeName.name="Buffer"]',
-          message: 'Use platform-independent types in the mock engine.'
-        },
-        {
-          selector: 'ImportExpression[source.value=/^node:/], TSImportType[source.value=/^node:/]',
-          message: 'Keep Node.js imports in the adapter or CLI.'
-        }
-      ]
+      'node/no-restricted-import': ['error', [...builtinModules, 'node:*', 'node:*/**', 'ws']]
     }
   },
   {

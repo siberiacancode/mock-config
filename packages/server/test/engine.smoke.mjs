@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 const loadEngine = async () => {
   const { outputFiles } = await build({
     absWorkingDir: import.meta.dirname,
-    entryPoints: ['./fixtures/engine.ts'],
+    entryPoints: ['./fixtures/engine.mjs'],
     platform: 'browser',
     bundle: true,
     globalName: 'fixture',

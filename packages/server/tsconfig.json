@@ -19,5 +19,5 @@
     "noUnusedParameters": true,
     "outDir": "dist"
   },
-  "exclude": ["examples", "bin/templates", "test/fixtures/engine.ts", "dist", "node_modules"]
+  "exclude": ["examples", "bin/templates", "dist", "node_modules"]
 }

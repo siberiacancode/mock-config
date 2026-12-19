@@ -1,13 +1,12 @@
 {
+  "extends": "../tsconfig.json",
   "compilerOptions": {
-    "target": "ESNext",
     "lib": ["ESNext", "WebWorker"],
+    "rootDir": "..",
     "customConditions": ["browser"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
     "types": [],
-    "strict": true,
-    "noEmit": true
+    "checkJs": true,
+    "skipLibCheck": false
   },
-  "files": ["fixtures/engine.ts"]
+  "include": ["../src/index.ts", "fixtures/engine.mjs"]
 }
