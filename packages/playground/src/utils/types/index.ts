@@ -1,13 +1,11 @@
 import type { Arguments } from 'yargs';
 
-import type { BaseUrl, Cors, Port, StaticPath } from '@/shared/types';
+import type { BaseUrl, Cors, DatabaseConfig, Port, StaticPath } from '@/shared/types';
 
-export interface PlaygroundServerConfig {
+export interface PlaygroundServerConfig extends DatabaseConfig {
   baseUrl?: BaseUrl;
   cors?: Cors;
-  data: `${string}.json` | Record<string, unknown>;
   port?: Port;
-  routes?: `${string}.json` | Record<`/${string}`, `/${string}`>;
   staticPath?: StaticPath;
 }
 

@@ -1,9 +1,7 @@
 import type { IRouter } from 'express';
 import type { ParsedUrlQuery } from 'node:querystring';
 
-import type { NestedDatabase } from '@/shared/types';
-
-import type { MemoryStorage } from '../../storages';
+import type { NestedDatabase, Storage } from '@/shared/types';
 
 import { createNewId, findIndexById } from '../array';
 import { embed, filter, pagination, search, sort } from '../functions';
@@ -11,7 +9,7 @@ import { embed, filter, pagination, search, sort } from '../functions';
 export const createNestedDatabaseRoutes = (
   router: IRouter,
   database: NestedDatabase,
-  storage: MemoryStorage<NestedDatabase>
+  storage: Storage
 ) => {
   Object.keys(database).forEach((key) => {
     const collectionPath = `/${key}`;

@@ -21,7 +21,9 @@ export const cli = () => {
         demandOption: true
       })
     )
-    .epilogue('More info: https://github.com/siberiacancode/mock-config/packages/playground#readme')
+    .epilogue(
+      'More info: https://github.com/siberiacancode/mock-config/tree/main/packages/playground#readme'
+    )
     .options({
       baseUrl: {
         alias: 'b',
