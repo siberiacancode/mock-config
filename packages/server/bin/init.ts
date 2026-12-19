@@ -61,7 +61,7 @@ export const init = async (argv: MockServerCliArgv) => {
         },
         {
           name: 'port',
-          type: argv.port ? null : 'number',
+          type: argv.port === undefined ? 'number' : null,
           message: 'Port:',
           initial: 7777,
           validate: (port) => {

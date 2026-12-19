@@ -4,7 +4,7 @@ const sseMetaSchema = z
   .object({
     event: z.string().optional(),
     id: z.string().optional(),
-    retry: z.number().int().nonnegative().optional()
+    retry: z.number().int().nonnegative('Number must be greater than or equal to 0').optional()
   })
   .optional();
 

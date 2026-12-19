@@ -22,7 +22,6 @@ import {
   normalizeUrl,
   parseRequestBody
 } from '@/utils/helpers';
-import { validateMockServerConfig } from '@/utils/validate';
 
 import { applyCorsHeaders, resolveCors } from '../../core/cors';
 import { createRestHandler } from '../../core/rest/createRestHandler/createRestHandler';
@@ -31,8 +30,6 @@ import { prepareRestRequestArtifacts } from '../../core/rest/createRestRoute/hel
 import { createWsHandler } from '../../core/ws/createWsHandler/createWsHandler';
 
 export const createMockServer = (mockServerConfig: MockServerConfig): MockServerEngine => {
-  validateMockServerConfig(mockServerConfig);
-
   const { settings, components } = mockServerConfig;
   const artifacts: {
     rest: RestRequestArtifact[];

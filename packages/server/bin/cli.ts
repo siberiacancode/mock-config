@@ -1,12 +1,14 @@
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
+import { serverOptionsSchema } from '@/utils/validate';
+
 import type { MockServerCliArgv } from '../src';
 
 import { build } from './build';
 import { init } from './init';
 
-const initOptions = {
+const serverOptions = {
   baseUrl: {
     alias: 'b',
     description: 'Set base url for mock server',
@@ -15,7 +17,9 @@ const initOptions = {
   port: {
     alias: 'p',
     description: 'Set port for server',
-    type: 'number'
+    type: 'string',
+    coerce: (value: unknown) => (typeof value === 'string' && value.trim() ? Number(value) : NaN),
+    requiresArg: true
   },
   staticPath: {
     alias: 's',
@@ -27,17 +31,22 @@ const initOptions = {
 export const cli = (version: string) => {
   const processArgv = hideBin(process.argv);
 
-  if (processArgv.includes('init')) {
-    const argv = yargs(processArgv).options(initOptions).parse() as MockServerCliArgv;
+  const parser = yargs(processArgv)
+    .options(serverOptions)
+    .check((argv) => {
+      const result = serverOptionsSchema.safeParse(argv);
+      if (result.success) return true;
 
-    return init(argv);
-  }
+      const issue = result.error.issues[0];
+      return `Invalid --${String(issue.path[0])}: ${issue.message}`;
+    });
 
-  const argv = yargs(processArgv)
+  if (processArgv.includes('init')) return init(parser.parseSync() as MockServerCliArgv);
+
+  const argv = parser
     .usage('mcs [options]')
     .epilogue('More info: https://github.com/siberiacancode/mock-config-server#readme')
     .options({
-      ...initOptions,
       host: {
         description: 'Set host for server',
         type: 'string'
@@ -57,7 +66,7 @@ export const cli = (version: string) => {
     .alias('version', 'v')
     .help()
     .alias('help', 'h')
-    .parse() as MockServerCliArgv;
+    .parseSync() as MockServerCliArgv;
 
   build(argv);
 };
