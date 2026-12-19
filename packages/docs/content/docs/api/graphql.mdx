@@ -57,20 +57,20 @@ graphql.subscription(identifier, config, settings?)
 <TypeTable
   type={{
     identifier: {
-      description: 'Subscription operation name to match.',
+      description: 'Document, operation name or root field to match.',
       type: 'string | RegExp',
       required: true
     },
     config: {
       description:
         'Response configuration. Accepts an inline value or handler function. No polling support.',
-      type: 'GraphQLSubscriptionConfig',
-      typeDescriptionLink: '#graphqlsubscriptionconfig',
+      type: 'GraphqlTransportWsDataResponse',
+      typeDescriptionLink: '#graphqltransportwsdataresponse',
       required: true
     },
     settings: {
       description: 'Optional subscription settings, including matcher conditions.',
-      type: 'GraphQLSubscriptionSettings'
+      type: 'GraphqlTransportWsSettings & { match?: GraphqlTransportWsMatch }'
     }
   }}
 />
@@ -202,7 +202,7 @@ graphql.query(
 
 ---
 
-## GraphQLSubscriptionConfig
+## GraphqlTransportWsDataResponse
 
 The `config` argument for `graphql.subscription` accepts one of the following forms.
 
@@ -212,7 +212,7 @@ The `config` argument for `graphql.subscription` accepts one of the following fo
 graphql.subscription('OnUserCreated', { data: { userCreated: { id: 1 } } });
 ```
 
-Sends the value as a single `next` event and immediately closes the subscription with `complete`.
+Sends the value as a single `next` event. Use a handler to send `complete` explicitly.
 
 Use the settings argument for subscription matchers:
 
@@ -240,7 +240,7 @@ graphql.subscription('OnUserCreated', async ({ next, complete, setDelay }) => {
   type={{
     next: {
       description: 'Sends a data event to the subscribed client.',
-      type: '(payload: GraphQLExecutionResult) => void'
+      type: '(payload: GraphqlTransportWsExecutionResult) => void'
     },
     complete: {
       description: 'Closes the subscription.',
@@ -250,21 +250,46 @@ graphql.subscription('OnUserCreated', async ({ next, complete, setDelay }) => {
       description: 'Pauses execution for the given number of milliseconds.',
       type: '(ms: number) => Promise<void>'
     },
-    entities: {
-      description: 'Variable conditions configured through `match`.',
+    connection: {
+      description:
+        'The client WebSocket connection. Use next and complete for subscription messages.',
+      type: 'WsConnection'
+    },
+    request: {
+      description: 'The WebSocket upgrade request.',
+      type: 'Request'
+    },
+    cookies: {
+      description: 'Cookies from the upgrade request.',
+      type: 'Cookies'
+    },
+    queries: {
+      description: 'Query parameters from the upgrade URL.',
+      type: 'Record<string, string | string[]>'
+    },
+    raw: {
+      description: 'The original subscribe message.',
+      type: 'string'
+    },
+    match: {
+      description: 'Variable conditions configured for this mock.',
       type: 'GraphqlTransportWsMatch'
     },
     variables: {
-      description: 'The variables sent by the client in the subscribe payload.',
-      type: 'Record<string, unknown> | undefined'
+      description: 'Variables from the subscribe payload. Defaults to an empty object.',
+      type: 'Record<string, unknown>'
+    },
+    eventName: {
+      description: 'The root field of the selected subscription.',
+      type: 'string | undefined'
     },
     operationName: {
-      description: 'The operation name from the subscribe payload.',
+      description: 'The name of the selected subscription.',
       type: 'string | undefined'
     },
     query: {
-      description: 'The raw GraphQL query string from the subscribe payload.',
-      type: 'string | undefined'
+      description: 'The GraphQL document from the subscribe payload.',
+      type: 'string'
     }
   }}
 />

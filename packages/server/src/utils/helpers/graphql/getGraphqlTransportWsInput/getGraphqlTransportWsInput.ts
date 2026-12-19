@@ -19,10 +19,16 @@ export const getGraphqlTransportWsInput = (message: string) => {
     // and null or a non json string throws into the catch below
     if (!GRAPHQL_TRANSPORT_WS_MESSAGE_TYPES.includes(value.type)) return undefined;
 
+    if ((value.type === 'subscribe' || value.type === 'complete') && typeof value.id !== 'string')
+      return undefined;
+
     if (value.type === 'subscribe') {
+      if (typeof value.payload?.query !== 'string') return undefined;
+      if (value.payload.operationName != null && typeof value.payload.operationName !== 'string')
+        return undefined;
       value.payload = {
         ...value.payload,
-        variables: isPlainObject(value.payload?.variables) ? value.payload?.variables : undefined
+        variables: isPlainObject(value.payload.variables) ? value.payload.variables : undefined
       };
     }
 

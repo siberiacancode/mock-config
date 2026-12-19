@@ -1,11 +1,10 @@
 import type { ExecutionResult, GraphQLError } from 'graphql';
 
-import type { WsEventContext } from './context';
 import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
 import type { VariablesMatch } from './match';
 import type { MaybePromise } from './utils';
 import type { PlainObject } from './values';
-import type { WsConnection } from './ws';
+import type { WsConnectionParams } from './ws';
 
 export type GraphqlTransportWsOperationId = string;
 export type GraphqlTransportWsMessagePayload = Record<string, unknown> | null;
@@ -74,37 +73,30 @@ export interface GraphqlTransportWsMatch {
   variables?: VariablesMatch;
 }
 
-export interface GraphqlTransportWsParams {
-  entities: GraphqlTransportWsMatch;
-  event: WsEventContext;
+export interface GraphqlTransportWsParams extends WsConnectionParams {
   eventName?: string;
-  handshake: Request;
+  match: GraphqlTransportWsMatch;
   operationName?: string;
-  query?: string;
+  query: string;
   raw: string;
-  socket: WsConnection;
-  variables?: PlainObject;
+  variables: PlainObject;
   complete: () => void;
   next: (payload: GraphqlTransportWsExecutionResult) => void;
-  setDelay: (delay: number) => Promise<void>;
 }
 
-export type GraphqlTransportWsDataResponse =
-  | ((params: GraphqlTransportWsParams) => MaybePromise<GraphqlTransportWsExecutionResult>)
-  | GraphqlTransportWsExecutionResult;
+export type GraphqlTransportWsDataResponse<Result = GraphqlTransportWsExecutionResult> =
+  | ((params: GraphqlTransportWsParams) => MaybePromise<Result | void>)
+  | Result;
 
 export interface GraphqlTransportWsSettings {
   readonly delay?: number;
 }
 
-export interface GraphqlTransportWsRouteConfig {
-  data: GraphqlTransportWsDataResponse;
-  entities?: GraphqlTransportWsMatch;
-  settings?: GraphqlTransportWsSettings;
-}
-
 export interface GraphqlTransportWsRequestConfig {
+  data: GraphqlTransportWsDataResponse;
   identifier: GraphQLIdentifier;
+  kind: 'graphql-subscription';
+  match?: GraphqlTransportWsMatch;
   operationType: GraphQLTransportWsOperationType;
-  routes: GraphqlTransportWsRouteConfig[];
+  settings?: GraphqlTransportWsSettings;
 }

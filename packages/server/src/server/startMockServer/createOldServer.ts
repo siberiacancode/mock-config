@@ -4,13 +4,8 @@ import bodyParser from 'body-parser';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 
-import type {
-  GraphqlTransportWsRequestArtifact,
-  MockServerConfig,
-  RestRequestArtifact
-} from '@/utils/types';
+import type { MockServerConfig, RestRequestArtifact } from '@/utils/types';
 
-import { prepareGraphQLRequestArtifacts } from '@/core/graphql';
 import {
   contextMiddleware,
   cookieParseMiddleware,
@@ -19,17 +14,9 @@ import {
   staticMiddleware
 } from '@/core/middlewares';
 import { createRestRoute, prepareRestRequestArtifacts } from '@/core/rest';
-import { calculateGraphqlTransportWsRouteConfigWeight, createWsRoute } from '@/core/ws';
-import {
-  asyncHandler,
-  calculateMatchWeight,
-  getBaseUrl,
-  isPathWithinBaseUrl,
-  parseRequestBody
-} from '@/utils/helpers';
+import { asyncHandler, calculateMatchWeight, getBaseUrl, parseRequestBody } from '@/utils/helpers';
 import { validateMockServerConfig } from '@/utils/validate';
 
-import { createMockServer } from '../createMockServer/createMockServer';
 import { toFetchRequest } from '../nodeAdapter/helpers';
 
 export const createOldServer = (
@@ -74,86 +61,24 @@ export const createOldServer = (
     staticMiddleware(server, serverBaseUrl ?? '/', staticPath);
   }
 
-  const { restRequestArtifacts, wsRequestArtifacts } = components.reduce(
-    (acc, component) => {
-      const baseUrl = getBaseUrl(serverBaseUrl, component.baseUrl);
-
-      component.configs.forEach((config) => {
-        const isRest = 'kind' in config && config.kind === 'rest';
-        if (isRest) {
-          acc.restRequestArtifacts.push({
-            baseUrl,
-            method: config.method,
-            path: config.path,
-            data: config.data,
-            match: config.match,
-            settings: config.settings,
-            weight: calculateMatchWeight(config.match),
-            componentInterceptors: component.interceptors
-          });
-        }
-
-        const isGraphqlSubscription =
-          'operationType' in config && config.operationType === 'subscription';
-        if (isGraphqlSubscription) {
-          config.routes.forEach((route) => {
-            acc.wsRequestArtifacts.push({
-              type: 'graphql-ws',
-              baseUrl,
-              weight: calculateGraphqlTransportWsRouteConfigWeight(route),
-              operationType: config.operationType,
-              identifier: config.identifier,
-              config: route,
-              componentInterceptors: component.interceptors
-            });
-          });
-        }
+  const restRequestArtifacts: RestRequestArtifact[] = [];
+  for (const component of components) {
+    const baseUrl = getBaseUrl(serverBaseUrl, component.baseUrl);
+    for (const config of component.configs) {
+      if (config.kind !== 'rest') continue;
+      restRequestArtifacts.push({
+        ...config,
+        baseUrl,
+        weight: calculateMatchWeight(config.match),
+        componentInterceptors: component.interceptors
       });
-
-      return acc;
-    },
-    {
-      restRequestArtifacts: [] as RestRequestArtifact[],
-      wsRequestArtifacts: [] as GraphqlTransportWsRequestArtifact[]
     }
-  );
-
-  const wsBaseUrls = [...new Set(wsRequestArtifacts.map((artifact) => artifact.baseUrl))];
-  const originalListen = server.listen.bind(server);
-  server.listen = ((...args: Parameters<typeof originalListen>) => {
-    const httpServer = originalListen(...args);
-    httpServer.on('upgrade', (request, socket, head) => {
-      const [requestPathname] = request.url!.split('?');
-      const shouldHandleUpgrade = wsBaseUrls.some((baseUrl) =>
-        isPathWithinBaseUrl(requestPathname, baseUrl)
-      );
-
-      if (!shouldHandleUpgrade) {
-        socket.write('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
-        socket.destroy();
-        return;
-      }
-
-      ws.handleUpgrade(request, socket, head, (upgradedSocket) => {
-        ws.emit('connection', upgradedSocket, request);
-      });
-    });
-    return httpServer;
-  }) as typeof server.listen;
+  }
 
   if (restRequestArtifacts.length) {
     createRestRoute({
       server,
       restRequestArtifacts: prepareRestRequestArtifacts(restRequestArtifacts),
-      serverInterceptors
-    });
-  }
-
-  if (wsRequestArtifacts.length) {
-    createWsRoute({
-      server: ws,
-      engine: createMockServer(mockServerConfig),
-      wsRequestArtifacts: prepareGraphQLRequestArtifacts(wsRequestArtifacts),
       serverInterceptors
     });
   }

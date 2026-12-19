@@ -69,7 +69,10 @@ describe('graphql', () => {
     expect(graphql.subscription('GetUsers', { data: { ok: true } })).toStrictEqual({
       identifier: 'GetUsers',
       operationType: 'subscription',
-      routes: [{ data: { data: { ok: true } }, entities: {}, settings: {} }]
+      kind: 'graphql-subscription',
+      data: { data: { ok: true } },
+      match: {},
+      settings: {}
     });
     expect(graphql.mutation('Update', { data: { ok: true } })).toStrictEqual({
       kind: 'graphql',

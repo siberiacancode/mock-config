@@ -41,15 +41,13 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
   } = {
     rest: [],
     graphql: [],
-    ws: { connection: [], message: [], close: [], error: [] }
+    ws: { connection: [], message: [], close: [], error: [], subscriptions: [] }
   };
 
   for (const component of components) {
     const baseUrl = getBaseUrl(settings.baseUrl, component.baseUrl);
 
     for (const config of component.configs) {
-      if (!('kind' in config)) continue;
-
       const shared = {
         baseUrl,
         componentInterceptors: component.interceptors,
@@ -63,6 +61,11 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
       if (config.kind === 'graphql') {
         artifacts.graphql.push({ ...shared, ...config, data: createGraphQLData(config) });
+        continue;
+      }
+
+      if (config.kind === 'graphql-subscription') {
+        artifacts.ws.subscriptions.push({ ...shared, ...config });
         continue;
       }
 
@@ -83,7 +86,9 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
     }
   }
 
-  for (const routes of Object.values(artifacts.ws)) {
+  const { subscriptions, ...wsRoutes } = artifacts.ws;
+  artifacts.ws.subscriptions = prepareGraphQLRequestArtifacts(subscriptions);
+  for (const routes of Object.values(wsRoutes)) {
     routes.sort((first, second) => second.weight - first.weight);
   }
 

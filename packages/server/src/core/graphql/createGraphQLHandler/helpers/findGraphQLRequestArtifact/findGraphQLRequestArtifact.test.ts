@@ -16,7 +16,7 @@ describe('findGraphQLRequestArtifact', () => {
       const artifact: GraphQLRequestArtifact | GraphqlTransportWsRequestArtifact =
         operationType === 'query'
           ? { ...base, operationType, kind: 'graphql', data: {} }
-          : { ...base, operationType, type: 'graphql-ws', config: { data: {} } };
+          : { ...base, operationType, kind: 'graphql-subscription', data: {} };
 
       const rejectedByMatch = { ...artifact, weight: 1 };
       const otherPath = { ...artifact, baseUrl: '/other' };
