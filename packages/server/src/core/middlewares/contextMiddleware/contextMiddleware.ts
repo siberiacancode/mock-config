@@ -5,9 +5,9 @@ import type { WebSocketServer } from 'ws';
 import { Buffer } from 'node:buffer';
 import { WebSocket } from 'ws';
 
-import type { ApiContext, GraphQLOperationType, RestMethod, WsConnection } from '@/utils/types';
+import type { ApiContext, RestMethod, WsConnection } from '@/utils/types';
 
-import { getGraphQLInput, parseCookie, parseGraphQLQuery, parseQuery } from '@/utils/helpers';
+import { parseCookie, parseQuery } from '@/utils/helpers';
 
 export interface RequestContext {
   broadcast: (data: unknown) => void;
@@ -68,22 +68,6 @@ export const contextMiddleware = (server: Express, { ws }: { ws: WebSocketServer
       type: 'rest',
       method: request.method.toLowerCase() as RestMethod
     };
-
-    if (request.method === 'GET' || request.method === 'POST') {
-      const graphQLInput = getGraphQLInput(request);
-      const graphQLQuery = parseGraphQLQuery(graphQLInput.query ?? '');
-
-      if (graphQLInput.query && graphQLQuery) {
-        request.api = {
-          type: 'graphql',
-          eventName: graphQLQuery.eventName,
-          operationType: graphQLQuery.operationType as GraphQLOperationType,
-          operationName: graphQLQuery.operationName,
-          query: graphQLInput.query,
-          variables: graphQLInput.variables
-        };
-      }
-    }
 
     return next();
   });

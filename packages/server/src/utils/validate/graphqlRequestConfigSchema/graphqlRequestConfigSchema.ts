@@ -1,12 +1,20 @@
 import { z } from 'zod';
 
-import { interceptorsSchema } from '../interceptorsSchema/interceptorsSchema';
-import { plainObjectSchema } from '../utils';
-import { routeConfigSchema } from './routeConfigSchema/routeConfigSchema';
+import { settingsSchema } from '../settingsSchema/settingsSchema';
+import { plainObjectSchema, propertyMatchSchema, variablesMatchSchema } from '../utils';
 
 export const graphqlRequestConfigSchema = z.strictObject({
+  kind: z.literal('graphql'),
   identifier: z.union([z.string(), z.instanceof(RegExp)]),
   operationType: z.enum(['query', 'mutation']),
-  routes: z.array(routeConfigSchema),
-  interceptors: plainObjectSchema(interceptorsSchema).optional()
+  data: z.union([z.function(), z.record(z.unknown())]),
+  match: plainObjectSchema(
+    z.strictObject({
+      headers: propertyMatchSchema.optional(),
+      cookies: propertyMatchSchema.optional(),
+      queries: propertyMatchSchema.optional(),
+      variables: variablesMatchSchema.optional()
+    })
+  ).optional(),
+  settings: plainObjectSchema(settingsSchema).optional()
 });

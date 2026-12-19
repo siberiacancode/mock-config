@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { settingsSchema } from '../../settingsSchema/settingsSchema';
-import { mappedEntitySchema, plainObjectSchema } from '../../utils';
+import { plainObjectSchema, propertyMatchSchema } from '../../utils';
 
 export const connectionRouteConfigSchema = z.strictObject({
   kind: z.literal('ws'),
@@ -9,9 +9,9 @@ export const connectionRouteConfigSchema = z.strictObject({
   data: z.function(),
   match: plainObjectSchema(
     z.strictObject({
-      headers: mappedEntitySchema.optional(),
-      cookies: mappedEntitySchema.optional(),
-      queries: mappedEntitySchema.optional()
+      headers: propertyMatchSchema.optional(),
+      cookies: propertyMatchSchema.optional(),
+      queries: propertyMatchSchema.optional()
     })
   ).optional(),
   settings: plainObjectSchema(settingsSchema.pick({ delay: true })).optional()

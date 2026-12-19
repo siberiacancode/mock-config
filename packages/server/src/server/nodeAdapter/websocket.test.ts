@@ -145,8 +145,8 @@ describe('nodeAdapter: ws.connection', () => {
     });
   });
 
-  describe('entities', () => {
-    it('Should match route configuration when actual entities include specified properties', async () => {
+  describe('match', () => {
+    it('Should match the specified headers and query parameters even with extra parameters', async () => {
       const { port } = await createServer({
         configs: [
           ws.connection(() => ({ source: 'matched' }), {
@@ -465,7 +465,7 @@ describe('nodeAdapter: ws.message', () => {
     });
   });
 
-  describe('entities', () => {
+  describe('match', () => {
     it('Should match the raw message with a predicate', async () => {
       const { port } = await createServer({
         configs: [
@@ -498,7 +498,7 @@ describe('nodeAdapter: ws.message', () => {
       expect(await messagesPromise).toStrictEqual([]);
     });
 
-    it('Should match route configuration by isBinary entity', async () => {
+    it('Should match the isBinary flag', async () => {
       const { port } = await createServer({
         configs: [
           ws.message(() => ({ source: 'binary' }), { match: { isBinary: true } }),
@@ -579,8 +579,8 @@ describe('nodeAdapter: ws.close', () => {
     });
   });
 
-  describe('entities', () => {
-    it('Should match route configuration by code entity', async () => {
+  describe('match', () => {
+    it('Should match the close code', async () => {
       const { port } = await createServer({
         configs: [
           ws.close(({ broadcast }) => broadcast({ source: 'matched' }), { match: { code: 4000 } })
@@ -598,7 +598,7 @@ describe('nodeAdapter: ws.close', () => {
       });
     });
 
-    it('Should not match route configuration when code entity is different', async () => {
+    it('Should skip a route with a different close code', async () => {
       const { port } = await createServer({
         configs: [
           ws.close(({ broadcast }) => broadcast({ source: 'matched' }), { match: { code: 4001 } })
@@ -613,7 +613,7 @@ describe('nodeAdapter: ws.close', () => {
       expect(await messagesPromise).toStrictEqual([]);
     });
 
-    it('Should match route configuration by reason entity', async () => {
+    it('Should match the close reason', async () => {
       const { port } = await createServer({
         configs: [
           ws.close(({ broadcast }) => broadcast({ source: 'matched' }), {
@@ -709,7 +709,7 @@ describe('nodeAdapter: ws.error', () => {
     });
   });
 
-  describe('entities', () => {
+  describe('match', () => {
     it('Should match route configuration by error message', async () => {
       const { port } = await createServer({
         configs: [

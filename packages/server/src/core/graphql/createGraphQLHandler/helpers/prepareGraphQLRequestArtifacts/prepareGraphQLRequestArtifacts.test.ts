@@ -4,15 +4,15 @@ import type { GraphQLRequestArtifact } from '@/utils/types';
 
 import { prepareGraphQLRequestArtifacts } from './prepareGraphQLRequestArtifacts';
 
-const makeArtifact = (overrides: Partial<GraphQLRequestArtifact>): GraphQLRequestArtifact =>
-  ({
-    baseUrl: '',
-    operationType: 'query',
-    identifier: 'Query',
-    config: { data: { ok: true } },
-    weight: 0,
-    ...overrides
-  }) as GraphQLRequestArtifact;
+const makeArtifact = (overrides: Partial<GraphQLRequestArtifact>): GraphQLRequestArtifact => ({
+  baseUrl: '',
+  operationType: 'query',
+  identifier: 'Query',
+  kind: 'graphql',
+  data: { data: { ok: true } },
+  weight: 0,
+  ...overrides
+});
 
 describe('prepareGraphQLRequestArtifacts', () => {
   it('Should sort by weight descending', () => {

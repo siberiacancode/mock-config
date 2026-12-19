@@ -1,11 +1,27 @@
+import { parseCookie } from 'cookie';
+
 import type {
+  GraphQLRequestArtifact,
   MockServerConfig,
   MockServerEngine,
   RestRequestArtifact,
   WsArtifacts
 } from '@/utils/types';
 
-import { calculateMatchWeight, getBaseUrl } from '@/utils/helpers';
+import {
+  createGraphQLData,
+  createGraphQLHandler,
+  graphQLError,
+  prepareGraphQLRequestArtifacts
+} from '@/core/graphql';
+import {
+  calculateMatchWeight,
+  collectFields,
+  getBaseUrl,
+  isPlainObject,
+  normalizeUrl,
+  parseRequestBody
+} from '@/utils/helpers';
 import { validateMockServerConfig } from '@/utils/validate';
 
 import { applyCorsHeaders, resolveCors } from '../../core/cors';
@@ -18,8 +34,13 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
   validateMockServerConfig(mockServerConfig);
 
   const { settings, components } = mockServerConfig;
-  const artifacts: { rest: RestRequestArtifact[]; ws: WsArtifacts } = {
+  const artifacts: {
+    rest: RestRequestArtifact[];
+    graphql: GraphQLRequestArtifact[];
+    ws: WsArtifacts;
+  } = {
     rest: [],
+    graphql: [],
     ws: { connection: [], message: [], close: [], error: [] }
   };
 
@@ -37,6 +58,11 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
       if (config.kind === 'rest') {
         artifacts.rest.push({ ...shared, ...config, data: createRestData(config.data) });
+        continue;
+      }
+
+      if (config.kind === 'graphql') {
+        artifacts.graphql.push({ ...shared, ...config, data: createGraphQLData(config) });
         continue;
       }
 
@@ -63,12 +89,60 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
   const { handleConnection, broadcast } = createWsHandler(artifacts.ws, settings.interceptors);
   const handleStaticRequest = createStaticHandler(settings);
-  const preparedRestArtifacts = prepareRestRequestArtifacts(artifacts.rest);
-  const handleRestRequest = createRestHandler(
-    preparedRestArtifacts,
+  const matchRest = createRestHandler(
+    prepareRestRequestArtifacts(artifacts.rest),
     broadcast,
     settings.interceptors
   );
+  const matchGraphQL = createGraphQLHandler(
+    prepareGraphQLRequestArtifacts(artifacts.graphql),
+    broadcast,
+    settings.interceptors
+  );
+  let requestId = 0;
+
+  const handleRoute: MockServerEngine['handleRequest'] = async (request, options) => {
+    const id = ++requestId;
+    const timestamp = Date.now();
+    const url = new URL(request.url);
+    const path = normalizeUrl(url.pathname);
+    const handleRest = matchRest(request, path);
+    const handleGraphQL = matchGraphQL(request, path);
+
+    const defaultHandler = handleRest ?? handleGraphQL;
+    if (!defaultHandler) return new Response(null, { status: 404 });
+
+    const isGet = request.method === 'GET';
+    let body: unknown;
+
+    try {
+      if (!isGet) body = await parseRequestBody(request);
+    } catch (error) {
+      // ✅ important: Fetch formData() throws TypeError for malformed multipart or URL-encoded bodies.
+      if (error instanceof SyntaxError || error instanceof TypeError) {
+        return handleGraphQL
+          ? graphQLError(request, 400, 'Invalid request body')
+          : new Response(null, { status: 400 });
+      }
+      throw error;
+    }
+
+    const queries = collectFields(url.searchParams);
+    const fields = {
+      id,
+      timestamp,
+      body,
+      queries,
+      cookies: parseCookie(request.headers.get('cookie') ?? ''),
+      headers: Object.fromEntries(request.headers)
+    };
+
+    const input = isGet ? queries : body;
+    const hasQuery = isPlainObject(input) && 'query' in input;
+    if (handleGraphQL && hasQuery) return handleGraphQL(fields);
+
+    return defaultHandler(fields, options);
+  };
 
   return {
     handleConnection,
@@ -77,8 +151,7 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
       if (cors?.preflight) return new Response(null, { status: 204, headers: cors.headers });
 
       const response =
-        (await handleStaticRequest(request, options)) ??
-        (await handleRestRequest(request, options));
+        (await handleStaticRequest(request, options)) ?? (await handleRoute(request, options));
 
       return cors ? applyCorsHeaders(response, cors.headers) : response;
     }

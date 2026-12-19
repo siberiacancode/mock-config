@@ -69,17 +69,16 @@ Use `handler` inside a polling item when the response depends on the incoming op
 ```ts
 import { graphql } from 'mock-config-server';
 
-type JobVariables = { id: string };
-type JobResponse = { data: { job: { id: string; status: string } } };
+type JobRequest = { variables: { id: string } };
 
-graphql.query<{ body: { variables: JobVariables }; response: JobResponse }>(
+graphql.query<JobRequest>(
   'GetJobStatus',
-  graphql.polling([
+  graphql.polling<JobRequest>([
     {
-      handler: ({ entities }) => ({
+      handler: ({ variables }) => Response.json({
         data: {
           job: {
-            id: entities.variables?.id,
+            id: variables.id,
             status: 'pending'
           }
         }
@@ -87,10 +86,10 @@ graphql.query<{ body: { variables: JobVariables }; response: JobResponse }>(
       time: 1000
     },
     {
-      handler: ({ entities }) => ({
+      handler: ({ variables }) => Response.json({
         data: {
           job: {
-            id: entities.variables?.id,
+            id: variables.id,
             status: 'done'
           }
         }
@@ -108,9 +107,9 @@ Pass a generator function directly when each request should receive the next val
 import { graphql } from 'mock-config-server';
 
 graphql.query('GetJobStatus', function* () {
-  yield { data: { job: { status: 'pending' } } };
-  yield { data: { job: { status: 'processing' } } };
-  return { data: { job: { status: 'done' } } };
+  yield Response.json({ data: { job: { status: 'pending' } } });
+  yield Response.json({ data: { job: { status: 'processing' } } });
+  return Response.json({ data: { job: { status: 'done' } } });
 });
 ```
 

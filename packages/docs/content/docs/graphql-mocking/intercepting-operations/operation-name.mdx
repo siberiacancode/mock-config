@@ -3,7 +3,7 @@ title: Operation name
 description: Match GraphQL operations by name, query, or event in Mock Config.
 ---
 
-The identifier is the first argument to any `graphql.*` method. Mock Config checks it against three things from the incoming request — the **operation name**, the **full query document**, and the **event name** — in that order. The first match wins.
+The identifier is the first argument to any `graphql.*` method. Mock Config compares it with the **full query document**, the **operation name**, and the **first field name**. A match on any of these values is enough.
 
 ## Operation Name
 
@@ -24,11 +24,11 @@ query GetUsers {
 }
 ```
 
-The operation name is `GetUsers`. This is what most clients send via the `operationName` field in the request payload.
+The operation name is `GetUsers`. When an HTTP document contains multiple operations, send `operationName` in the GET query string or the POST JSON body. A missing or unknown selection returns 400. Mutations require POST and return 405 over GET.
 
 ## Full Query Document
 
-Pass the full query string as the identifier to match by the exact shape of the document, regardless of the operation name:
+Pass the full query string as the identifier to match the entire document, including the operation name:
 
 ```ts
 graphql.query(
@@ -67,17 +67,17 @@ The event name is `users`. Useful when the client sends queries without an expli
 A RegExp identifier is tested against all three values — operation name, full query, and event name. The handler matches if the expression satisfies any of them:
 
 ```ts
-graphql.query(/^Get/, { data: {} });
-graphql.query(/users/, { data: { users: [] } });
+graphql.query(/^Get[A-Za-z0-9_]*$/, { data: {} });
+graphql.query(/^users$/, { data: { users: [] } });
 ```
 
 ## Priority
 
-A string identifier is always more specific than a RegExp. When multiple handlers match, the most specific wins:
+When multiple handlers match, Mock Config checks the weight of their `match` conditions first. More conditions give a handler greater weight. When the weights are equal, the first declared handler wins.
 
 ```ts
 graphql.query('GetUsers', { data: { users: [] } });
-graphql.query(/^Get/, { data: {} });
+graphql.query(/^Get[A-Za-z0-9_]*$/, { data: {} });
 ```
 
-A `GetUsers` request matches the first handler. Any other operation starting with `Get` matches the second.
+Both handlers have the same weight. A `GetUsers` request uses the first handler because it was declared first. Reversing the declarations would let the regular expression handle `GetUsers` too.

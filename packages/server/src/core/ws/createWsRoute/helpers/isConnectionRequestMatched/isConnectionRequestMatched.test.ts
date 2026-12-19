@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlainObject } from '@/utils/types';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 import { isConnectionRequestMatched } from './isConnectionRequestMatched';
 
 const createRequest = (value: PlainObject = {}) => ({
@@ -13,7 +13,7 @@ const createRequest = (value: PlainObject = {}) => ({
 });
 
 describe('isConnectionRequestMatched', () => {
-  it('Should match route configuration without entities', () => {
+  it('Should match when no conditions are specified', () => {
     expect(isConnectionRequestMatched(createRequest(), undefined)).toBe(true);
   });
 
@@ -85,7 +85,7 @@ describe('isConnectionRequestMatched', () => {
     ).toBe(true);
   });
 
-  it('Should match only when every entity is matched', () => {
+  it('Should match only when every condition is met', () => {
     const request = createRequest({
       headers: { key: 'value' },
       queries: { room: 'public' }

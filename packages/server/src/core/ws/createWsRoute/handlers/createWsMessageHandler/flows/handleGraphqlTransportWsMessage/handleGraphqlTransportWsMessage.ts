@@ -9,12 +9,12 @@ import type {
   WsInterceptorMeta
 } from '@/utils/types';
 
+import { findGraphQLRequestArtifact } from '@/core/graphql';
 import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
 import { parseGraphQLQuery, sleep } from '@/utils/helpers';
 
 import {
   isGraphqlTransportWsRequestMatched,
-  matchGraphqlTransportWsRequestArtifacts,
   sendGraphqlTransportWsComplete,
   sendGraphqlTransportWsData
 } from '../../../../helpers';
@@ -72,20 +72,15 @@ export const handleGraphqlTransportWsMessage = async ({
   completedSubscriptionIds.delete(operationId);
 
   const query = parseGraphQLQuery(input.payload.query);
-  if (!query) return;
+  if (query?.operationType !== 'subscription') return;
 
-  const matchedArtifact = matchGraphqlTransportWsRequestArtifacts({
+  const matchedArtifact = findGraphQLRequestArtifact({
     artifacts,
-    meta: {
-      path: requestPathname,
-      eventName: query.eventName,
-      query: input.payload.query,
-      operationType: query.operationType,
-      operationName: query.operationName
-    }
-  }).find(({ config }) =>
-    isGraphqlTransportWsRequestMatched(input.payload.variables, config.entities)
-  );
+    path: requestPathname,
+    operation: query,
+    matches: ({ config }) =>
+      isGraphqlTransportWsRequestMatched(input.payload.variables, config.entities)
+  });
 
   if (!matchedArtifact) return;
 

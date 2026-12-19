@@ -92,7 +92,7 @@ Response interceptors receive the shared fields and the following parameters. Pa
   type={{
     match: {
       description: 'Conditions configured on the matched route.',
-      type: 'RestEntitiesByEntityName',
+      type: 'RestMatch | GraphQLMatch',
       required: true
     },
     setCookie: {

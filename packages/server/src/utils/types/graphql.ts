@@ -1,23 +1,25 @@
-import type { CookieOptions, Response as ExpressResponse, Request } from 'express';
-import type { ExecutionResult } from 'graphql';
+import type { FormattedExecutionResult } from 'graphql';
 
-import type { MappedEntity, VariablesEntity } from './entities';
+import type { GRAPHQL_POLLING_CONFIG } from '@/utils/constants';
+
 import type { Interceptor } from './interceptors';
+import type { PropertyMatch, VariablesMatch } from './match';
+import type { HttpParams } from './shared';
 import type { MaybePromise } from './utils';
-import type { PlainObject } from './values';
+import type { PlainObject, Query } from './values';
 
 export type GraphQLOperationType = 'mutation' | 'query';
 export type GraphQLTransportWsOperationType = 'subscription';
 
-export type GraphQLEntityName = 'cookies' | 'headers' | 'queries' | 'variables';
+export type GraphQLMatchField = 'cookies' | 'headers' | 'queries' | 'variables';
 
-export type GraphQLEntity<EntityName extends GraphQLEntityName = GraphQLEntityName> =
-  EntityName extends 'variables' ? VariablesEntity : MappedEntity;
+export type GraphQLMatchCondition<Field extends GraphQLMatchField = GraphQLMatchField> =
+  Field extends 'variables' ? VariablesMatch : PropertyMatch;
 
 export type GraphQLIdentifier = string | RegExp;
 
-export type GraphQLEntitiesByEntityName = {
-  [EntityName in GraphQLEntityName]?: GraphQLEntity<EntityName>;
+export type GraphQLMatch = {
+  [Field in GraphQLMatchField]?: GraphQLMatchCondition<Field>;
 };
 
 export interface GraphQLSettings {
@@ -25,73 +27,55 @@ export interface GraphQLSettings {
   readonly status?: number;
 }
 
-type GraphQLCookieValue = string | undefined;
-type GraphQLHeaderValue = number | string | string[] | undefined;
-
 export type GraphQLExecutionResult<
   Data extends object = object,
   Extensions = PlainObject
-> = ExecutionResult<Data, Extensions>;
+> = FormattedExecutionResult<Data, Extensions>;
 
 export interface GraphQLParams<
-  Queries = Record<string, unknown>,
-  Body = Record<string, unknown>,
-  Params = Record<string, unknown>,
-  Response = any
-> {
-  entities: GraphQLEntitiesByEntityName;
-  request: Omit<Request<Params, Response, Body, Queries>, 'queries'> & { queries: Queries };
-  response: ExpressResponse;
-  appendHeader: (field: string, value?: string | string[]) => void;
-  attachment: (filename: string) => void;
-  broadcast: <Response>(response: Response) => void;
-  clearCookie: (name: string, options?: CookieOptions) => void;
-  getCookie: (name: string) => GraphQLCookieValue;
-  getRequestHeader: (field: string) => GraphQLHeaderValue;
-  getRequestHeaders: () => Record<string, GraphQLHeaderValue>;
-  getResponseHeader: (field: string) => GraphQLHeaderValue;
-  getResponseHeaders: () => Record<string, GraphQLHeaderValue>;
-  next: () => void;
-  setCookie: (name: string, value: string, options?: CookieOptions) => void;
-  setDelay: (delay: number) => Promise<void>;
-  setHeader: (field: string, value?: string | string[]) => void;
-  setStatusCode: (statusCode: number) => void;
+  Queries = Query,
+  Body = PlainObject | undefined,
+  Variables extends object = PlainObject
+> extends HttpParams<Queries> {
+  body: Body;
+  match: GraphQLMatch;
+  variables: Variables;
 }
 
-export interface GraphQLPollingItem {
-  data: GraphQLDataResponse;
-  time?: number;
+export type GraphQLDataResponseFunction<Params = GraphQLParams> = (
+  params: Params
+) => MaybePromise<Response>;
+
+export type GraphQLDataResponseGenerator<Params = GraphQLParams> = (
+  params: Params
+) => Generator<MaybePromise<Response>, MaybePromise<Response>, Params>;
+
+export interface GraphQLPollingObject<Params, Result> {
+  readonly [GRAPHQL_POLLING_CONFIG]: true;
+  polling: Array<
+    | { handler: GraphQLDataResponseFunction<Params>; time?: number }
+    | { response: Result; time?: number }
+  >;
 }
 
-export type GraphQLDataResponseGenerator = (
-  params: GraphQLParams
-) => Generator<GraphQLExecutionResult, GraphQLExecutionResult | void, GraphQLParams>;
+export type GraphQLDataResponse<Params = GraphQLParams, Result = GraphQLExecutionResult> =
+  | GraphQLDataResponseFunction<Params>
+  | GraphQLDataResponseGenerator<Params>
+  | GraphQLPollingObject<Params, Result>
+  | Result;
 
-export type GraphQLDataResponseFunction = (
-  params: GraphQLParams
-) => MaybePromise<GraphQLExecutionResult>;
-export type GraphQLDataResponse =
-  | GraphQLDataResponseFunction
-  | GraphQLDataResponseGenerator
-  | GraphQLExecutionResult;
-
-export interface GraphQLRouteConfig {
+export interface GraphQLRequestConfig {
   data: GraphQLDataResponse;
-  entities?: GraphQLEntitiesByEntityName;
+  identifier: GraphQLIdentifier;
+  kind: 'graphql';
+  match?: GraphQLMatch;
+  operationType: GraphQLOperationType;
   settings?: GraphQLSettings;
 }
 
-export interface GraphQLRequestConfig {
-  identifier: GraphQLIdentifier;
-  operationType: GraphQLOperationType;
-  routes: GraphQLRouteConfig[];
-}
-
-export interface GraphQLRequestArtifact {
+export interface GraphQLRequestArtifact extends Omit<GraphQLRequestConfig, 'data'> {
   baseUrl: string;
   componentInterceptors?: Interceptor[];
-  config: GraphQLRouteConfig;
-  identifier: GraphQLIdentifier;
-  operationType: GraphQLOperationType;
+  data: GraphQLDataResponseFunction | GraphQLExecutionResult;
   weight: number;
 }

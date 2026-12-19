@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals, regExp } from '../../../../entities';
+import { equals, regExp } from '../../../../comparators';
 import { isErrorRequestMatched } from './isErrorRequestMatched';
 
 const error = Object.assign(new Error('socket hang up'), {
@@ -8,7 +8,7 @@ const error = Object.assign(new Error('socket hang up'), {
 });
 
 describe('isErrorRequestMatched', () => {
-  it('Should match route configuration without entities', () => {
+  it('Should match when no conditions are specified', () => {
     expect(isErrorRequestMatched(error, undefined)).toBe(true);
   });
 
@@ -22,7 +22,7 @@ describe('isErrorRequestMatched', () => {
     expect(isErrorRequestMatched(error, { code: 'WS_ERR_INVALID_UTF8' })).toBe(false);
   });
 
-  it('Should match only when every entity is matched', () => {
+  it('Should match only when every condition is met', () => {
     expect(isErrorRequestMatched(error, { code: 'ECONNRESET', message: 'socket hang up' })).toBe(
       true
     );
@@ -37,7 +37,7 @@ describe('isErrorRequestMatched', () => {
     expect(isErrorRequestMatched(error, { message: regExp(/^hang up/) })).toBe(false);
   });
 
-  it('Should match route configuration with empty entities', () => {
+  it('Should match with an empty set of conditions', () => {
     expect(isErrorRequestMatched(error, {})).toBe(true);
   });
 });

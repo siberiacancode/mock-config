@@ -4,13 +4,13 @@ import type {
   Response as ExpressResponse
 } from 'express';
 
-import type { Data, MaybePromise, RestEntitiesByEntityName } from '@/utils/types';
+import type { Data, MaybePromise, RestMatch } from '@/utils/types';
 
 type RestCookieValue = string | undefined;
 type RestHeaderValue = number | string | string[] | undefined;
 
 export interface OldRestParams {
-  entities: RestEntitiesByEntityName;
+  entities: RestMatch;
   request: ExpressRequest;
   response: ExpressResponse;
   appendHeader: (field: string, value?: string | string[]) => void;

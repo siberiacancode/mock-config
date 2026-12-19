@@ -11,7 +11,7 @@ import type {
   Data,
   HttpRequestInterceptor,
   HttpResponseInterceptor,
-  RestEntitiesByEntityName,
+  RestMatch,
   RestMethod,
   RestRequestArtifact,
   RestRequestConfig,
@@ -31,7 +31,7 @@ interface RestConfig {
   configs: (Pick<RestRequestConfig, 'method' | 'path'> & {
     routes: {
       data: Data | OldRestDataResponseFunction;
-      match?: RestEntitiesByEntityName;
+      match?: RestMatch;
       settings?: RestSettings;
     }[];
   })[];

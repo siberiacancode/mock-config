@@ -1,14 +1,15 @@
 import type {
-  GraphQLEntitiesByEntityName,
+  GraphQLDataResponse,
   GraphQLExecutionResult,
   GraphQLIdentifier,
+  GraphQLMatch,
   GraphQLOperationType,
   GraphQLParams,
+  GraphQLPollingObject,
   GraphQLRequestConfig,
-  GraphQLRouteConfig,
   GraphQLSettings,
-  GraphqlTransportWsEntitiesByEntityName,
   GraphqlTransportWsExecutionResult,
+  GraphqlTransportWsMatch,
   GraphqlTransportWsParams,
   GraphqlTransportWsRequestConfig,
   GraphqlTransportWsRouteConfig,
@@ -17,72 +18,48 @@ import type {
 } from '@/utils/types';
 
 import { graphql as graphqlInterceptors } from '@/core/interceptors';
-import { isGeneratorFunction } from '@/utils/helpers';
-
-import { createGenerator } from '../shared/helpers';
-import { createPollingHandler } from './helpers';
-
-const GRAPHQL_POLLING_CONFIG = Symbol('mock-config-server.graphql.polling');
+import { GRAPHQL_POLLING_CONFIG } from '@/utils/constants';
 
 interface GraphQLRequestInput {
   body?: unknown;
-  params?: unknown;
   queries?: unknown;
   response?: GraphQLExecutionResult;
+  variables?: object;
 }
 
 type GraphQLFactorySettings = GraphQLSettings & {
-  match?: GraphQLEntitiesByEntityName;
+  match?: GraphQLMatch;
 };
 
-type GraphQLInlineResponse<Input extends GraphQLRequestInput> =
-  Input['response'] extends GraphQLExecutionResult ? Input['response'] : GraphQLExecutionResult;
+type GraphQLInlineResponse<Input extends GraphQLRequestInput> = GraphQLExecutionResult &
+  Input['response'];
 
-type GraphQLFunction<Input extends GraphQLRequestInput> = (
-  params: GraphQLParams<
-    Input['queries'],
-    Input['body'],
-    Input['params'],
-    GraphQLInlineResponse<Input>
-  >
-) => MaybePromise<GraphQLInlineResponse<Input>>;
+type GraphQLRequestBody<Input> = Input extends { body: infer Body }
+  ? Body
+  : NonNullable<GraphQLParams['body']>;
 
-type GraphQLGeneratorFunction<Input extends GraphQLRequestInput> = (
-  params: GraphQLParams<
-    Input['queries'],
-    Input['body'],
-    Input['params'],
-    GraphQLInlineResponse<Input>
-  >
-) => Generator<
-  GraphQLInlineResponse<Input>,
-  GraphQLInlineResponse<Input>,
-  GraphQLParams<Input['queries'], Input['body'], Input['params'], GraphQLInlineResponse<Input>>
+type GraphQLHandlerParams<
+  Input extends GraphQLRequestInput,
+  Operation extends GraphQLOperationType = GraphQLOperationType
+> = GraphQLParams<
+  Input extends { queries: infer Queries } ? Queries : GraphQLParams['queries'],
+  Operation extends 'query' ? GraphQLRequestBody<Input> | undefined : GraphQLRequestBody<Input>,
+  Input extends { variables: infer Variables extends object }
+    ? Variables
+    : GraphQLParams['variables']
 >;
 
-type GraphQLPollingItem<Input extends GraphQLRequestInput> =
-  | { handler: GraphQLFunction<Input>; time?: number }
-  | { response: GraphQLInlineResponse<Input>; time?: number };
-
-type GraphQLPolling<Input extends GraphQLRequestInput> = GraphQLPollingItem<Input>[];
-
-interface GraphQLPollingObject<Input extends GraphQLRequestInput> {
-  readonly [GRAPHQL_POLLING_CONFIG]: true;
-  polling: GraphQLPolling<Input>;
-}
-
-type GraphQLConfig<Input extends GraphQLRequestInput> =
-  | GraphQLFunction<Input>
-  | GraphQLGeneratorFunction<Input>
-  | GraphQLInlineResponse<Input>
-  | GraphQLPollingObject<Input>;
+type GraphQLFactoryData<
+  Input extends GraphQLRequestInput,
+  Operation extends GraphQLOperationType
+> = GraphQLDataResponse<GraphQLHandlerParams<Input, Operation>, GraphQLInlineResponse<Input>>;
 
 interface GraphqlTransportWsRequestInput {
   response?: GraphqlTransportWsExecutionResult;
 }
 
 type GraphqlTransportWsFactorySettings = GraphqlTransportWsSettings & {
-  match?: GraphqlTransportWsEntitiesByEntityName;
+  match?: GraphqlTransportWsMatch;
 };
 
 type GraphqlTransportWsInlineResponse<Input extends GraphqlTransportWsRequestInput> =
@@ -95,99 +72,32 @@ type GraphqlTransportWsFunction<Input extends GraphqlTransportWsRequestInput> = 
 ) => MaybePromise<GraphqlTransportWsInlineResponse<Input>>;
 
 type GraphqlTransportWsConfig<Input extends GraphqlTransportWsRequestInput> =
-  GraphqlTransportWsFunction<Input> | GraphqlTransportWsInlineResponse<Input>;
+  | GraphqlTransportWsFunction<Input>
+  | GraphqlTransportWsInlineResponse<Input>;
 
-const resolveConfigType = <Input extends GraphQLRequestInput>(config: GraphQLConfig<Input>) => {
-  if (typeof config === 'function' && isGeneratorFunction(config))
-    return { type: 'generator' as const, config };
-
-  if (typeof config === 'function') return { type: 'handler' as const, config };
-  if (typeof config !== 'object' || config === null) return { type: 'data' as const, config };
-  if (GRAPHQL_POLLING_CONFIG in config) return { type: 'polling' as const, config };
-
-  return { type: 'data' as const, config };
-};
-
-const createConfigResolver = <Input extends GraphQLRequestInput>(
-  config: GraphQLConfig<Input>,
-  factorySettings: GraphQLFactorySettings = {}
-): GraphQLRouteConfig => {
-  const resolvedConfig = resolveConfigType(config);
-  const { match: entities = {}, ...settings } = factorySettings;
-
-  switch (resolvedConfig.type) {
-    case 'data': {
-      return {
-        data: resolvedConfig.config,
-        entities,
-        settings
-      };
-    }
-
-    case 'polling': {
-      const polling = resolvedConfig.config.polling;
-      const normalizedPolling = polling.map((item) => {
-        if ('handler' in item) {
-          return {
-            data: item.handler,
-            time: item.time
-          };
-        }
-
-        if ('response' in item) {
-          return {
-            data: item.response,
-            time: item.time
-          };
-        }
-
-        throw new Error(`Unexpected polling item kind: ${JSON.stringify(item, null, 2)}`);
-      });
-
-      return {
-        data: createPollingHandler(normalizedPolling),
-        entities,
-        settings
-      };
-    }
-
-    case 'generator': {
-      const config = resolvedConfig.config as GraphQLGeneratorFunction<Input>;
-      const generator = createGenerator(config);
-
-      return {
-        data: generator,
-        entities,
-        settings
-      };
-    }
-
-    case 'handler': {
-      return {
-        data: resolvedConfig.config,
-        entities,
-        settings
-      };
-    }
-
-    default: {
-      throw new Error(`Unexpected route config kind: ${JSON.stringify(config, null, 2)}`);
-    }
-  }
-};
-
-const createGraphQLFactory = <OperationType extends GraphQLOperationType>(
-  operationType: OperationType
-) => {
-  function createRequestConfig<Input extends GraphQLRequestInput = GraphQLRequestInput>(
+const createGraphQLFactory = <Operation extends GraphQLOperationType>(operationType: Operation) => {
+  function createRequestConfig(
     identifier: GraphQLIdentifier,
-    config: GraphQLConfig<Input>,
+    data: GraphQLFactoryData<GraphQLRequestInput, Operation>,
     settings?: GraphQLFactorySettings
+  ): GraphQLRequestConfig;
+  function createRequestConfig<Input extends GraphQLRequestInput>(
+    identifier: GraphQLIdentifier,
+    data: GraphQLFactoryData<Input, Operation>,
+    settings?: GraphQLFactorySettings
+  ): GraphQLRequestConfig;
+  function createRequestConfig(
+    identifier: GraphQLIdentifier,
+    data: GraphQLDataResponse<never>,
+    { match = {}, ...settings }: GraphQLFactorySettings = {}
   ): GraphQLRequestConfig {
     return {
+      kind: 'graphql',
       identifier,
       operationType,
-      routes: [createConfigResolver(config, settings)]
+      data: data as GraphQLDataResponse,
+      match,
+      settings
     };
   }
 
@@ -207,13 +117,13 @@ const createSubscriptionRouteConfig = <Input extends GraphqlTransportWsRequestIn
   factorySettings: GraphqlTransportWsFactorySettings = {}
 ): GraphqlTransportWsRouteConfig => {
   const resolvedConfig = resolveSubscriptionConfigType(config);
-  const { match: entities = {}, ...settings } = factorySettings;
+  const { match = {}, ...settings } = factorySettings;
 
   switch (resolvedConfig.type) {
     case 'data': {
       return {
         data: resolvedConfig.config,
-        entities,
+        entities: match,
         settings
       };
     }
@@ -221,7 +131,7 @@ const createSubscriptionRouteConfig = <Input extends GraphqlTransportWsRequestIn
     case 'handler': {
       return {
         data: resolvedConfig.config,
-        entities,
+        entities: match,
         settings
       };
     }
@@ -253,8 +163,8 @@ const createGraphqlTransportWsFactory = () => {
 };
 
 const polling = <Input extends GraphQLRequestInput = GraphQLRequestInput>(
-  value: GraphQLPollingObject<Input>['polling']
-): GraphQLPollingObject<Input> => ({
+  value: GraphQLPollingObject<GraphQLHandlerParams<Input>, GraphQLInlineResponse<Input>>['polling']
+): GraphQLPollingObject<GraphQLHandlerParams<Input>, GraphQLInlineResponse<Input>> => ({
   [GRAPHQL_POLLING_CONFIG]: true,
   polling: value
 });

@@ -45,7 +45,7 @@ The generic above gives you typed access to:
 - `request.body.role` as `'admin' | 'developer'`
 - the resolver return value as `User`
 
-Matchers use the same request entity names, so you can keep matched scenarios aligned with the handler shape:
+Use `match.queries` to select this mock when the client sends `?role=admin`.
 
 ```ts
 rest.get<{ queries: { role?: User['role'] }; response: User[] }>(
@@ -63,7 +63,7 @@ rest.get<{ queries: { role?: User['role'] }; response: User[] }>(
 
 ## GraphQL
 
-For GraphQL queries and mutations, type variables through `body.variables` and type the returned GraphQL execution result through `response`.
+For GraphQL queries and mutations, use `variables` for the incoming values and `response` for a static GraphQL result. A function returns a Fetch `Response`.
 
 ```ts
 import { graphql } from 'mock-config-server';
@@ -81,27 +81,27 @@ type GetUserResponse = {
   };
 };
 
-graphql.query<{ body: { variables: GetUserVariables }; response: GetUserResponse }>(
+graphql.query<{ variables: GetUserVariables }>(
   'GetUser',
-  ({ entities }) => {
-    const id = entities.variables?.id;
+  ({ variables }) => {
+    const id = variables.id;
 
-    return {
+    return Response.json({
       data: {
         user: {
           id,
           name: 'John'
         }
       }
-    };
+    });
   }
 );
 ```
 
-This keeps `entities.variables` typed from the operation input. The same typing applies when you match GraphQL scenarios by variables:
+For a static result, `response` checks the object returned by the mock. The separate `match.variables` condition selects requests with the specified ID.
 
 ```ts
-graphql.query<{ body: { variables: GetUserVariables }; response: GetUserResponse }>(
+graphql.query<{ response: GetUserResponse }>(
   'GetUser',
   {
     data: {

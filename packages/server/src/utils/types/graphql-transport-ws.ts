@@ -1,8 +1,8 @@
 import type { ExecutionResult, GraphQLError } from 'graphql';
 
 import type { WsEventContext } from './context';
-import type { VariablesEntity } from './entities';
 import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
+import type { VariablesMatch } from './match';
 import type { MaybePromise } from './utils';
 import type { PlainObject } from './values';
 import type { WsConnection } from './ws';
@@ -70,12 +70,12 @@ export type GraphqlTransportWsMessage =
   | GraphqlTransportWsPongMessage
   | GraphqlTransportWsSubscribeMessage;
 
-export interface GraphqlTransportWsEntitiesByEntityName {
-  variables?: VariablesEntity;
+export interface GraphqlTransportWsMatch {
+  variables?: VariablesMatch;
 }
 
 export interface GraphqlTransportWsParams {
-  entities: GraphqlTransportWsEntitiesByEntityName;
+  entities: GraphqlTransportWsMatch;
   event: WsEventContext;
   eventName?: string;
   handshake: Request;
@@ -99,7 +99,7 @@ export interface GraphqlTransportWsSettings {
 
 export interface GraphqlTransportWsRouteConfig {
   data: GraphqlTransportWsDataResponse;
-  entities?: GraphqlTransportWsEntitiesByEntityName;
+  entities?: GraphqlTransportWsMatch;
   settings?: GraphqlTransportWsSettings;
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals, regExp } from '../../../../entities';
+import { equals, regExp } from '../../../../comparators';
 import { isRestRequestMatched } from './isRestRequestMatched';
 
 const createRequest = (value: object = {}) => ({
@@ -13,11 +13,11 @@ const createRequest = (value: object = {}) => ({
 });
 
 describe('isRestRequestMatched', () => {
-  it('Should match route configuration without entities', () => {
+  it('Should match when no conditions are specified', () => {
     expect(isRestRequestMatched(createRequest(), undefined)).toBe(true);
   });
 
-  it('Should match route configuration with empty entities', () => {
+  it('Should match with an empty set of conditions', () => {
     expect(isRestRequestMatched(createRequest(), {})).toBe(true);
   });
 
@@ -41,14 +41,14 @@ describe('isRestRequestMatched', () => {
     expect(isRestRequestMatched(request, { body: { 'key1.nestedKey1': 'other' } })).toBe(false);
   });
 
-  it('Should match empty body against an empty body entity', () => {
+  it('Should match an empty body condition only for an empty body', () => {
     expect(isRestRequestMatched(createRequest({ body: {} }), { body: {} })).toBe(true);
     expect(isRestRequestMatched(createRequest({ body: { key: 'value' } }), { body: {} })).toBe(
       false
     );
   });
 
-  it('Should match mapped entity by property', () => {
+  it('Should check only the specified query parameters', () => {
     const request = createRequest({ queries: { key: 'value', extra: 'ignored' } });
 
     expect(isRestRequestMatched(request, { queries: { key: 'value' } })).toBe(true);
@@ -75,7 +75,7 @@ describe('isRestRequestMatched', () => {
     expect(isRestRequestMatched(request, { queries: { key: regExp(/^other/) } })).toBe(false);
   });
 
-  it('Should match only when every entity is matched', () => {
+  it('Should match only when every condition is met', () => {
     const request = createRequest({ queries: { key: 'value' }, body: { id: 1 } });
 
     expect(isRestRequestMatched(request, { queries: { key: 'value' }, body: { id: 1 } })).toBe(

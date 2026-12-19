@@ -5,7 +5,5 @@ export * from './isConnectionRequestMatched/isConnectionRequestMatched';
 export * from './isErrorRequestMatched/isErrorRequestMatched';
 export * from './isGraphqlTransportWsRequestMatched/isGraphqlTransportWsRequestMatched';
 export * from './isRawRequestMatched/isRawRequestMatched';
-export * from './matchGraphqlTransportWsRequestArtifacts/matchGraphqlTransportWsRequestArtifacts';
-export * from './prepareWsRequestArtifacts/prepareWsRequestArtifacts';
 export * from './sendGraphqlTransportWsComplete/sendGraphqlTransportWsComplete';
 export * from './sendGraphqlTransportWsData/sendGraphqlTransportWsData';

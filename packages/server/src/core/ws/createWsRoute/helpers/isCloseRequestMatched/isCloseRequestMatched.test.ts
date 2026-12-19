@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 import { isCloseRequestMatched } from './isCloseRequestMatched';
 
 const close = { code: 1000, reason: 'normal closure' };
 
 describe('isCloseRequestMatched', () => {
-  it('Should match route configuration without entities', () => {
+  it('Should match when no conditions are specified', () => {
     expect(isCloseRequestMatched(close, undefined)).toBe(true);
   });
 
@@ -24,7 +24,7 @@ describe('isCloseRequestMatched', () => {
     expect(isCloseRequestMatched(close, { code: equals(1000) })).toBe(true);
   });
 
-  it('Should match only when every entity is matched', () => {
+  it('Should match only when every condition is met', () => {
     expect(isCloseRequestMatched(close, { code: 1000, reason: 'normal closure' })).toBe(true);
     expect(isCloseRequestMatched(close, { code: 1000, reason: 'server error' })).toBe(false);
   });

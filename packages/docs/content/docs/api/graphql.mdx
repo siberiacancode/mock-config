@@ -19,7 +19,7 @@ graphql.query<Options>(identifier, config, settings?)
   type={{
     identifier: {
       description:
-        'Operation name to match. A string matches exactly; a RegExp matches any operation name that satisfies the pattern.',
+        'Matches the normalized document, operation name, or first field name by string or regular expression.',
       type: 'string | RegExp',
       required: true
     },
@@ -83,7 +83,7 @@ The `config` argument for `graphql.query` and `graphql.mutation` accepts one of 
 
 ### Inline value
 
-Pass a response object directly:
+Pass a response object directly. The engine supports `application/json` and `application/graphql-response+json` according to the request’s `Accept` header. A handler that returns a `Response` controls its own content type.
 
 ```ts
 graphql.query('GetUsers', { data: { users: [] } });
@@ -114,19 +114,19 @@ graphql.query(
     match: {
       description:
         'Matcher passed as `settings.match` to scope this config to specific request conditions.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />
 
 ### Handler function
 
-Pass a function to compute the response dynamically. The function receives [resolver params](/docs/graphql-mocking/resolver-params).
+Pass a function to compute the response dynamically. The function receives [resolver params](/docs/graphql-mocking/mocking-responses/resolver-params).
 
 ```ts
-graphql.query('GetUsers', ({ entities }) => ({
-  data: { users: [{ role: entities.variables?.role }] }
+graphql.query('GetUsers', ({ variables }) => Response.json({
+  data: { users: [{ role: variables.role }] }
 }));
 ```
 
@@ -135,7 +135,7 @@ graphql.query('GetUsers', ({ entities }) => ({
 Use the same settings argument to match dynamic handlers:
 
 ```ts
-graphql.query('GetUsers', ({ entities }) => ({ data: { users: [] } }), {
+graphql.query('GetUsers', () => Response.json({ data: { users: [] } }), {
   match: { variables: { role: 'admin' } }
 });
 ```
@@ -144,14 +144,14 @@ graphql.query('GetUsers', ({ entities }) => ({ data: { users: [] } }), {
   type={{
     config: {
       description:
-        'Resolver function. Receives resolver params and returns a GraphQL execution result.',
-      type: '(params: GraphQLParams) => GraphQLExecutionResult | Promise<GraphQLExecutionResult>',
+        'Resolver function. Receives resolver params and returns a Fetch Response.',
+      type: '(params: GraphQLParams) => Response | Promise<Response>',
       required: true
     },
     match: {
       description: 'Matcher passed as `settings.match` for this handler.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />
@@ -162,9 +162,9 @@ Pass a generator function when each request should receive the next generated va
 
 ```ts
 graphql.query('GetStatus', function* () {
-  yield { data: { status: 'pending' } };
-  yield { data: { status: 'processing' } };
-  return { data: { status: 'done' } };
+  yield Response.json({ data: { status: 'pending' } });
+  yield Response.json({ data: { status: 'processing' } });
+  return Response.json({ data: { status: 'done' } });
 });
 ```
 
@@ -194,8 +194,8 @@ graphql.query(
     },
     match: {
       description: 'Matcher passed as `settings.match` for this polling sequence.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />
@@ -251,12 +251,11 @@ graphql.subscription('OnUserCreated', async ({ next, complete, setDelay }) => {
       type: '(ms: number) => Promise<void>'
     },
     entities: {
-      description: 'Matched entities — `variables` only.',
-      type: 'GraphQLSubscriptionEntities'
+      description: 'Variable conditions configured through `match`.',
+      type: 'GraphqlTransportWsMatch'
     },
     variables: {
-      description:
-        'Shorthand for `entities.variables`. The raw variables from the subscribe payload.',
+      description: 'The variables sent by the client in the subscribe payload.',
       type: 'Record<string, unknown> | undefined'
     },
     operationName: {
@@ -296,14 +295,14 @@ The optional third argument for `graphql.query` and `graphql.mutation`.
       type: 'number'
     },
     status: {
-      description: 'HTTP status code of the response.',
+      description: 'HTTP status code for a static response object.',
       type: 'number',
       default: '200'
     },
     match: {
       description: 'Optional matcher to scope this operation to specific request conditions.',
-      type: 'GraphQLEntitiesByEntityName',
-      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLEntitiesByEntityName'
+      type: 'GraphQLMatch',
+      typeDescriptionLink: '/docs/mocking-requests/references/GraphQL#GraphQLMatch'
     }
   }}
 />
@@ -329,33 +328,33 @@ type GraphQLExecutionResult = {
 
 ```ts
 graphql.query<{
-  response: { data: { users: User[] } };
-}>('GetUsers', ({ entities }) => {
-  return { data: { users: [] } };
+  variables: { id: string };
+}>('GetUser', ({ variables }) => {
+  return Response.json({ data: { user: { id: variables.id } } });
 });
 ```
 
 <TypeTable
   type={{
-    query: {
+    queries: {
       description: 'Type of the HTTP query string parameters.',
       type: 'Record<string, unknown>',
-      default: 'Record<string, unknown>'
+      default: 'Record<string, string | string[]>'
     },
     body: {
-      description: 'Type of the raw HTTP request body.',
-      type: 'Record<string, unknown>',
-      default: 'Record<string, unknown>'
+      description: 'Parsed POST body. Undefined for GET.',
+      type: 'unknown',
+      default: 'Record<string, any> | undefined'
     },
-    params: {
-      description: 'Type of URL path parameters.',
-      type: 'Record<string, string>',
-      default: 'Record<string, string>'
+    variables: {
+      description: 'Variables parsed from the URL or JSON body.',
+      type: 'object',
+      default: 'Record<string, any>'
     },
     response: {
-      description: 'Return type of the resolver function. Must extend `GraphQLExecutionResult`.',
+      description: 'Type of a static GraphQL result, including polling items.',
       type: 'GraphQLExecutionResult',
-      default: 'any'
+      default: 'GraphQLExecutionResult'
     }
   }}
 />

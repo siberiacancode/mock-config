@@ -1,34 +1,42 @@
-import type { DocumentNode, OperationDefinitionNode, OperationTypeNode } from 'graphql';
+import type { DocumentNode, OperationTypeNode } from 'graphql';
 
-import { parse } from 'graphql';
+import { getOperationAST, parse, print, stripIgnoredCharacters } from 'graphql';
 
-interface ParseDocumentNodeResult {
+import type { GraphQLIdentifier } from '@/utils/types';
+
+export interface ParsedGraphQLOperation {
+  document: string;
   eventName?: string;
   operationName?: string;
   operationType: OperationTypeNode;
 }
 
-const parseDocumentNode = (node: DocumentNode): ParseDocumentNodeResult => {
-  const operationDefinition = node.definitions.find(
-    (definition) => definition.kind === 'OperationDefinition'
-  ) as OperationDefinitionNode;
+const normalizeDocument = (document: DocumentNode) => stripIgnoredCharacters(print(document));
 
-  const eventName = operationDefinition.selectionSet.selections.find(
-    (selection) => selection.kind === 'Field'
-  )?.name.value;
+export const prepareGraphQLIdentifier = (identifier: GraphQLIdentifier) =>
+  typeof identifier === 'string' && identifier.includes('{')
+    ? normalizeDocument(parse(identifier))
+    : identifier;
 
-  return {
-    operationType: operationDefinition.operation,
-    operationName: operationDefinition.name?.value ?? undefined,
-    eventName
-  };
-};
-
-export const parseGraphQLQuery = (query: string) => {
+export const parseGraphQLQuery = (
+  query: string,
+  operationName?: string | null
+): ParsedGraphQLOperation | null => {
+  let document;
   try {
-    const document = parse(query);
-    return parseDocumentNode(document);
+    document = parse(query);
   } catch {
     return null;
   }
+
+  const operation = getOperationAST(document, operationName);
+  if (!operation) return null;
+
+  return {
+    document: normalizeDocument(document),
+    operationType: operation.operation,
+    operationName: operation.name?.value,
+    eventName: operation.selectionSet.selections.find((selection) => selection.kind === 'Field')
+      ?.name.value
+  };
 };

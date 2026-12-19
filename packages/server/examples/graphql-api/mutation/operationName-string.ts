@@ -1,4 +1,4 @@
-import { graphql, mock, startMockServer } from 'mock-config-server';
+import { createMockServer, graphql, mock, nodeAdapter } from 'mock-config-server';
 
 export const mockServerConfig = mock({
   configs: [
@@ -42,4 +42,4 @@ export const mockServerConfig = mock({
   ]
 });
 
-startMockServer(mockServerConfig);
+nodeAdapter(createMockServer(mockServerConfig)).listen(7777, '127.0.0.1');

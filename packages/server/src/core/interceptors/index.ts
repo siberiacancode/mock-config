@@ -1,11 +1,17 @@
 import type {
   GraphQLOperationType,
+  GraphQLRequestInterceptorParams,
+  GraphQLResponseInterceptorParams,
   HttpRequestInterceptor,
   HttpRequestInterceptorHandler,
+  HttpRequestInterceptorHandlerParams,
   HttpResponseInterceptor,
   HttpResponseInterceptorHandler,
+  HttpResponseInterceptorHandlerParams,
   InterceptorName,
   RestMethod,
+  RestRequestInterceptorParams,
+  RestResponseInterceptorParams,
   WsEvent,
   WsMessageType,
   WsRequestInterceptor,
@@ -27,14 +33,10 @@ const createInterceptorFactories =
       ])
     ) as { [Name in Names[number]]: (interceptor: Handler) => Result };
 
-const httpRequest = createInterceptorFactories<
-  HttpRequestInterceptorHandler,
-  HttpRequestInterceptor
->();
-const httpResponse = createInterceptorFactories<
-  HttpResponseInterceptorHandler,
-  HttpResponseInterceptor
->();
+const httpRequest = <Params>() =>
+  createInterceptorFactories<HttpRequestInterceptorHandler<Params>, HttpRequestInterceptor>();
+const httpResponse = <Params>() =>
+  createInterceptorFactories<HttpResponseInterceptorHandler<Params>, HttpResponseInterceptor>();
 const wsRequest = createInterceptorFactories<WsRequestInterceptorHandler, WsRequestInterceptor>();
 const wsResponse = createInterceptorFactories<
   WsResponseInterceptorHandler,
@@ -44,8 +46,8 @@ const wsResponse = createInterceptorFactories<
 type HttpInterceptorName = 'all';
 const HTTP_NAMES = ['all'] satisfies HttpInterceptorName[];
 export const http = {
-  request: httpRequest('http.request', HTTP_NAMES),
-  response: httpResponse('http.response', HTTP_NAMES)
+  request: httpRequest<HttpRequestInterceptorHandlerParams>()('http.request', HTTP_NAMES),
+  response: httpResponse<HttpResponseInterceptorHandlerParams>()('http.response', HTTP_NAMES)
 };
 
 type RestInterceptorName = 'all' | RestMethod;
@@ -59,19 +61,19 @@ const REST_NAMES = [
   'options'
 ] satisfies RestInterceptorName[];
 export const rest = {
-  request: httpRequest('rest.request', REST_NAMES),
-  response: httpResponse('rest.response', REST_NAMES)
+  request: httpRequest<RestRequestInterceptorParams>()('rest.request', REST_NAMES),
+  response: httpResponse<RestResponseInterceptorParams>()('rest.response', REST_NAMES)
 };
 
 type GraphqlInterceptorName = 'all' | GraphQLOperationType;
 const GRAPHQL_NAMES = ['all', 'query', 'mutation'] satisfies GraphqlInterceptorName[];
 export const graphql = {
   request: {
-    ...httpRequest('graphql.request', GRAPHQL_NAMES),
+    ...httpRequest<GraphQLRequestInterceptorParams>()('graphql.request', GRAPHQL_NAMES),
     ...wsRequest('graphql.request', ['subscription'])
   },
   response: {
-    ...httpResponse('graphql.response', GRAPHQL_NAMES),
+    ...httpResponse<GraphQLResponseInterceptorParams>()('graphql.response', GRAPHQL_NAMES),
     ...wsResponse('graphql.response', ['subscription'])
   }
 };

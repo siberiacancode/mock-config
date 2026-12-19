@@ -1,5 +1,3 @@
-import type { Response as ExpressResponse } from 'express';
-
 import { describe, expectTypeOf, it } from 'vitest';
 
 import { graphql } from './graphql';
@@ -8,18 +6,30 @@ describe('graphql types', () => {
   it('Should type handler params with all typed fields', () => {
     graphql.query<{
       body: { body: string };
-      params: { params: string };
+      variables: { id: string };
       queries: { queries: string };
       response: { data: { response: string } };
-    }>('GetUsers', ({ request }) => {
-      expectTypeOf(request.body).toEqualTypeOf<{ body: string }>();
-      expectTypeOf(request.params).toEqualTypeOf<{ params: string }>();
-      expectTypeOf(request.queries).toEqualTypeOf<{ queries: string }>();
-      expectTypeOf(request.res).toEqualTypeOf<
-        ExpressResponse<{ data: { response: string } }> | undefined
-      >();
+    }>('GetUsers', (params) => {
+      expectTypeOf(params.request).toEqualTypeOf<Request>();
+      expectTypeOf(params.body).toEqualTypeOf<{ body: string } | undefined>();
+      expectTypeOf(params.variables).toEqualTypeOf<{ id: string }>();
+      expectTypeOf(params.queries).toEqualTypeOf<{ queries: string }>();
+      expectTypeOf(params).not.toHaveProperty('params');
+      expectTypeOf(params).not.toHaveProperty('attachment');
+      return Response.json({ data: { response: 'value' } });
+    });
 
-      return { data: { response: 'value' } };
+    // @ts-expect-error variables must be an object
+    graphql.query<{ variables: string }>('GetUsers', {});
+    // @ts-expect-error even an empty inline response type requires a handler to return Response
+    graphql.query<{ response: {} }>('GetUsers', () => ({ data: {} }));
+
+    graphql.response.query((response, params) => {
+      expectTypeOf(params.operationName).toEqualTypeOf<string | undefined>();
+      expectTypeOf(params.query).toEqualTypeOf<string>();
+      expectTypeOf(params).not.toHaveProperty('attachment');
+      expectTypeOf(params).not.toHaveProperty('params');
+      return response;
     });
   });
 
@@ -29,44 +39,20 @@ describe('graphql types', () => {
       polling: [{ response: { data: { response: 'polling config-like data' } } }];
     }
 
-    graphql.query<{ response: PollingResponse }>('GetUsers', {
+    const response: PollingResponse = {
       data: { response: 'ordinary response data' },
       polling: [{ response: { data: { response: 'polling config-like data' } } }]
-    });
+    };
 
-    graphql.query<{ response: PollingResponse }>('GetUsers', () => ({
-      data: { response: 'ordinary response data' },
-      polling: [{ response: { data: { response: 'polling config-like data' } } }]
-    }));
-
+    graphql.query<{ response: PollingResponse }>('GetUsers', response);
+    graphql.query<{ response: PollingResponse }>('GetUsers', () => Response.json(response));
     graphql.query<{ response: PollingResponse }>('GetUsers', function* () {
-      yield {
-        data: { response: 'ordinary response data' },
-        polling: [{ response: { data: { response: 'polling config-like data' } } }]
-      };
-
-      return {
-        data: { response: 'ordinary response data' },
-        polling: [{ response: { data: { response: 'polling config-like data' } } }]
-      };
+      yield Response.json(response);
+      return Response.json(response);
     });
-
     graphql.query<{ response: PollingResponse }>(
       'GetUsers',
-      graphql.polling([
-        {
-          response: {
-            data: { response: 'ordinary response data' },
-            polling: [{ response: { data: { response: 'polling config-like data' } } }]
-          }
-        },
-        {
-          handler: () => ({
-            data: { response: 'ordinary response data' },
-            polling: [{ response: { data: { response: 'polling config-like data' } } }]
-          })
-        }
-      ])
+      graphql.polling([{ response }, { handler: () => Response.json(response) }])
     );
   });
 });

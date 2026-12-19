@@ -1,24 +1,22 @@
-import type { Entries, WsCloseEntitiesByEntityName, WsCloseParams } from '@/utils/types';
+import type { Entries, WsCloseMatch, WsCloseParams } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
-import { equals } from '../../../../entities';
+import { equals } from '../../../../comparators';
 
 export const isCloseRequestMatched = (
   close: Pick<WsCloseParams, 'code' | 'reason'>,
-  match: WsCloseEntitiesByEntityName | undefined
+  match: WsCloseMatch | undefined
 ) => {
   if (!match) return true;
 
-  const entityEntries = Object.entries(match) as Entries<Required<typeof match>>;
+  const matchEntries = Object.entries(match) as Entries<Required<typeof match>>;
 
-  return entityEntries.every(([entityName, valueOrComparator]) => {
-    const actualEntity = close[entityName];
+  return matchEntries.every(([field, condition]) => {
+    const actual = close[field];
 
-    const comparator = isComparator(valueOrComparator)
-      ? valueOrComparator
-      : equals(valueOrComparator);
+    const comparator = isComparator(condition) ? condition : equals(condition);
 
-    return evaluateComparator({ actual: actualEntity, comparator });
+    return evaluateComparator({ actual, comparator });
   });
 };

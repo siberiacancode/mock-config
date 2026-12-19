@@ -156,8 +156,8 @@ rest.get('/users', [{ id: 1, name: 'John' }], {
     match: {
       description:
         'Matcher passed as `settings.match` to scope this config to specific request conditions.',
-      type: 'RestEntitiesByEntityName<Method>',
-      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestEntitiesByEntityName'
+      type: 'RestMatch<Method>',
+      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestMatch'
     }
   }}
 />
@@ -194,8 +194,8 @@ rest.get('/users', ({ queries }) => Response.json([{ id: 1, role: queries.role }
     },
     match: {
       description: 'Matcher passed as `settings.match` for this handler.',
-      type: 'RestEntitiesByEntityName<Method>',
-      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestEntitiesByEntityName'
+      type: 'RestMatch<Method>',
+      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestMatch'
     }
   }}
 />
@@ -233,8 +233,8 @@ rest.get('/report', rest.file('./files/report.pdf'), {
     },
     match: {
       description: 'Matcher passed as `settings.match` for this file response.',
-      type: 'RestEntitiesByEntityName<Method>',
-      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestEntitiesByEntityName'
+      type: 'RestMatch<Method>',
+      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestMatch'
     }
   }}
 />
@@ -262,8 +262,8 @@ rest.get(
     },
     match: {
       description: 'Matcher passed as `settings.match` for this polling sequence.',
-      type: 'RestEntitiesByEntityName<Method>',
-      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestEntitiesByEntityName'
+      type: 'RestMatch<Method>',
+      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestMatch'
     }
   }}
 />
@@ -287,8 +287,8 @@ The optional third argument applied to the route.
     },
     match: {
       description: 'Optional matcher to scope this route config to specific request conditions.',
-      type: 'RestEntitiesByEntityName<Method>',
-      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestEntitiesByEntityName'
+      type: 'RestMatch<Method>',
+      typeDescriptionLink: '/docs/mocking-requests/references/Rest#RestMatch'
     }
   }}
 />
@@ -302,10 +302,10 @@ All `rest.*` methods accept an optional generic `Options` to type the request an
 ```ts
 rest.get<{
   params: { id: string };
-  query: { locale: string };
-  body: { name: string };
-  response: User;
-}>('/users/:id', ({ request, entities }) => { ... });
+  queries: { locale: string };
+}>('/users/:id', ({ params, queries }) =>
+  Response.json({ id: params.id, locale: queries.locale })
+);
 ```
 
 <TypeTable
@@ -315,7 +315,7 @@ rest.get<{
       type: 'Record<string, string>',
       default: 'Record<string, string>'
     },
-    query: {
+    queries: {
       description: 'Type of query string parameters.',
       type: 'Record<string, unknown>',
       default: 'Record<string, unknown>'

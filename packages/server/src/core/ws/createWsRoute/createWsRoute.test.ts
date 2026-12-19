@@ -16,14 +16,15 @@ import type {
   WsResponseInterceptor
 } from '@/utils/types';
 
+import { prepareGraphQLRequestArtifacts } from '@/core/graphql';
 import { ws as wsInterceptors } from '@/core/interceptors';
 import { getBaseUrl, parseCookie, parseQuery } from '@/utils/helpers';
 
 import { createMockServer } from '../../../server/createMockServer/createMockServer';
-import { haveEntries } from '../../entities';
+import { haveEntries } from '../../comparators';
 import { ws } from '../../functions/ws/ws';
 import { createWsRoute } from './createWsRoute';
-import { calculateGraphqlTransportWsRouteConfigWeight, prepareWsRequestArtifacts } from './helpers';
+import { calculateGraphqlTransportWsRouteConfigWeight } from './helpers';
 
 export interface WsGraphqlTransportWsRequestConfig {
   identifier: GraphQLIdentifier;
@@ -78,7 +79,7 @@ const createServer = async (
       settings: { baseUrl, interceptors: serverInterceptors },
       components: [{ ...ws, configs }]
     }),
-    wsRequestArtifacts: prepareWsRequestArtifacts(artifacts),
+    wsRequestArtifacts: prepareGraphQLRequestArtifacts(artifacts),
     serverInterceptors
   });
 
@@ -776,8 +777,8 @@ describe('createWsRoute: ws.graphql-transport-ws', () => {
     });
   });
 
-  describe('entities', () => {
-    it('Should match graphql subscription route by variables entities', async () => {
+  describe('subscription variables', () => {
+    it('Should match a GraphQL subscription by variables', async () => {
       const { port } = await createServer({
         ws: {
           configs: [
@@ -801,7 +802,7 @@ describe('createWsRoute: ws.graphql-transport-ws', () => {
 
       client.send(
         JSON.stringify({
-          id: 'sub-entities',
+          id: 'sub-variables',
           type: 'subscribe',
           payload: {
             query: 'subscription Users { users { id } }',
@@ -813,7 +814,7 @@ describe('createWsRoute: ws.graphql-transport-ws', () => {
       const [response] = await once(client, 'message');
 
       expect(JSON.parse(response.toString())).toStrictEqual({
-        id: 'sub-entities',
+        id: 'sub-variables',
         type: 'next',
         payload: { data: { ok: true } }
       });
@@ -859,7 +860,7 @@ describe('createWsRoute: ws.graphql-transport-ws', () => {
       });
     });
 
-    it('Should not respond when subscription entities do not match', async () => {
+    it('Should not respond when subscription variables do not match', async () => {
       const { port } = await createServer({
         ws: {
           configs: [

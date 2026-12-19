@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { isPlainObject } from '@/utils/helpers';
 
 import { settingsSchema } from '../../settingsSchema/settingsSchema';
-import { plainObjectSchema, variablesEntitySchema } from '../../utils';
+import { plainObjectSchema, variablesMatchSchema } from '../../utils';
 
 export const subscriptionRouteConfigSchema = z
   .custom((value) => isPlainObject(value) && 'data' in value)
@@ -12,7 +12,7 @@ export const subscriptionRouteConfigSchema = z
       data: z.union([z.function(), z.any()]),
       entities: plainObjectSchema(
         z.strictObject({
-          variables: variablesEntitySchema.optional()
+          variables: variablesMatchSchema.optional()
         })
       ).optional(),
       settings: plainObjectSchema(settingsSchema.pick({ delay: true })).optional()

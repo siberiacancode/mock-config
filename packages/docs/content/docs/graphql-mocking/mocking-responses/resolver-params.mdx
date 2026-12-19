@@ -3,184 +3,58 @@ title: Resolver params
 description: Read the request and shape the response from inside a GraphQL resolver.
 ---
 
-When you pass a function as the handler config, it becomes a **resolver**. It receives a single argument with everything you need to read the incoming request and shape the outgoing response. Destructure only the fields you use.
+A `graphql.query` or `graphql.mutation` handler receives the request fields together and returns a Fetch `Response` or a promise of one. The same fields are available to polling handlers and generators.
+
+## Read the request
+
+`variables` contains the values from the GET query string or POST body. It defaults to an empty object. Use `queries` for URL parameters and `body` for the parsed POST body. On GET, `body` is undefined.
 
 ```ts
-graphql.query('GetUsers', ({ entities }) => ({
-  data: { users: [] }
-}));
-```
-
-## request
-
-The parsed incoming HTTP request — `query`, `body`, `params`, `headers`, and `method`. For most GraphQL scenarios, prefer `entities.variables` over `request.body` since variables are already parsed for you.
-
-```ts
-graphql.query('GetUsers', ({ request }) => ({
-  data: { locale: request.query.locale }
-}));
-```
-
-## entities
-
-The request entities resolved for the matched handler — `variables`, `headers`, `cookies`, and `queries`.
-
-```ts
-graphql.query('GetUsers', ({ entities }) => ({
-  data: {
-    users: [{ id: 1, role: entities.variables?.role }]
-  }
-}));
-```
-
-## setStatusCode
-
-Sets the HTTP status code of the response.
-
-```ts
-graphql.query('GetUsers', ({ setStatusCode }) => {
-  setStatusCode(403);
-  return { errors: [{ message: 'Forbidden' }] };
+graphql.query<{ variables: { id: string } }>('GetUser', ({ variables, queries, request }) => {
+  const locale = queries.locale ?? request.headers.get('accept-language');
+  return Response.json({ data: { user: { id: variables.id, locale } } });
 });
 ```
 
-## setDelay
+`request` is the original Fetch `Request`. Read incoming cookies from `cookies`. The `match` field holds the conditions you configured for the mock. Use `context` to share values with interceptors during this request.
 
-Holds the response for a number of milliseconds. Returns a promise, so you can await it.
+## Set status, headers and cookies
+
+Pass the status and headers to `Response.json`. Both cookie helpers take the response as their first argument.
+
+```ts
+graphql.mutation('RefreshSession', ({ cookies, setCookie, clearCookie }) => {
+  if (!cookies.session) {
+    return Response.json({ errors: [{ message: 'Unauthorized' }] }, { status: 401 });
+  }
+
+  const response = Response.json({ data: { ok: true } }, {
+    headers: { 'Cache-Control': 'no-store' }
+  });
+  clearCookie(response, 'old-session');
+  setCookie(response, 'session', 'new-token', { httpOnly: true });
+  return response;
+});
+```
+
+## Notify WebSocket clients
+
+Use `broadcast` to send a message to all connected WebSocket clients of this engine.
+
+```ts
+graphql.mutation('UpdateUser', ({ variables, broadcast }) => {
+  broadcast({ event: 'user-updated', id: variables.id });
+  return Response.json({ data: { updateUser: { id: variables.id } } });
+});
+```
+
+## Delay a response
 
 ```ts
 graphql.query('GetUsers', async ({ setDelay }) => {
-  await setDelay(1000);
-  return { data: { users: [] } };
+  await setDelay(500);
+  return Response.json({ data: { users: [] } });
 });
 ```
 
-## setHeader
-
-Sets a response header.
-
-```ts
-graphql.query('GetUsers', ({ setHeader }) => {
-  setHeader('x-powered-by', 'mock-config-server');
-  return { data: { users: [] } };
-});
-```
-
-## appendHeader
-
-Appends a value to an existing response header.
-
-```ts
-graphql.query('GetUsers', ({ appendHeader }) => {
-  appendHeader('vary', 'accept-encoding');
-  return { data: { users: [] } };
-});
-```
-
-## getRequestHeader
-
-Reads a single incoming request header.
-
-```ts
-graphql.query('GetUsers', ({ getRequestHeader }) => {
-  const token = getRequestHeader('authorization');
-  return { data: { token } };
-});
-```
-
-## getRequestHeaders
-
-Reads all incoming request headers.
-
-```ts
-graphql.query('GetUsers', ({ getRequestHeaders }) => {
-  const headers = getRequestHeaders();
-  return { data: { headers } };
-});
-```
-
-## getResponseHeader
-
-Reads a single response header that was already set.
-
-```ts
-graphql.query('GetUsers', ({ setHeader, getResponseHeader }) => {
-  setHeader('x-powered-by', 'mock-config-server');
-  return { data: { poweredBy: getResponseHeader('x-powered-by') } };
-});
-```
-
-## getResponseHeaders
-
-Reads all response headers that were already set.
-
-```ts
-graphql.query('GetUsers', ({ getResponseHeaders }) => {
-  const headers = getResponseHeaders();
-  return { data: { headers } };
-});
-```
-
-## getCookie
-
-Reads a request cookie.
-
-```ts
-graphql.query('GetProfile', ({ getCookie }) => {
-  const session = getCookie('session');
-  return { data: { session } };
-});
-```
-
-## setCookie
-
-Sets a response cookie.
-
-```ts
-graphql.mutation('Login', ({ setCookie }) => {
-  setCookie('auth', 'token', { httpOnly: true });
-  return { data: { ok: true } };
-});
-```
-
-## clearCookie
-
-Removes a response cookie.
-
-```ts
-graphql.mutation('Logout', ({ clearCookie }) => {
-  clearCookie('auth');
-  return { data: { ok: true } };
-});
-```
-
-## broadcast
-
-Sends a response to all connected clients.
-
-```ts
-graphql.mutation('CreateUser', ({ broadcast }) => {
-  broadcast({ event: 'user:created' });
-  return { data: { ok: true } };
-});
-```
-
-## next
-
-Stops handling in the current resolver and passes control to the next matching handler.
-
-```ts
-graphql.query('GetUsers', ({ entities, next }) => {
-  if (!entities.variables?.role) return next();
-  return { data: { users: [] } };
-});
-```
-
----
-
-<Callout type='info'>
-  The params described on this page apply to `graphql.query` and `graphql.mutation` handlers only.
-  Subscriptions run over WebSocket and have a different set of params — `next`, `complete`,
-  `setDelay`, `variables`, and `socket`. See [Subscriptions](/docs/graphql-mocking/subscriptions)
-  for the full details.
-</Callout>
+[Subscriptions](/docs/graphql-mocking/mocking-responses/subscriptions) use WebSocket and have their own handler parameters.

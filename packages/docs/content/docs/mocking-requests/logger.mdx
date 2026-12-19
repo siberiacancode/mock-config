@@ -146,7 +146,7 @@ The response logger reads a copy of the body only when `data` is enabled (the de
 
 ## Whitelist And Blacklist
 
-For mapped entities (`headers`, `cookies`, `queries`, `params`), you can pass `Record<string, boolean>` instead of `true/false` to control which fields are logged.
+For `headers`, `cookies`, `queries`, and `params`, you can pass `Record<string, boolean>` instead of `true/false` to control which fields are logged.
 
 - If at least one field is `true`, **whitelist** mode applies and only `true` fields are logged.
 - If all fields are `false`, **blacklist** mode applies and everything except `false` fields is logged.

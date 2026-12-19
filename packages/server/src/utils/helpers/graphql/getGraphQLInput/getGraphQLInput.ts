@@ -1,31 +1,37 @@
-import type { Request } from 'express';
+import type { Query } from '@/utils/types';
 
-import type { PlainObject } from '@/utils/types';
+import { isPlainObject } from '../../is';
 
-interface GetGraphQLInputResult {
-  query: string | undefined;
-  variables: PlainObject | undefined;
+interface GetGraphQLInputParams {
+  body?: unknown;
+  method: string;
+  queries?: Query;
 }
 
-export const getGraphQLInput = (request: Request): GetGraphQLInputResult => {
-  if (request.method === 'GET') {
-    const query = request.query?.query;
-    const variables = request.query?.variables;
+export const getGraphQLInput = ({ method, queries, body }: GetGraphQLInputParams) => {
+  const isGet = method === 'GET';
+  const input = isGet ? queries : body;
 
-    // ✅ important:
-    // if 'variables' was sent as encoded uri component then it already decoded into object and we do not need to use JSON.parse
-    return {
-      query: query?.toString(),
-      variables: typeof variables === 'string' ? JSON.parse(variables) : variables
-    };
+  if (!isPlainObject(input) || typeof input.query !== 'string') return null;
+
+  const { query, operationName } = input;
+  if (operationName != null && typeof operationName !== 'string') return null;
+
+  let variables = input.variables;
+  if (isGet && typeof variables === 'string') {
+    try {
+      variables = variables ? JSON.parse(variables) : undefined;
+    } catch {
+      return null;
+    }
   }
 
-  if (request.method === 'POST') {
-    const query = request.body?.query;
-    const variables = request.body?.variables;
+  if (variables != null && !isPlainObject(variables)) return null;
 
-    return { query, variables };
-  }
-
-  throw new Error(`Not allowed request method ${request.method} for graphql request`);
+  return {
+    query,
+    body: isGet ? undefined : input,
+    operationName: isGet && operationName === '' ? undefined : operationName,
+    variables: variables ?? undefined
+  };
 };

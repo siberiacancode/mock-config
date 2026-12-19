@@ -7,6 +7,7 @@ describe('parseGraphQLQuery', () => {
     const parsedQuery = parseGraphQLQuery('query GetCharacters { characters { name } }');
 
     expect(parsedQuery).toStrictEqual({
+      document: 'query GetCharacters{characters{name}}',
       eventName: 'characters',
       operationType: 'query',
       operationName: 'GetCharacters'
@@ -19,9 +20,20 @@ describe('parseGraphQLQuery', () => {
     );
 
     expect(parsedQuery).toStrictEqual({
+      document: 'mutation CreateCharacters($name:String!){createCharacters(name:$name){name}}',
       eventName: 'createCharacters',
       operationType: 'mutation',
       operationName: 'CreateCharacters'
+    });
+  });
+
+  it('Should select a named mutation in a document with multiple operations', () => {
+    const query = 'query GetUsers { users } mutation UpdateUser { updateUser }';
+
+    expect(parseGraphQLQuery(query, 'UpdateUser')).toMatchObject({
+      eventName: 'updateUser',
+      operationType: 'mutation',
+      operationName: 'UpdateUser'
     });
   });
 
@@ -29,6 +41,7 @@ describe('parseGraphQLQuery', () => {
     const parsedQuery = parseGraphQLQuery('query { users { name } }');
 
     expect(parsedQuery).toStrictEqual({
+      document: '{users{name}}',
       eventName: 'users',
       operationType: 'query',
       operationName: undefined

@@ -68,10 +68,10 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       typeDescriptionLink: '#RestDataResponse',
       required: true
     },
-    entities: {
-      description: 'Normalized matcher entities. In route helpers, pass these as `settings.match`.',
-      type: 'RestEntitiesByEntityName<Method>',
-      typeDescriptionLink: '#RestEntitiesByEntityName'
+    match: {
+      description: 'Request conditions configured through `settings.match`.',
+      type: 'RestMatch<Method>',
+      typeDescriptionLink: '#RestMatch'
     },
     settings: {
       description: 'Optional response settings such as delay and status',
@@ -127,9 +127,9 @@ Route helpers accept several config forms and normalize them into `RestRouteConf
     },
     match: {
       description:
-        'Public route-helper matcher from the optional third argument. It is normalized to `RestRouteConfig.entities`.',
-      type: 'RestEntitiesByEntityName<Method>',
-      typeDescriptionLink: '#RestEntitiesByEntityName'
+        'Request conditions passed in the optional third argument of a route helper.',
+      type: 'RestMatch<Method>',
+      typeDescriptionLink: '#RestMatch'
     }
   }}
 />
@@ -143,17 +143,17 @@ HTTP methods supported by REST configs
 'delete' | 'get' | 'options' | 'patch' | 'post' | 'put';
 ```
 
-<a id='RestEntitiesByEntityName'></a>
-## RestEntitiesByEntityName{'<'}Method{'>'}
+<a id='RestMatch'></a>
+## RestMatch{'<'}Method{'>'}
 
-A record type that maps entity names to their corresponding entity definitions.
+Each field specifies a condition for the incoming request. GET routes omit `body`.
 
 ```typescript
 {
-  body?: RestEntity<'body'>;
-  cookies?: RestEntity<'cookies'>;
-  headers?: RestEntity<'headers'>;
-  params?: RestEntity<'params'>;
-  queries?: RestEntity<'queries'>;
+  body?: RestMatchCondition<'body'>;
+  cookies?: RestMatchCondition<'cookies'>;
+  headers?: RestMatchCondition<'headers'>;
+  params?: RestMatchCondition<'params'>;
+  queries?: RestMatchCondition<'queries'>;
 }
 ```

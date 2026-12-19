@@ -1,8 +1,10 @@
-import { parseCookie } from 'cookie';
-
-import type { Broadcast, Interceptor, MockServerEngine, RestRequestArtifact } from '@/utils/types';
-
-import { collectFields, normalizeUrl, parseRequestBody } from '@/utils/helpers';
+import type {
+  Broadcast,
+  HttpRequestFields,
+  Interceptor,
+  RequestOptions,
+  RestRequestArtifact
+} from '@/utils/types';
 
 import {
   extractPathParams,
@@ -15,47 +17,31 @@ export const createRestHandler = (
   artifacts: RestRequestArtifact[],
   broadcast: Broadcast,
   serverInterceptors: Interceptor[] = []
-): MockServerEngine['handleRequest'] => {
-  let requestId = 0;
-
-  return async (request, options) => {
-    const id = ++requestId;
-    const timestamp = Date.now();
-    const url = new URL(request.url);
-    const requestPath = normalizeUrl(url.pathname);
+) => {
+  function matchRest(request: Request, path: string) {
     const matchedArtifacts = matchRestRequestArtifacts({
       artifacts,
-      meta: {
-        method: request.method.toLowerCase(),
-        path: requestPath
-      }
+      meta: { method: request.method.toLowerCase(), path }
     });
 
-    if (!matchedArtifacts.length) return new Response(null, { status: 404 });
+    if (!matchedArtifacts.length) return;
 
-    const cookies = parseCookie(request.headers.get('cookie') ?? '');
-    const queries = collectFields(url.searchParams);
-    const headers = Object.fromEntries(request.headers);
+    return (fields: HttpRequestFields, options?: RequestOptions) =>
+      handleRest(request, path, matchedArtifacts, fields, options);
+  }
 
-    const isGet = request.method === 'GET';
-    let body;
-
-    try {
-      if (!isGet) body = await parseRequestBody(request);
-    } catch (error) {
-      // ✅ important: Fetch formData() throws TypeError for malformed multipart or URL-encoded bodies.
-      if (error instanceof SyntaxError || error instanceof TypeError) {
-        return new Response(null, { status: 400 });
-      }
-
-      throw error;
-    }
-
+  async function handleRest(
+    request: Request,
+    path: string,
+    matchedArtifacts: RestRequestArtifact[],
+    { id, timestamp, cookies, queries, headers, body }: HttpRequestFields,
+    options?: RequestOptions
+  ) {
     for (const artifact of matchedArtifacts) {
       let params;
 
       try {
-        params = extractPathParams(artifact, requestPath);
+        params = extractPathParams(artifact, path);
       } catch (error) {
         if (error instanceof URIError) {
           return new Response(null, { status: 400 });
@@ -64,7 +50,13 @@ export const createRestHandler = (
         throw error;
       }
 
-      const values = { broadcast, cookies, params, queries, ...(!isGet && { body }) };
+      const values = {
+        broadcast,
+        cookies,
+        params,
+        queries,
+        ...(request.method !== 'GET' && { body })
+      };
       if (!isRestRequestMatched({ ...values, headers }, artifact.match)) continue;
 
       return resolveRouteResponse(
@@ -83,5 +75,7 @@ export const createRestHandler = (
     }
 
     return new Response(null, { status: 404 });
-  };
+  }
+
+  return matchRest;
 };

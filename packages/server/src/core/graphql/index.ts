@@ -1,2 +1,2 @@
-export * from './createGraphQLRoute/createGraphQLRoute';
-export * from './createGraphQLRoute/helpers';
+export * from './createGraphQLHandler/createGraphQLHandler';
+export * from './createGraphQLHandler/helpers';

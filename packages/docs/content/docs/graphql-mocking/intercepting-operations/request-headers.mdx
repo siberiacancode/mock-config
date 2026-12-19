@@ -3,30 +3,30 @@ title: Request headers
 description: Read and match request headers in GraphQL handlers in Mock Config.
 ---
 
-Request headers let you describe GraphQL scenarios based on HTTP headers sent by the client — for example, an authorization token or a locale. In Mock Config, headers are available on `getRequestHeader` inside your handler.
+Request headers let you describe GraphQL scenarios based on HTTP headers sent by the client — for example, an authorization token or a locale. In Mock Config, headers are available on `request.headers.get()` inside your handler.
 
 ## Read A Header
 
-Use `getRequestHeader` to access a single header value:
+Use `request.headers.get()` to access a single header value:
 
 ```ts
 import { graphql } from 'mock-config-server';
 
-graphql.query('GetUsers', ({ getRequestHeader }) => {
-  const token = getRequestHeader('authorization');
+graphql.query('GetUsers', ({ request }) => {
+  const token = request.headers.get('authorization');
 
-  return {
+  return Response.json({
     data: { users: [{ id: 1, name: 'John', token }] }
-  };
+  });
 });
 ```
 
-Use `getRequestHeaders` to read all headers at once:
+Use `Object.fromEntries(request.headers)` to read all headers at once:
 
 ```ts
-graphql.query('GetUsers', ({ getRequestHeaders }) => {
-  const headers = getRequestHeaders();
-  return { data: { headers } };
+graphql.query('GetUsers', ({ request }) => {
+  const headers = Object.fromEntries(request.headers);
+  return Response.json({ data: { headers } });
 });
 ```
 

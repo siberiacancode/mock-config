@@ -4,7 +4,7 @@ import type { Comparator } from '@/utils/types';
 
 import { isComparator } from '@/utils/helpers';
 
-export const mappedEntitySchema = z.union([
+export const propertyMatchSchema = z.union([
   z.custom<Comparator>(isComparator),
   z.record(
     z.string(),
@@ -18,14 +18,14 @@ export const mappedEntitySchema = z.union([
   )
 ]);
 
-export const bodyEntitySchema = z.union([
+export const bodyMatchSchema = z.union([
   z.custom<Comparator>(isComparator),
   z.string(),
   z.record(z.string(), z.unknown()),
   z.array(z.unknown())
 ]);
 
-export const variablesEntitySchema = z.union([
+export const variablesMatchSchema = z.union([
   z.custom<Comparator>(isComparator),
   z.record(z.string(), z.unknown())
 ]);
