@@ -1,19 +1,19 @@
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-test('The public engine runs with Web APIs and no Node.js globals', async () => {
+const loadEngine = async () => {
   const { outputFiles } = await build({
-    entryPoints: [fileURLToPath(new URL('./fixtures/engine.ts', import.meta.url))],
+    absWorkingDir: import.meta.dirname,
+    entryPoints: ['./fixtures/engine.ts'],
     platform: 'browser',
     bundle: true,
-    globalName: 'api',
+    globalName: 'fixture',
     write: false
   });
 
-  const { engine } = runInNewContext(`${outputFiles[0].text}\napi`, {
+  const runtime = {
     AbortController,
     Blob,
     Headers,
@@ -27,8 +27,15 @@ test('The public engine runs with Web APIs and no Node.js globals', async () => 
     clearTimeout,
     crypto,
     setTimeout
-  });
+  };
 
+  const [bundle] = outputFiles;
+  runInNewContext(bundle.text, runtime);
+  return runtime.fixture.engine;
+};
+
+test('The public engine runs with Web APIs and no Node.js globals', async () => {
+  const engine = await loadEngine();
   const get = (path, options) =>
     engine.handleRequest(new Request(`https://example.test${path}`), options);
 
@@ -36,7 +43,8 @@ test('The public engine runs with Web APIs and no Node.js globals', async () => 
   assert.deepEqual(await users.json(), { filter: { id: '2' } });
   assert.ok(users.headers.has('ETag'));
 
-  const viewer = await get('/?query=query%20Viewer%20%7Bid%7D');
+  const query = new URLSearchParams({ query: 'query Viewer { id }' });
+  const viewer = await get(`/?${query}`);
   assert.deepEqual(await viewer.json(), { data: { id: 1 } });
 
   const file = await get('/assets/hello.txt', {

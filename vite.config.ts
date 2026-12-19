@@ -14,6 +14,7 @@ export default defineConfig({
     ignorePatterns: [
       'packages/server/examples/**',
       'packages/server/bin/templates/**',
+      'packages/server/test/fixtures/engine.ts',
       '**/dist/**'
     ],
     options: {
