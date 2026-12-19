@@ -26,15 +26,15 @@ Each `send` pushes one message to the client. Call `close` when the stream is do
 Use `rest.stream` when the client opens the stream with a `POST` request — for example, an AI chat that sends a prompt in the body and streams the answer back.
 
 ```ts
-rest.stream<{ body: { prompt: string } }>('/chat', ({ request, client }) => {
-  const words = ['Hello', 'from', 'the', 'mock'];
+rest.stream<{ body: { prompt: string } }>('/chat', ({ body, client }) => {
+  const words = body.prompt.split(' ');
 
   words.forEach((word) => client.send(word));
   client.close();
 });
 ```
 
-The request body is available on `request`, so the streamed output can depend on the incoming prompt.
+The handler receives the parsed `body` alongside the Fetch `request`. Both streaming methods return a `Response` backed by a `ReadableStream`. When the client disconnects, the Node adapter aborts `request.signal` and the engine closes the stream. Use the same signal to stop any work you started.
 
 ## Streaming With Latency
 

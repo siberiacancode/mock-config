@@ -1,6 +1,7 @@
 import type {
   HttpInterceptorMeta,
   Interceptor,
+  RequestOptions,
   RestParams,
   RestRequestArtifact
 } from '@/utils/types';
@@ -8,39 +9,27 @@ import type {
 import { callHttpRequestInterceptors, callHttpResponseInterceptors } from '@/core/interceptors';
 import { sleep } from '@/utils/helpers';
 
+import { resolveRestData } from '../createRestData/createRestData';
 import { responseHelpers } from '../responseHelpers/responseHelpers';
-
-const STATUSES_WITHOUT_BODY = new Set([204, 205, 304]);
 
 export const resolveRouteResponse = async (
   request: Request,
   { data, match = {}, settings, componentInterceptors = [] }: RestRequestArtifact,
   values: Pick<RestParams, 'cookies' | 'params' | 'queries'> & { body?: unknown },
   serverInterceptors: Interceptor[],
-  meta: HttpInterceptorMeta
+  meta: HttpInterceptorMeta,
+  options?: RequestOptions
 ) => {
   const setDelay = (ms: number) => sleep(ms, request.signal);
   const requestParams = { ...values, request, context: {}, setDelay };
+
   await callHttpRequestInterceptors(meta, requestParams, [
     ...serverInterceptors,
     ...componentInterceptors
   ]);
 
   const params = { ...requestParams, match, ...responseHelpers };
-  const status = settings?.status ?? 200;
-  let response: Response;
-
-  if (typeof data === 'function') {
-    response = await data(params);
-
-    if (!(response instanceof Response)) {
-      throw new TypeError('REST handler must return a Response');
-    }
-  } else if (data === undefined || STATUSES_WITHOUT_BODY.has(status)) {
-    response = new Response(null, { status });
-  } else {
-    response = Response.json(data, { status });
-  }
+  let response = await resolveRestData(data, params, settings?.status ?? 200, options);
 
   if (request.method === 'GET' && !response.headers.has('Cache-Control')) {
     // ✅ important: Responses returned by fetch have immutable headers.
@@ -48,7 +37,9 @@ export const resolveRouteResponse = async (
     response.headers.set('Cache-Control', 'no-store');
   }
 
-  if (settings?.delay) await setDelay(settings.delay);
+  if (settings?.delay) {
+    await setDelay(settings.delay);
+  }
 
   return callHttpResponseInterceptors(meta, params, response, [
     ...componentInterceptors,

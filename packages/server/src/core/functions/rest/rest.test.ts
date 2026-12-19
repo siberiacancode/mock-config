@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { createMockServer, mock } from '../../../index';
 import { rest } from './rest';
 
 describe('rest', () => {
@@ -60,22 +61,18 @@ describe('rest', () => {
     });
   });
 
-  it('Should build config for polling', async () => {
-    const pollingHandler = vi.fn();
-    const result = rest.get(
-      '/users',
-      rest.polling([
-        { handler: pollingHandler, time: 100 },
-        { response: { ok: 'response' }, time: 200 },
-        { file: '/tmp/user.json', time: 300 }
-      ])
-    );
+  it('Should keep the polling definition in the config', () => {
+    const polling = rest.polling([
+      { handler: () => new Response(), time: 100 },
+      { response: { ok: 'response' }, time: 200 },
+      { file: '/tmp/user.json', time: 300 }
+    ]);
 
-    expect(result).toStrictEqual({
+    expect(rest.get('/users', polling)).toStrictEqual({
       kind: 'rest',
       method: 'get',
       path: '/users',
-      data: expect.any(Function),
+      data: polling,
       match: {},
       settings: {}
     });
@@ -88,7 +85,7 @@ describe('rest', () => {
       kind: 'rest',
       method: 'get',
       path: '/users',
-      data: expect.any(Function),
+      data: rest.file('/tmp/user.json'),
       match: {},
       settings: {}
     });
@@ -96,8 +93,8 @@ describe('rest', () => {
 
   it('Should build config for generator resolver', () => {
     const handler = function* () {
-      yield { count: 1 };
-      return { count: 2 };
+      yield Response.json({ count: 1 });
+      return Response.json({ count: 2 });
     };
     const result = rest.get('/users', handler);
 
@@ -111,20 +108,30 @@ describe('rest', () => {
     });
   });
 
-  it('Should preserve generator state between handler calls', () => {
-    const result = rest.get('/users', function* () {
-      yield { count: 1 };
-      return { count: 2 };
+  it('Should restart generators independently for each engine', async () => {
+    const config = mock({
+      configs: [
+        rest.get('/users', function* () {
+          yield Response.json({ count: 1 });
+          return Promise.resolve(Response.json({ count: 2 }));
+        })
+      ]
     });
+    const first = createMockServer(config);
+    const second = createMockServer(config);
+    const request = new Request('http://localhost/users');
 
-    const routeData = result.data as (params: any) => unknown;
-    const firstResponse = routeData({});
-    const secondResponse = routeData({});
-    const thirdResponse = routeData({});
+    const firstCycleOne = await first.handleRequest(request);
+    const firstCycleTwo = await first.handleRequest(request);
+    const firstRestarted = await first.handleRequest(request);
 
-    expect(firstResponse).toStrictEqual({ count: 1 });
-    expect(secondResponse).toStrictEqual({ count: 2 });
-    expect(thirdResponse).toStrictEqual({ count: 1 });
+    expect(await firstCycleOne.json()).toEqual({ count: 1 });
+    expect(await firstCycleTwo.json()).toEqual({ count: 2 });
+    expect(await firstRestarted.json()).toEqual({ count: 1 });
+
+    const secondCycleOne = await second.handleRequest(request);
+
+    expect(await secondCycleOne.json()).toEqual({ count: 1 });
   });
 
   it('Should build request config for every rest method', () => {
@@ -212,50 +219,56 @@ describe('rest', () => {
     });
   });
 
-  it('Should send SSE payload and close stream client', async () => {
-    const result = rest.sse('/users/stream', ({ client }) => {
-      client.send('hello');
-      client.close();
-    });
+  it('Should stream SSE metadata and close on abort', async () => {
+    const controller = new AbortController();
+    const engine = createMockServer(
+      mock({
+        configs: [
+          rest.sse('/events', ({ client }) => {
+            client.send('msg', { id: 'id-1', event: 'user.created', retry: 1500 });
+          })
+        ]
+      })
+    );
 
-    const routeData = result.data as (params: any) => unknown;
-    const setHeader = vi.fn();
-    const write = vi.fn();
-    const end = vi.fn();
+    const response = await engine.handleRequest(
+      new Request('http://localhost/events', { signal: controller.signal })
+    );
 
-    await routeData({
-      setHeader,
-      response: { write, end }
-    });
+    expect(response.headers.get('content-type')).toBe('text/event-stream');
+    expect(response.headers.get('cache-control')).toBe('no-cache');
 
-    expect(setHeader).toHaveBeenCalledTimes(3);
-    expect(setHeader).toHaveBeenNthCalledWith(1, 'connection', 'keep-alive');
-    expect(setHeader).toHaveBeenNthCalledWith(2, 'content-type', 'text/event-stream');
-    expect(setHeader).toHaveBeenNthCalledWith(3, 'cache-control', 'no-cache');
-    expect(write).toHaveBeenCalledWith('data: hello\n\n');
-    expect(end).toHaveBeenCalledTimes(1);
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    const firstChunk = await reader.read();
+
+    expect(firstChunk.value).toBe('id: id-1\nevent: user.created\nretry: 1500\ndata: msg\n\n');
+
+    controller.abort();
+    const afterAbort = await reader.read();
+
+    expect(afterAbort.done).toBe(true);
   });
 
-  it('Should send SSE payload with meta fields', async () => {
-    const result = rest.sse('/users/stream', ({ client }) => {
-      client.send('msg', {
-        id: 'id-1',
-        event: 'user.created',
-        retry: 1500
-      });
-      client.close();
-    });
+  it('Should send the POST body and finish the stream when the client closes it', async () => {
+    const engine = createMockServer(
+      mock({
+        configs: [
+          rest.stream<{ body: { message: string } }>('/events', ({ body, client }) => {
+            client.send(body.message);
+            client.close();
+          })
+        ]
+      })
+    );
 
-    const routeData = result.data as (params: any) => unknown;
-    const setHeader = vi.fn();
-    const write = vi.fn();
-    const end = vi.fn();
+    const response = await engine.handleRequest(
+      new Request('http://localhost/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'hello' })
+      })
+    );
 
-    await routeData({
-      setHeader,
-      response: { write, end }
-    });
-
-    expect(write).toHaveBeenCalledWith('id: id-1\nevent: user.created\nretry: 1500\ndata: msg\n\n');
+    expect(await response.text()).toBe('data: hello\n\n');
   });
 });

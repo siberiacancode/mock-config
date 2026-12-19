@@ -11,7 +11,6 @@ import type {
   Data,
   HttpRequestInterceptor,
   HttpResponseInterceptor,
-  OldRestDataResponseFunction,
   RestEntitiesByEntityName,
   RestMethod,
   RestRequestArtifact,
@@ -21,6 +20,8 @@ import type {
 
 import { rest as restInterceptors } from '@/core/interceptors';
 import { calculateMatchWeight, getBaseUrl, parseCookie } from '@/utils/helpers';
+
+import type { OldRestDataResponseFunction } from './oldRestTypes';
 
 import { createRestRoute } from './createRestRoute';
 import { prepareRestRequestArtifacts } from './helpers';

@@ -115,9 +115,9 @@ A polling item can use a `handler` function instead of a static `response` when 
 import { rest } from 'mock-config-server';
 
 rest.get(
-  '/data',
+  '/data/:id',
   rest.polling([
-    { handler: ({ request }) => ({ id: request.params.id, status: 'loading' }), time: 2000 },
+    { handler: ({ params }) => Response.json({ id: params.id, status: 'loading' }), time: 2000 },
     { response: { status: 'done' } }
   ])
 );
@@ -125,14 +125,14 @@ rest.get(
 
 ## Generator Polling
 
-For request-by-request state, pass a generator function directly as the response resolver. Mock Config preserves the generator state between calls and starts it again after it finishes.
+For request-by-request state, pass a generator function directly as the response resolver. Each engine keeps its own polling position and generator state, even when two engines use the same config. The generator restarts after its final response. Both polling handlers and generator steps must produce a `Response` or a promise of one.
 
 ```ts
 import { rest } from 'mock-config-server';
 
 rest.get('/job/status', function* () {
-  yield { status: 'pending' };
-  yield { status: 'processing' };
-  return { status: 'done' };
+  yield Response.json({ status: 'pending' });
+  yield Response.json({ status: 'processing' });
+  return Response.json({ status: 'done' });
 });
 ```

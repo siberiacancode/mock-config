@@ -10,7 +10,7 @@ export const writeNodeResponse = async (result: Response, response: ServerRespon
     if (name !== 'set-cookie') response.setHeader(name, value);
   }
 
-  // Set-Cookie must be sent as separate headers, one per cookie.
+  // ✅ important: Set-Cookie must be sent as separate headers, one per cookie.
   const cookies = result.headers.getSetCookie();
   if (cookies.length) response.setHeader('Set-Cookie', cookies);
 
@@ -19,5 +19,7 @@ export const writeNodeResponse = async (result: Response, response: ServerRespon
     return;
   }
 
+  // ✅ important: Flush headers immediately so streaming responses open before the first chunk arrives.
+  response.flushHeaders();
   await pipeline(result.body, response);
 };

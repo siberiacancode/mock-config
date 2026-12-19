@@ -27,20 +27,14 @@ rest.get('/report', rest.file('./files/report.pdf'), {
 });
 ```
 
-## Force A Download
+## Downloads and file readers
 
-By default a file is sent inline where the client can render it. To send it as a download instead, set it as an attachment from a resolver with `attachment`.
+`rest.file()` sets `Content-Disposition` to `attachment` with the original filename. The engine infers `Content-Type` from the extension. The Node adapter resolves relative paths inside the working directory and accepts explicit absolute paths for downloads.
 
-```ts
-rest.get('/report', ({ attachment }) => {
-  attachment('report.pdf');
-  // ...
-});
-```
-
-`attachment` marks the response as a downloadable file with the given filename, so the browser saves it rather than displaying it.
+Custom adapters can pass a reader to `engine.handleRequest(request, { readFile })`. Return a `Uint8Array` for a file or `null` for a missing file. The reader can be asynchronous. Without a reader, the engine reports that the runtime cannot read files.
 
 <Callout>
   If you just want to expose a folder of files over HTTP rather than wire each one to a route, you
-  may not need `file` at all — serve them as [static files](/docs/static-files) instead.
+  may not need `file` at all — serve them as [static files](/docs/mocking-requests/static-files)
+  instead.
 </Callout>

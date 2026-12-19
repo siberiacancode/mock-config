@@ -1,0 +1,1 @@
+export const STATUSES_WITHOUT_BODY = [204, 205, 304];

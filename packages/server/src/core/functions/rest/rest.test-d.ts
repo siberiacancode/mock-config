@@ -55,18 +55,19 @@ describe('rest types', () => {
       })
     );
 
-    rest.get<{ response: PollingResponse }>('/users/polling-generator', function* (): Generator<
-      PollingResponse,
-      PollingResponse
-    > {
-      yield {
-        polling: [{ response: 'ordinary response data' }]
-      };
-
-      return {
-        polling: [{ response: 'ordinary response data' }]
-      };
+    rest.get<{ response: PollingResponse }>('/users/polling-generator', function* () {
+      yield Response.json({ polling: [{ response: 'ordinary response data' }] });
+      return Promise.resolve(Response.json({ polling: [{ response: 'ordinary response data' }] }));
     });
+
+    // @ts-expect-error generators must yield a Response
+    rest.get('/invalid', function* () {
+      yield { id: 1 };
+      return new Response();
+    });
+
+    // @ts-expect-error polling handlers must return a Response
+    rest.polling([{ handler: () => ({ id: 1 }) }]);
 
     rest.get('/users/file-config', rest.file('/tmp/user.json'));
 

@@ -167,10 +167,12 @@ rest.get('/users', [{ id: 1, name: 'John' }], {
 Pass a function to compute the response dynamically. The function receives [resolver params](/docs/rest-mocking/resolver-params).
 
 ```ts
-rest.get('/users/:id', ({ request }) => ({
-  id: Number(request.params.id),
-  name: 'John'
-}));
+rest.get('/users/:id', ({ params }) =>
+  Response.json({
+    id: Number(params.id),
+    name: 'John'
+  })
+);
 ```
 
 ### Matching A Handler
@@ -178,7 +180,7 @@ rest.get('/users/:id', ({ request }) => ({
 Use the same settings argument to match dynamic handlers:
 
 ```ts
-rest.get('/users', ({ entities }) => [{ id: 1, role: entities.queries?.role }], {
+rest.get('/users', ({ queries }) => Response.json([{ id: 1, role: queries.role }]), {
   match: { queries: { role: 'admin' } }
 });
 ```
@@ -187,7 +189,7 @@ rest.get('/users', ({ entities }) => [{ id: 1, role: entities.queries?.role }], 
   type={{
     config: {
       description: 'Resolver function. Receives resolver params and returns the response.',
-      type: '(params: RestParams<Method>) => Data | Promise<Data>',
+      type: '(params: RestParams<Method>) => Response | Promise<Response>',
       required: true
     },
     match: {
@@ -204,9 +206,9 @@ Pass a generator function when each request should receive the next generated va
 
 ```ts
 rest.get('/status', function* () {
-  yield { status: 'pending' };
-  yield { status: 'processing' };
-  return { status: 'done' };
+  yield Response.json({ status: 'pending' });
+  yield Response.json({ status: 'processing' });
+  return Response.json({ status: 'done' });
 });
 ```
 

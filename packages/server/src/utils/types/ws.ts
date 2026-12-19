@@ -9,8 +9,7 @@ import type {
   WsCloseReasonEntity,
   WsErrorCodeEntity,
   WsErrorMessageEntity,
-  WsIsBinaryEntity,
-  WsRawEntity
+  WsIsBinaryEntity
 } from './entities';
 import type { GraphQLIdentifier, GraphQLTransportWsOperationType } from './graphql';
 import type { GraphqlTransportWsRouteConfig } from './graphql-transport-ws';
@@ -83,6 +82,8 @@ export interface ConnectionWsRequestArtifact extends BaseWsRequestArtifact {
 }
 
 /* message */
+
+export type WsRawEntity = (raw: string | Buffer) => boolean;
 
 export interface WsRawEntitiesByEntityName {
   isBinary?: WsIsBinaryEntity;

@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 
 import type { MockServerEngine } from '@/utils/types';
 
-import { toFetchRequest, writeNodeResponse } from './helpers';
+import { readFile, toFetchRequest, writeNodeResponse } from './helpers';
 
 export const nodeAdapter = (engine: MockServerEngine) =>
   createServer(async (request, response) => {
@@ -12,7 +12,9 @@ export const nodeAdapter = (engine: MockServerEngine) =>
     });
 
     try {
-      const result = await engine.handleRequest(toFetchRequest(request, controller.signal));
+      const result = await engine.handleRequest(toFetchRequest(request, controller.signal), {
+        readFile
+      });
       await writeNodeResponse(result, response);
     } catch {
       if (controller.signal.aborted) return;
