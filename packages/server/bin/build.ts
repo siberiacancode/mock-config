@@ -35,19 +35,19 @@ export const build = async (argv: MockServerCliArgv) => {
     const watchPlugin: Plugin = {
       name: 'watch',
       setup: (build) => {
-        let instance: Awaited<ReturnType<typeof run>>;
-
-        build.onStart(() => {
-          instance?.destroy();
-        });
+        let instance: Awaited<ReturnType<typeof run>> | undefined;
 
         build.onEnd(async (result) => {
-          if (!result.errors.length) {
+          if (result.errors.length) return;
+
+          try {
             const mockConfig = await resolveConfigFile(
               result.outputFiles![0].text,
               path.dirname(configFilePath)
             );
-            instance = await run(mockConfig, argv);
+            instance = await run(mockConfig, argv, instance);
+          } catch (error) {
+            console.error(error instanceof Error ? error.message : error);
           }
         });
       }

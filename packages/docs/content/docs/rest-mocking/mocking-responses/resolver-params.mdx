@@ -1,198 +1,57 @@
 ---
 title: Resolver params
-description: Read the request and shape the response from inside a resolver.
+description: Read a REST request and return a Fetch Response.
 ---
 
-When you pass a function as the route config, it becomes a **resolver**. It receives a single argument with everything you need to read the incoming request and shape the outgoing response. Destructure only the fields you use.
+A REST handler receives one object and returns a `Response` or a promise of one. Static mocks can still use plain data.
+
+## Read the request
+
+Use `params` for path parameters, `queries` for URL parameters, `cookies` for incoming cookies and `body` for the parsed payload on methods other than GET. Repeated query keys produce an array. The original Fetch `Request` is available as `request`.
 
 ```ts
-rest.get('/users', () => {});
-```
+rest.patch('/users/:id', ({ request, params, queries, body, cookies }) => {
+  if (!cookies.session) return new Response(null, { status: 401 });
 
-## request
-
-The parsed incoming request — `params`, `queries`, `body`, `headers`, and `method`.
-
-```ts
-rest.get<{ params: { id: string } }>('/users/:id', ({ request }) => ({
-  id: request.params.id,
-  name: 'John'
-}));
-```
-
-## match
-
-`match` contains the conditions configured on the selected route. Read the values sent by the client from `queries`, `params`, `cookies`, `body`, or `request.headers`.
-
-```ts
-rest.get(
-  '/users',
-  ({ match, queries }) => Response.json({ conditions: match, role: queries.role }),
-  { match: { queries: { role: 'admin' } } }
-);
-```
-
-## response
-
-The underlying response object. Most routes never touch it directly — prefer the helpers below — but it is available for advanced cases such as writing a stream manually.
-
-```ts
-rest.get('/stream', ({ response }) => {
-  response.write('chunk');
-  response.end();
+  const locale = queries.locale ?? request.headers.get('accept-language');
+  return Response.json({ id: params.id, name: body.name, locale });
 });
 ```
 
-## setStatusCode
+`match` holds the conditions configured for the route. Use `context` to share values with [interceptors](/docs/mocking-requests/references/Interceptors) during one request.
 
-Sets the HTTP status code of the response.
+## Set status, headers and cookies
+
+Set the status and headers when creating the response. Pass that response as the first argument to `setCookie` and `clearCookie`.
 
 ```ts
-rest.post('/users', ({ setStatusCode }) => {
-  setStatusCode(201);
-  return { id: 1, name: 'John' };
+rest.post('/sessions', ({ setCookie, clearCookie }) => {
+  const response = Response.json({ ok: true }, { status: 201 });
+  response.headers.set('Cache-Control', 'no-store');
+  clearCookie(response, 'guest');
+  setCookie(response, 'session', 'token', { httpOnly: true });
+  return response;
 });
 ```
 
-## setDelay
-
-Holds the response for a number of milliseconds. Returns a promise, so you can await it.
-
-```ts
-rest.get('/users', async ({ setDelay }) => {
-  await setDelay(1000);
-  return [{ id: 1, name: 'John' }];
-});
-```
-
-## setHeader
-
-Sets a response header.
-
-```ts
-rest.get('/users', ({ setHeader }) => {
-  setHeader('x-powered-by', 'mock-config-server');
-  return [{ id: 1, name: 'John' }];
-});
-```
-
-## appendHeader
-
-Appends a value to an existing response header.
-
-```ts
-rest.get('/users', ({ appendHeader }) => {
-  appendHeader('vary', 'accept-encoding');
-  return [{ id: 1, name: 'John' }];
-});
-```
-
-## getRequestHeader
-
-Reads a single incoming request header.
-
-```ts
-rest.get('/users', ({ getRequestHeader }) => {
-  const token = getRequestHeader('authorization');
-  return [{ id: 1, name: 'John', token }];
-});
-```
-
-## getRequestHeaders
-
-Reads all incoming request headers.
-
-```ts
-rest.get('/users', ({ getRequestHeaders }) => {
-  const headers = getRequestHeaders();
-  return { headers };
-});
-```
-
-## getResponseHeader
-
-Reads a single response header that was already set.
-
-```ts
-rest.get('/users', ({ setHeader, getResponseHeader }) => {
-  setHeader('x-powered-by', 'mock-config-server');
-  return { poweredBy: getResponseHeader('x-powered-by') };
-});
-```
-
-## getResponseHeaders
-
-Reads all response headers that were already set.
-
-```ts
-rest.get('/users', ({ getResponseHeaders }) => {
-  const headers = getResponseHeaders();
-  return { headers };
-});
-```
-
-## getCookie
-
-Reads a request cookie.
-
-```ts
-rest.get('/profile', ({ getCookie }) => {
-  const session = getCookie('session');
-  return { session };
-});
-```
-
-## setCookie
-
-Sets a response cookie.
-
-```ts
-rest.get('/profile', ({ setCookie }) => {
-  setCookie('locale', 'en', { httpOnly: true });
-  return { ok: true };
-});
-```
-
-## clearCookie
-
-Removes a response cookie.
-
-```ts
-rest.post('/logout', ({ clearCookie }) => {
-  clearCookie('session');
-  return { ok: true };
-});
-```
-
-## attachment
-
-Sends the response as a downloadable file with the given filename.
+## Send an attachment
 
 ```ts
 rest.get('/report', ({ attachment }) => {
-  attachment('report.csv');
-  return 'id,name\n1,John';
+  const response = new Response('id,name\n1,John');
+  attachment(response, 'users.csv');
+  return response;
 });
 ```
 
-## broadcast
+## Delay a response and notify WebSocket clients
 
-Sends a response to connected clients.
-
-```ts
-rest.post('/notify', ({ broadcast }) => {
-  broadcast({ event: 'ping' });
-  return { ok: true };
-});
-```
-
-## next
-
-Stops handling in the current resolver and passes control to the next matching route.
+Await `setDelay` to pause for a number of milliseconds. `broadcast` sends a message to ordinary WebSocket clients connected to the same engine. It skips GraphQL subscription clients.
 
 ```ts
-rest.get('/users', ({ request, next }) => {
-  if (!request.queries.debug) return next();
-  console.log('debug request', request.url);
+rest.post('/users', async ({ body, broadcast, setDelay }) => {
+  await setDelay(200);
+  broadcast({ event: 'user-created', name: body.name });
+  return Response.json(body, { status: 201 });
 });
 ```

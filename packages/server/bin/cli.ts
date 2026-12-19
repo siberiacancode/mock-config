@@ -24,7 +24,7 @@ const initOptions = {
   }
 } as const;
 
-export const cli = () => {
+export const cli = (version: string) => {
   const processArgv = hideBin(process.argv);
 
   if (processArgv.includes('init')) {
@@ -53,7 +53,7 @@ export const cli = () => {
         type: 'boolean'
       }
     })
-    .version()
+    .version(version)
     .alias('version', 'v')
     .help()
     .alias('help', 'h')

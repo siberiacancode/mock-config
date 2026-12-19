@@ -15,13 +15,12 @@ export default mock(
     baseUrl: '/graphql',
     configs: [
       graphql.query('GetUsers', { data: { users } }),
-      graphql.query('GetUser', (params) => {
-        const user = users[Number(params.request.body.variables.id) - 1];
+      graphql.query('GetUser', ({ variables }) => {
+        const user = users[Number(variables.id) - 1];
         if (!user) {
-          params.setStatusCode(404);
-          return { data: { user: null } };
+          return Response.json({ data: { user: null } }, { status: 404 });
         }
-        return { data: { user } };
+        return Response.json({ data: { user } });
       })
     ]
   }

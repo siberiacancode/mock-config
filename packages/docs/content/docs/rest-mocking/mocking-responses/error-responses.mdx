@@ -25,22 +25,15 @@ Every `GET /users/1` request receives the payload with a `404` status code. This
 
 ## Error From A Resolver
 
-When whether the request fails depends on its data, decide inside a resolver and set the status code with `setStatusCode`.
+When the result depends on the request, set the status on the response returned by the handler.
 
 ```ts
-rest.get<{ params: { id: string } }>('/users/:id', ({ request, setStatusCode }) => {
-  if (request.params.id === '1') {
-    setStatusCode(404);
-
-    return {
-      error: 'Not Found'
-    };
+rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => {
+  if (params.id === '1') {
+    return Response.json({ error: 'Not Found' }, { status: 404 });
   }
 
-  return {
-    id: request.params.id,
-    name: 'John'
-  };
+  return Response.json({ id: params.id, name: 'John' });
 });
 ```
 

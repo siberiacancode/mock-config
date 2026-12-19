@@ -39,7 +39,7 @@ graphql.mutation('RefreshSession', ({ cookies, setCookie, clearCookie }) => {
 
 ## Notify WebSocket clients
 
-Use `broadcast` to send a message to all connected WebSocket clients of this engine.
+Use `broadcast` to send a message to ordinary WebSocket clients connected to this engine. GraphQL subscription clients receive updates through `next` and are excluded from broadcasts.
 
 ```ts
 graphql.mutation('UpdateUser', ({ variables, broadcast }) => {

@@ -3,7 +3,7 @@ title: Path parameters
 description: Match and type REST path parameters in Mock Config.
 ---
 
-Path parameters let you capture dynamic parts of a REST path, like user ids, slugs, or nested resource identifiers. In Mock Config, path parameters are declared directly in the route path and become available on `request.params` inside your handler.
+Path parameters let you capture dynamic parts of a REST path, like user ids, slugs, or nested resource identifiers. In Mock Config, path parameters are declared directly in the route path and become available on `params` inside your handler.
 
 ## Declaring Parameters
 
@@ -17,17 +17,17 @@ type User = {
   name: string;
 };
 
-const route = rest.get<{ params: { id: string }; response: User }>('/users/:id', ({ request }) => {
-  const id = request.params.id;
+const route = rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => {
+  const id = params.id;
 
-  return {
+  return Response.json({
     id: Number(id),
     name: 'John'
-  };
+  } satisfies User);
 });
 ```
 
-The incoming `GET /api/users/42` request matches `/users/:id`, and the handler receives `{ id: '42' }` in `request.params`.
+The incoming `GET /users/42` request matches `/users/:id`, and the handler receives `{ id: '42' }` in `params`.
 
 ## Multiple Parameters
 
@@ -41,13 +41,13 @@ const route = rest.get<{
     userId: string;
     postId: string;
   };
-}>('/users/:userId/posts/:postId', ({ request }) => {
-  const { userId, postId } = request.params;
+}>('/users/:userId/posts/:postId', ({ params }) => {
+  const { userId, postId } = params;
 
-  return {
+  return Response.json({
     userId: Number(userId),
     postId: Number(postId)
-  };
+  });
 });
 ```
 
@@ -85,13 +85,14 @@ const route = rest.get<{ params: { id: string } }>(
 ```ts
 import { rest } from 'mock-config-server';
 
-const route = rest.get<{ params: { id: string } }>('/users/:id', ({ request }) => {
-  if (request.params.id === '1') {
-    return {
+const route = rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => {
+  if (params.id === '1') {
+    return Response.json({
       id: 1,
       name: 'John'
-    };
+    });
   }
+  return new Response(null, { status: 404 });
 });
 ```
 
@@ -117,7 +118,7 @@ This lets you keep the real route shape while still returning different response
 Path parameters come from the URL, so they are received as strings by default. If your application expects numbers, convert them explicitly in the handler:
 
 ```ts
-const userId = Number(request.params.id);
+const userId = Number(params.id);
 ```
 
 This keeps the mock behavior aligned with real HTTP routing and makes type conversions explicit.

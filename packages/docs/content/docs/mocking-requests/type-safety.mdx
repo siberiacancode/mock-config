@@ -9,7 +9,7 @@ This helps catch mistakes where they usually happen: wrong path params, missing 
 
 ## REST
 
-For REST handlers, pass a generic with the request parts you need: `params`, `queries`, `body`, and `response`.
+Use `params`, `queries` and `body` to type handler inputs. The `response` generic checks static data. For a handler, use `satisfies` to check the payload before returning a `Response`.
 
 ```ts
 import { rest } from 'mock-config-server';
@@ -28,22 +28,21 @@ type User = {
 rest.patch<{
   params: { id: string };
   body: UpdateUserBody;
-  response: User;
-}>('/users/:id', ({ request }) => {
-  return {
-    id: Number(request.params.id),
-    name: request.body.name,
-    role: request.body.role
-  };
+}>('/users/:id', ({ params, body }) => {
+  return Response.json({
+    id: Number(params.id),
+    name: body.name,
+    role: body.role
+  } satisfies User);
 });
 ```
 
 The generic above gives you typed access to:
 
-- `request.params.id` as `string`
-- `request.body.name` as `string`
-- `request.body.role` as `'admin' | 'developer'`
-- the resolver return value as `User`
+- `params.id` as `string`
+- `body.name` as `string`
+- `body.role` as `'admin' | 'developer'`
+- the JSON payload checked against `User`
 
 Use `match.queries` to select this mock when the client sends `?role=admin`.
 

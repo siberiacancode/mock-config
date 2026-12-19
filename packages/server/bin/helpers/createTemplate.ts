@@ -15,7 +15,11 @@ interface CreateTemplateOptions {
 
 export const createTemplate = (options: CreateTemplateOptions) => {
   const language = options.withTypescript ? 'ts' : 'js';
-  const templatePath = path.join(__dirname, '..', `templates/${language}/${options.apiType}`);
+  const templatePath = path.join(
+    import.meta.dirname,
+    '..',
+    `templates/${language}/${options.apiType}`
+  );
 
   let mockServerConfig = fs.readFileSync(`${templatePath}/mock-server.config.${language}`, 'utf8');
 

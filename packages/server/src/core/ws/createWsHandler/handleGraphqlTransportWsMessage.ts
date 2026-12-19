@@ -30,6 +30,7 @@ interface SubscriptionMessageParams {
   path: string;
   raw: string;
   serverInterceptors: Interceptor[];
+  signal: AbortSignal;
 }
 
 export const handleGraphqlTransportWsMessage = async ({
@@ -40,7 +41,8 @@ export const handleGraphqlTransportWsMessage = async ({
   params,
   path,
   raw,
-  serverInterceptors
+  serverInterceptors,
+  signal
 }: SubscriptionMessageParams) => {
   const { connection, cookies, queries } = params;
   const interceptorParams = {
@@ -113,7 +115,7 @@ export const handleGraphqlTransportWsMessage = async ({
           { componentInterceptors, serverInterceptors }
         );
         if (response === undefined || !isActive()) return;
-        if (settings?.delay) await sleep(settings.delay);
+        if (settings?.delay) await sleep(settings.delay, signal);
         if (isActive()) connection.send({ id, type: 'next', payload: response });
       });
     };

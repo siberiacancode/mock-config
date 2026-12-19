@@ -20,7 +20,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
     },
     interceptors: {
       description: 'Optional interceptors applied to REST handlers',
-      type: "Interceptors<'rest'>",
+      type: 'Interceptor[]',
       typeDescriptionLink: './Interceptors'
     }
   }}
@@ -42,25 +42,11 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       type: 'RegExp | `/${string}`',
       required: true
     },
-    routes: {
-      description: 'One or more normalized route configs for this path',
-      type: 'RestRouteConfig<Method>[]',
-      typeDescriptionLink: '#RestRouteConfig',
+    kind: {
+      description: 'Identifies a REST mock',
+      type: "'rest'",
       required: true
     },
-    interceptors: {
-      description: 'Optional interceptors for this specific request config',
-      type: "Interceptors<'rest'>",
-      typeDescriptionLink: './Interceptors'
-    }
-  }}
-/>
-
-<a id='RestRouteConfig'></a>
-## RestRouteConfig{'<'}Method{'>'}
-
-<TypeTable
-  type={{
     data: {
       description:
         'Static response, resolver function, generator resolver, file handler, or polling handler',
@@ -77,16 +63,11 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       description: 'Optional response settings such as delay and status',
       type: 'RestSettings',
       typeDescriptionLink: '#RestSettings'
-    },
-    interceptors: {
-      description: 'Optional interceptors applied to routes',
-      type: "Interceptors<'rest'>",
-      typeDescriptionLink: './Interceptors'
     }
   }}
 />
 
-Route helpers accept several config forms and normalize them into `RestRouteConfig.data`.
+Route helpers accept several config forms and normalize them into `RestRequestConfig.data`.
 
 <TypeTable
   type={{
@@ -106,10 +87,9 @@ Route helpers accept several config forms and normalize them into `RestRouteConf
 ## RestDataResponse{'<'}Method{'>'}
 
 ```typescript
-<Method extends RestMethod = RestMethod>
-| Data
-| ((params: RestParams<Method>) => Data | Promise<Data>)
-| Generator<Data, Data | void, RestParams<Method>>;
+type RestDataResponse<Method extends RestMethod = RestMethod> =
+  | Data
+  | ((params: RestParams<Method>) => Response | Promise<Response>);
 ```
 
 <a id='RestSettings'></a>
@@ -122,7 +102,7 @@ Route helpers accept several config forms and normalize them into `RestRouteConf
       type: 'number'
     },
     status: {
-      description: 'Optional HTTP status code for the response',
+      description: 'HTTP status for static data and files',
       type: 'number'
     },
     match: {

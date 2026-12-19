@@ -39,8 +39,8 @@ export default mock(
         { id: 1, name: 'John', role: 'admin' },
         { id: 2, name: 'Jane', role: 'developer' }
       ]),
-      rest.get<{ params: { id: string }; response: User }>('/users/:id', ({ request }) => ({
-        id: Number(request.params.id),
+      rest.get<{ params: { id: string } }>('/users/:id', ({ params }) => Response.json({
+        id: Number(params.id),
         name: 'John',
         role: 'admin'
       }))
@@ -90,9 +90,6 @@ export default mock(
 ```typescript title="mock-server.config.ts"
 import { mock, ws } from 'mock-config-server';
 
-type ClientMessage = { type: 'echo'; payload: string };
-type ServerMessage = { type: 'connected' } | { type: 'echo'; payload: string };
-
 export default mock(
   {
     port: 7777
@@ -101,13 +98,8 @@ export default mock(
     name: 'websocket',
     baseUrl: '/ws/users',
     configs: [
-      ws.connection<{ response: ServerMessage }>(() => ({
-        type: 'connected'
-      })),
-      ws.message<{ response: ClientMessage }>(({ raw }) => ({
-        type: 'echo',
-        payload: JSON.parse(raw) as ClientMessage
-      }))
+      ws.connection(() => ({ type: 'connected' })),
+      ws.message(({ connection, raw }) => connection.send(raw))
     ]
   }
 );
@@ -147,7 +139,7 @@ console.log(users);
 
 ```typescript
 const users = await fetch('http://localhost:7777/graphql', {
-  method: 'GET',
+  method: 'POST',
   headers: {
     'Content-Type': 'application/json'
   },

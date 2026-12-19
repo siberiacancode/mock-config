@@ -41,7 +41,7 @@ export default mock(
     name: 'rest',
     configs: [
       rest.get('/users', [{ emoji: '🧊', name: 'siberiacancode' }]),
-      rest.get<{ emoji: string; id: number; name: string }, { params: { id: string } }>(
+      rest.get<{ response: { emoji: string; id: number; name: string } }>(
         '/user/:id',
         {
           id: 1,
@@ -57,10 +57,9 @@ export default mock(
           delay: 1000
         }
       ),
-      rest.get<{ emoji: string; id: number; name: string }, { params: { id: string } }>(
-        '/user/:id',
-        (params) => ({
-          id: Number(params.request.params.id),
+      rest.get<{ params: { id: string } }>('/user/:id', ({ params }) =>
+        Response.json({
+          id: Number(params.id),
           emoji: '🧊',
           name: 'siberiacancode'
         })
@@ -87,9 +86,9 @@ export default mock(
     baseUrl: '/ws',
     configs: [
       ws.connection(() => ({ success: true, message: 'We are happy to see you!' })),
-      ws.message(async (params) => {
-        await params.setDelay(1000);
-        params.send({ payload: 'Hello, world!' });
+      ws.message(async ({ connection, setDelay }) => {
+        await setDelay(1000);
+        connection.send({ payload: 'Hello, world!' });
       })
     ]
   },
@@ -109,7 +108,9 @@ export default mock(
 
 ## API
 
-We aim to support all essential APIs for mocking.
+Use `startMockServer(config)` to listen on the configured host and port. For manual startup, call `nodeAdapter(createMockServer(config))` and then `server.listen(port)` on the returned server. Use `await server.destroy()` to close HTTP and WebSocket connections.
+
+REST and GraphQL HTTP handlers return a Fetch `Response`. Static mocks accept data directly. WebSocket handlers can send messages with `connection.send(data)`.
 
 - `rest.get`, `rest.post`, `rest.put`, `rest.patch`, `rest.delete`, `rest.options`, `rest.sse`, `rest.stream`
 - `graphql.query`, `graphql.mutation`, `graphql.subscription`

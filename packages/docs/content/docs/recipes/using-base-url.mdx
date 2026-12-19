@@ -23,8 +23,8 @@ export default mock(
   {
     name: 'github',
     configs: [
-      rest.get('/user/:login', ({ request }) => ({
-        login: request.params.login
+      rest.get('/user/:login', ({ params }) => Response.json({
+        login: params.login
       }))
     ]
   }
@@ -44,19 +44,17 @@ const user = await response.json();
 
 console.log(user);
 
-server.destroy();
+await server.destroy();
 ```
 
 ## URL Helper
 
-When you want to keep handlers fully explicit, create a small helper that resolves relative paths against a base URL.
+This helper accepts paths that start with `/` and returns a path prefixed with `/api`.
 
 ```ts title="mock-server.config.ts"
 import { mock, rest } from 'mock-config-server';
 
-function api(path: string) {
-  return new URL(`.${path}`, 'http://localhost:7777/api/').pathname;
-}
+const api = (path: `/${string}`) => `/api${path}` as const;
 
 export default mock(
   {
@@ -65,15 +63,15 @@ export default mock(
   {
     name: 'github',
     configs: [
-      rest.get(api('/user/:login'), ({ request }) => ({
-        login: request.params.login
+      rest.get(api('/user/:login'), ({ params }) => Response.json({
+        login: params.login
       }))
     ]
   }
 );
 ```
 
-Use `baseUrl` when the whole mock group shares one prefix. Use a helper when different handlers need different external origins or when you want each resolved route to stay local to the handler definition.
+Use `baseUrl` when the whole mock group shares one prefix. Use the helper when only some routes need the prefix.
 
   </Tab>
 </Tabs>

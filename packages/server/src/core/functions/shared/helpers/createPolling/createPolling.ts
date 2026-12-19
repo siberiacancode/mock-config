@@ -1,26 +1,16 @@
 export const createPolling = <Item extends { time?: number }>(items: Item[]) => {
-  let index = 0;
-  let waiting = false;
-
-  const advance = () => {
-    index = (index + 1) % items.length;
-    waiting = false;
-  };
+  let index = -1;
+  let nextAt = 0;
 
   return (): Item | undefined => {
-    const item = items[index];
+    if (!items.length) return;
 
-    if (!item || waiting) {
-      return item;
+    const now = performance.now();
+    if (now >= nextAt) {
+      index = (index + 1) % items.length;
+      nextAt = now + (items[index].time ?? 0);
     }
 
-    if (item.time) {
-      waiting = true;
-      setTimeout(advance, item.time);
-    } else {
-      advance();
-    }
-
-    return item;
+    return items[index];
   };
 };

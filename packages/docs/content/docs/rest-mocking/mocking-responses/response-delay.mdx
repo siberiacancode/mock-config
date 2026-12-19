@@ -24,6 +24,6 @@ When the delay depends on the request, call `setDelay` inside a resolver. It ret
 ```ts
 rest.get('/users', async ({ setDelay }) => {
   await setDelay(500);
-  return [{ id: 1, name: 'John' }];
+  return Response.json([{ id: 1, name: 'John' }]);
 });
 ```

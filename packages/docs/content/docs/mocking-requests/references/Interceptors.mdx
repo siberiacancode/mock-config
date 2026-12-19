@@ -23,9 +23,26 @@ Request interceptors run before the route handler. Response interceptors receive
   }}
 />
 
+```ts
+import { http, mock, rest } from 'mock-config-server';
+
+export default mock({
+  interceptors: [
+    http.request.all(({ request, context }) => {
+      context.locale = request.headers.get('accept-language') ?? 'en';
+    }),
+    http.response.all((response, { context }) => {
+      response.headers.set('Content-Language', String(context.locale));
+      return response;
+    })
+  ],
+  configs: [rest.get('/users', [])]
+});
+```
+
 ## Shared request fields
 
-Both interceptors receive these fields in `params`.
+Both HTTP interceptors receive the following fields. REST provides path parameters in `params`. GraphQL provides `query`, `operationName` and `variables`.
 
 <TypeTable
   type={{
@@ -50,9 +67,8 @@ Both interceptors receive these fields in `params`.
       required: true
     },
     params: {
-      description: 'Path parameters from the matched route.',
-      type: 'Record<string, string>',
-      required: true
+      description: 'REST path parameters from the matched route.',
+      type: 'Record<string, string>'
     },
     context: {
       description: 'Values shared by the interceptors and handler for this request.',
@@ -106,9 +122,8 @@ Response interceptors receive the shared fields and the following parameters. Pa
       required: true
     },
     attachment: {
-      description: 'Set the download filename.',
-      type: '(response: Response, filename: string) => void',
-      required: true
+      description: 'Set the download filename for a REST response.',
+      type: '(response: Response, filename: string) => void'
     },
     log: {
       description: 'Log the current response asynchronously. Await log() before returning the response to get the selected tokens.',
@@ -118,3 +133,33 @@ Response interceptors receive the shared fields and the following parameters. Pa
     }
   }}
 />
+
+## WebSocket and subscription interceptors
+
+WebSocket request interceptors receive `connection`, the handshake `request` and event details. Use `connection.context` for state shared across messages. Response interceptors receive the outgoing data as their first argument and return the data to send. For subscriptions, use `graphql.response.subscription` to transform each update before the engine wraps it in a `next` message.
+
+Register both interceptors globally so the open interceptor initializes the counter even when the component only handles messages.
+
+```ts
+import { mock, ws } from 'mock-config-server';
+
+export default mock(
+  {
+    interceptors: [
+      ws.request.open(({ connection }) => {
+        connection.context.count = 0;
+      }),
+      ws.response.raw((data, { connection }) => ({
+        sequence: ++connection.context.count,
+        data
+      }))
+    ]
+  },
+  {
+    baseUrl: '/ws',
+    configs: [ws.message(({ raw }) => raw)]
+  }
+);
+```
+
+Return the message from the handler to pass it through `ws.response.raw`. Calling `connection.send()` sends a message directly. If you send it directly and also return it, the client receives two replies.

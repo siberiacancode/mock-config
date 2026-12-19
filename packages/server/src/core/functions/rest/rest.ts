@@ -16,8 +16,8 @@ import type { RestSseClient } from './helpers';
 
 import { createStreamResponse } from './helpers';
 
-const REST_FILE_CONFIG = Symbol('mock-config-server.rest.file');
-const REST_POLLING_CONFIG = Symbol('mock-config-server.rest.polling');
+const REST_FILE_CONFIG = Symbol.for('mock-config-server.rest.file');
+const REST_POLLING_CONFIG = Symbol.for('mock-config-server.rest.polling');
 
 interface RestRequestInput<Method extends RestMethod = RestMethod> {
   body?: Method extends 'get' ? never : unknown;

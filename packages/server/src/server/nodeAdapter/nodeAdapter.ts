@@ -27,7 +27,7 @@ export const nodeAdapter = (engine: MockServerEngine) => {
     }
   });
 
-  const ws = new WebSocketServer({ noServer: true, clientTracking: false });
+  const ws = new WebSocketServer({ noServer: true });
   server.on('upgrade', (request, socket, head) => {
     let handshake: Request;
     try {
@@ -64,5 +64,14 @@ export const nodeAdapter = (engine: MockServerEngine) => {
     });
   });
 
-  return server;
+  return Object.assign(server, {
+    destroy() {
+      return new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+        // ✅ important: Node leaves upgraded sockets open when closing HTTP connections.
+        for (const client of ws.clients) client.terminate();
+      });
+    }
+  });
 };

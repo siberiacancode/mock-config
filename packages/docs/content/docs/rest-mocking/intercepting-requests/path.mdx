@@ -20,13 +20,13 @@ This matches any `GET` request whose pathname is exactly `/users`. Query paramet
 Use `:name` to capture dynamic segments of the path:
 
 ```ts
-rest.get('/users/:id', ({ request }) => ({
-  id: Number(request.params.id),
+rest.get('/users/:id', ({ params }) => Response.json({
+  id: Number(params.id),
   name: 'John'
 }));
 ```
 
-The captured segment is available on `request.params.id` as a string. See [Path parameters](/docs/rest-mocking/intercepting-requests/path-parameters) for more.
+The captured segment is available on `params.id` as a string. See [Path parameters](/docs/rest-mocking/intercepting-requests/path-parameters) for more.
 
 ## Wildcards
 
