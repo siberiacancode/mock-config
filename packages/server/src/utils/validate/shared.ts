@@ -51,10 +51,14 @@ export const propertyMatch = z
   })
   .optional();
 
+const queryValue: z.ZodType = z.lazy(() =>
+  z.union([primitive, z.array(queryValue), z.record(z.string(), queryValue)])
+);
+
 export const requestMatch = {
   headers: propertyMatch,
   cookies: propertyMatch,
-  queries: propertyMatch
+  queries: z.union([comparator, z.record(z.string(), z.union([queryValue, comparator]))]).optional()
 };
 
 // ✅ important: Select the matching form before parsing so errors point to its fields.

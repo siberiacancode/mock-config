@@ -1,8 +1,26 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
+import type { Query, RestRequestArtifact } from '../../../index';
+
 import { rest } from './rest';
 
 describe('rest types', () => {
+  it('Should type nested queries and prepared route responses', () => {
+    const queries = { filter: { id: '3' }, tags: ['a', 'b'], rows: [{ id: '1' }] };
+    expectTypeOf(queries).toExtend<Query>();
+    rest.get(
+      '/users',
+      (params) => {
+        expectTypeOf(params.queries).toEqualTypeOf<Query>();
+        return Response.json(params.queries);
+      },
+      { match: { queries } }
+    );
+    expectTypeOf<RestRequestArtifact['data']>().returns.toEqualTypeOf<
+      Promise<Response> | Response
+    >();
+  });
+
   it('Should type handler params with all typed fields', () => {
     rest.post<{
       body: { body: string };

@@ -2,7 +2,9 @@ import { parse } from 'graphql';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createMockServer, exists, graphql, http, mock, nodeAdapter, rest } from '../../../index';
+import { nodeAdapter } from '@/server';
+
+import { createMockServer, exists, graphql, http, mock, rest } from '../../../index';
 
 vi.mock(import('graphql'), async (importOriginal) => {
   const graphql = await importOriginal();

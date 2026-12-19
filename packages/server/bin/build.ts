@@ -3,9 +3,9 @@ import type { BuildOptions, OutputFile, Plugin } from 'esbuild';
 import { context, build as esBuild } from 'esbuild';
 import path from 'node:path';
 
-import type { MockServerCliArgv } from '@/utils/types';
-
 import { isMockValidationError } from '@/utils/validate';
+
+import type { MockServerCliArgv } from './types';
 
 import { resolveConfigFile, resolveConfigFilePath } from './helpers';
 import { run } from './run';

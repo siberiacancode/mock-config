@@ -1,0 +1,73 @@
+---
+title: Migrating from Express
+description: Move HTTP handlers, cookies, static files and WebSocket mocks to the native server.
+---
+
+## Return a Fetch response
+
+Replace Express calls such as `res.status(201).json(user)` with `return Response.json(user, { status: 201 })`. Read headers with `request.headers.get('name')`. The engine also passes the parsed `body`, `params`, `queries` and `cookies` alongside the Fetch request.
+
+Express measures cookie `maxAge` in milliseconds. Divide that value by 1,000 when moving to `setCookie`, which uses seconds. A one-minute cookie changes from `maxAge: 60000` to `maxAge: 60`.
+
+```ts
+import { mock, rest } from 'mock-config-server';
+
+export default mock(
+  { staticPath: '/public' },
+  {
+    configs: [
+      rest.post('/orders/:order-id', ({ body, params, setCookie }) => {
+        const id = params['order-id'];
+        const response = Response.json({ id, items: body.items }, { status: 201 });
+        setCookie(response, 'lastOrder', id, { maxAge: 60 });
+        return response;
+      })
+    ]
+  }
+);
+```
+
+## Read the request body
+
+The Node.js adapter decompresses gzip, deflate and Brotli bodies. Reading `await request.json()` still works after the engine has parsed `body`.
+
+If a REST handler throws before the response starts, the client receives status 500 and the error message. The terminal includes the method, path and stack trace.
+
+## Match HTTP requests
+
+For `/users?filter[id]=3&tags[]=a&tags[]=b`, both the handler and [query matchers](/docs/rest-mocking/intercepting-requests/query-parameters) see `{ filter: { id: '3' }, tags: ['a', 'b'] }`.
+
+On a shared HTTP path, a GET query string or POST body containing a `query` field selects GraphQL. Invalid documents and unmatched operations produce GraphQL errors without retrying REST.
+
+With the [static mount](/docs/mocking-requests/static-files) above, `public/docs/index.html` takes precedence over a REST mock for `/docs`. The server redirects to `/docs/` and serves the index there.
+
+## Move WebSocket handlers
+
+Pass the handler first and optional settings second. Replace `ws.message({ handler, match })` with `ws.message(handler, { match })`. Use `connection.send()` and `connection.close()` for the current client.
+
+```ts
+import { graphql, mock, ws } from 'mock-config-server';
+
+export default mock({
+  baseUrl: '/events',
+  configs: [
+    ws.connection(({ connection }) => connection.send('ready')),
+    ws.message(({ raw }) => raw, { match: { isBinary: false } }),
+    ws.close(({ broadcast }) => broadcast('left'), { match: { code: 1000 } }),
+    ws.error(({ error }) => console.error(error.message)),
+    graphql.subscription('Orders', { data: { orders: [] } })
+  ]
+});
+```
+
+The client selects the protocol when opening the socket. On the shared URL, a plain client can send `{"type":"ping"}` and receive the same text from the echo handler. The subscription client receives a GraphQL `pong` for that message.
+
+```ts
+const url = 'ws://127.0.0.1:7777/events';
+const chat = new WebSocket(url);
+const subscriptions = new WebSocket(url, 'graphql-transport-ws');
+```
+
+Only ordinary WebSocket clients of the same engine receive `broadcast`, including broadcasts from REST and GraphQL HTTP handlers. Registration happens before `ws.connection` runs and ends as soon as closing starts.
+
+Return a `Blob` from a handler, pass it to `connection.send` or call `broadcast(blob)` to send a binary frame.

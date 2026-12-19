@@ -1,3 +1,5 @@
+import type { IncomingMessage } from 'node:http';
+
 import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 
@@ -5,7 +7,7 @@ import type { MockServerEngine } from '@/utils/types';
 
 import { WS_CLOSE_CODE } from '@/utils/constants';
 
-import { readFile, toFetchRequest, writeNodeResponse } from './helpers';
+import { createFileReader, statFile, toFetchRequest, writeNodeResponse } from './helpers';
 
 export const nodeAdapter = (engine: MockServerEngine) => {
   const server = createServer(async (request, response) => {
@@ -16,7 +18,8 @@ export const nodeAdapter = (engine: MockServerEngine) => {
 
     try {
       const result = await engine.handleRequest(toFetchRequest(request, controller.signal), {
-        readFile
+        readFile: createFileReader(controller.signal),
+        statFile
       });
       await writeNodeResponse(result, response);
     } catch {
@@ -27,7 +30,11 @@ export const nodeAdapter = (engine: MockServerEngine) => {
     }
   });
 
-  const ws = new WebSocketServer({ noServer: true });
+  const selectedProtocols = new WeakMap<IncomingMessage, string>();
+  const ws = new WebSocketServer({
+    noServer: true,
+    handleProtocols: (_, request) => selectedProtocols.get(request) || false
+  });
   server.on('upgrade', (request, socket, head) => {
     let handshake: Request;
     try {
@@ -37,8 +44,16 @@ export const nodeAdapter = (engine: MockServerEngine) => {
       return;
     }
 
+    const protocol = engine.selectProtocol(handshake);
+    if (protocol === null) {
+      socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+      return;
+    }
+
+    selectedProtocols.set(request, protocol);
     ws.handleUpgrade(request, socket, head, (client) => {
       const events = engine.handleConnection(handshake, {
+        protocol: client.protocol,
         send(message) {
           if (client.readyState === WebSocket.OPEN) client.send(message);
         },

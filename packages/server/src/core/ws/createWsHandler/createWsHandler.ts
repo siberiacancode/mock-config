@@ -1,9 +1,7 @@
 import { parseCookie } from 'cookie';
 
 import type {
-  Broadcast,
   Data,
-  GraphqlTransportWsMessage,
   Interceptor,
   MaybePromise,
   MockServerEngine,
@@ -12,19 +10,12 @@ import type {
   WsConnectionParams,
   WsInterceptorMeta,
   WsRequestConfig,
-  WsRequestInterceptorHandlerParams,
-  WsTransport
+  WsRequestInterceptorHandlerParams
 } from '@/utils/types';
 
 import { callWsRequestInterceptors, callWsResponseInterceptors } from '@/core/interceptors';
 import { WS_CLOSE_CODE } from '@/utils/constants';
-import {
-  collectFields,
-  getGraphqlTransportWsInput,
-  isPathWithinBaseUrl,
-  sleep,
-  trimTrailingSlashes
-} from '@/utils/helpers';
+import { getGraphqlTransportWsInput, parseQueries, sleep } from '@/utils/helpers';
 
 import {
   createWsFrame,
@@ -33,10 +24,10 @@ import {
   isErrorRequestMatched,
   isRawRequestMatched
 } from '../createWsRoute/helpers';
+import { createClientRegistry } from './createClientRegistry';
 import { handleGraphqlTransportWsMessage } from './handleGraphqlTransportWsMessage';
+import { GRAPHQL_TRANSPORT_WS, matchWsRoutes } from './matchWsRoutes';
 import { serializeMessage } from './serializeMessage';
-
-const GRAPHQL_TRANSPORT_WS = 'graphql-transport-ws';
 
 type WsRoute = WsArtifacts[WsRequestConfig['type']][number];
 
@@ -48,22 +39,10 @@ interface DispatchParams<Route extends WsRoute> {
 }
 
 export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Interceptor[] = []) => {
-  const broadcastClients = new Set<WsTransport>();
+  const clients = createClientRegistry();
+  const { broadcast } = clients;
   let connectionId = 0;
   let eventId = 0;
-
-  const broadcast: Broadcast = (data) => {
-    const message = serializeMessage(data);
-    if (message === undefined) return;
-
-    for (const client of broadcastClients) {
-      try {
-        client.send(message);
-      } catch {
-        // ✅ important: A broken transport must not interrupt delivery to other clients.
-      }
-    }
-  };
 
   const handleConnection: MockServerEngine['handleConnection'] = (request, transport) => {
     const controller = new AbortController();
@@ -71,7 +50,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
     const activeSubscriptions = new Map<string, symbol>();
 
     const cleanupConnection = () => {
-      broadcastClients.delete(transport);
+      clients.remove(transport);
       activeSubscriptions.clear();
       controller.abort();
     };
@@ -93,24 +72,25 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
     };
 
     const url = new URL(request.url);
+    const matches = matchWsRoutes(artifacts, url.pathname);
+    const protocol = transport.protocol ?? matches.selectProtocol(request);
+
+    if (protocol === null || !matches.supportsProtocol(protocol)) {
+      connection.close(WS_CLOSE_CODE.SUBPROTOCOL_NOT_ACCEPTABLE, 'Subprotocol not acceptable');
+      return {
+        async onMessage() {},
+        async onClose() {},
+        async onError() {}
+      };
+    }
+
     const cookies = parseCookie(request.headers.get('cookie') ?? '');
-    const queries = collectFields(url.searchParams);
+    const queries = parseQueries(url.search);
     const headers = Object.fromEntries(request.headers);
 
-    const path = trimTrailingSlashes(url.pathname);
-    const protocol = request.headers.get('sec-websocket-protocol')?.split(',')[0].trim();
     const usesGraphQLProtocol = protocol === GRAPHQL_TRANSPORT_WS;
-    const subscriptions = artifacts.subscriptions.filter(({ baseUrl }) => baseUrl === path);
-    const supportsSubscriptions = subscriptions.length > 0 && (!protocol || usesGraphQLProtocol);
-
-    const matchesPath = ({ baseUrl }: { baseUrl: string }) =>
-      isPathWithinBaseUrl(url.pathname, baseUrl);
-    const routes = {
-      connection: artifacts.connection.filter(matchesPath),
-      message: artifacts.message.filter(matchesPath),
-      close: artifacts.close.filter(matchesPath),
-      error: artifacts.error.filter(matchesPath)
-    };
+    const routes = usesGraphQLProtocol ? undefined : matches.raw;
+    if (routes) clients.add(transport);
 
     const createEventParams = (): WsConnectionParams => ({
       connection,
@@ -167,28 +147,24 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       return dispatch({
         meta: { type: 'ws', event: 'message', messageType: 'raw' },
         params: { ...params, frame },
-        findRoute: () => routes.message.find(({ match }) => isRawRequestMatched(frame, match)),
+        findRoute: () => routes?.message.find(({ match }) => isRawRequestMatched(frame, match)),
         callRoute: (route) => route.data({ ...params, ...frame })
       });
     };
 
-    const dispatchGraphQLMessage = (
-      raw: string,
-      input: GraphqlTransportWsMessage,
-      params: WsConnectionParams
-    ) => {
-      if (signal.aborted) return;
+    const dispatchGraphQLMessage = (raw: string | Uint8Array, params: WsConnectionParams) => {
+      if (signal.aborted || typeof raw !== 'string') return;
 
-      // ✅ important: Clients can start GraphQL without negotiating a WebSocket subprotocol.
-      broadcastClients.delete(transport);
+      const input = getGraphqlTransportWsInput(raw);
+      if (!input) return;
 
       return handleGraphqlTransportWsMessage({
         activeSubscriptions,
-        artifacts: subscriptions,
+        artifacts: matches.subscriptions,
         headers,
         input,
         params,
-        path,
+        path: matches.path,
         raw,
         serverInterceptors,
         signal
@@ -201,19 +177,19 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       return dispatch({
         meta: { type: 'ws', event: 'error' },
         params,
-        findRoute: () => routes.error.find(({ match }) => isErrorRequestMatched(error, match)),
+        findRoute: () => routes?.error.find(({ match }) => isErrorRequestMatched(error, match)),
         callRoute: (route) => route.data(params)
       });
     };
 
-    if (!usesGraphQLProtocol) broadcastClients.add(transport);
+    const dispatchMessage = usesGraphQLProtocol ? dispatchGraphQLMessage : dispatchRawMessage;
 
     const openParams = createEventParams();
     const opened = dispatch({
       meta: { type: 'ws', event: 'open' },
       params: openParams,
       findRoute: () =>
-        routes.connection.find(({ match }) =>
+        routes?.connection.find(({ match }) =>
           isConnectionRequestMatched({ cookies, queries, headers }, match)
         ),
       callRoute: (route) => route.data(openParams)
@@ -227,15 +203,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
       async onMessage(message) {
         await opened;
 
-        const params = createEventParams();
-
-        if (supportsSubscriptions && typeof message === 'string') {
-          const input = getGraphqlTransportWsInput(message);
-          if (input) return dispatchGraphQLMessage(message, input, params);
-        }
-
-        if (supportsSubscriptions && usesGraphQLProtocol) return;
-        return dispatchRawMessage(message, params);
+        return dispatchMessage(message, createEventParams());
       },
 
       async onClose(code, reason) {
@@ -248,7 +216,7 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
         await dispatch({
           meta: { type: 'ws', event: 'close' },
           params,
-          findRoute: () => routes.close.find(({ match }) => isCloseRequestMatched(params, match)),
+          findRoute: () => routes?.close.find(({ match }) => isCloseRequestMatched(params, match)),
           callRoute: (route) => route.data(params)
         });
       },
@@ -260,5 +228,12 @@ export const createWsHandler = (artifacts: WsArtifacts, serverInterceptors: Inte
     };
   };
 
-  return { handleConnection, broadcast };
+  return {
+    handleConnection,
+    broadcast,
+    selectProtocol(request: Request) {
+      const { pathname } = new URL(request.url);
+      return matchWsRoutes(artifacts, pathname).selectProtocol(request);
+    }
+  };
 };

@@ -16,14 +16,15 @@ import {
 } from '@/core/graphql';
 import {
   calculateMatchWeight,
-  collectFields,
   getBaseUrl,
   isPlainObject,
   normalizeUrl,
+  parseQueries,
   parseRequestBody
 } from '@/utils/helpers';
 
 import { applyCorsHeaders, resolveCors } from '../../core/cors';
+import { cacheJsonResponse } from '../../core/http/cache';
 import { createRestHandler } from '../../core/rest/createRestHandler/createRestHandler';
 import { createRestData, createStaticHandler } from '../../core/rest/createRestHandler/helpers';
 import { prepareRestRequestArtifacts } from '../../core/rest/createRestRoute/helpers';
@@ -52,7 +53,11 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
       };
 
       if (config.kind === 'rest') {
-        artifacts.rest.push({ ...shared, ...config, data: createRestData(config.data) });
+        artifacts.rest.push({
+          ...shared,
+          ...config,
+          data: createRestData(config.data, config.settings?.status)
+        });
         continue;
       }
 
@@ -89,7 +94,10 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
     routes.sort((first, second) => second.weight - first.weight);
   }
 
-  const { handleConnection, broadcast } = createWsHandler(artifacts.ws, settings.interceptors);
+  const { handleConnection, selectProtocol, broadcast } = createWsHandler(
+    artifacts.ws,
+    settings.interceptors
+  );
   const handleStaticRequest = createStaticHandler(settings);
   const matchRest = createRestHandler(
     prepareRestRequestArtifacts(artifacts.rest),
@@ -129,7 +137,7 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
       throw error;
     }
 
-    const queries = collectFields(url.searchParams);
+    const queries = parseQueries(url.search);
     const fields = {
       id,
       timestamp,
@@ -148,12 +156,16 @@ export const createMockServer = (mockServerConfig: MockServerConfig): MockServer
 
   return {
     handleConnection,
+    selectProtocol,
     async handleRequest(request, options) {
       const cors = await resolveCors(request, settings.cors);
       if (cors?.preflight) return new Response(null, { status: 204, headers: cors.headers });
 
-      const response =
-        (await handleStaticRequest(request, options)) ?? (await handleRoute(request, options));
+      let response = await handleStaticRequest(request, options);
+      if (!response) {
+        const result = await handleRoute(request, options);
+        response = await cacheJsonResponse(request, result);
+      }
 
       return cors ? applyCorsHeaders(response, cors.headers) : response;
     }

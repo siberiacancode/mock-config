@@ -3,7 +3,7 @@ import type { FormattedExecutionResult } from 'graphql';
 import type { GRAPHQL_POLLING_CONFIG } from '@/utils/constants';
 
 import type { Interceptor } from './interceptors';
-import type { PropertyMatch, VariablesMatch } from './match';
+import type { PropertyMatch, QueryMatch, VariablesMatch } from './match';
 import type { HttpParams } from './shared';
 import type { MaybePromise } from './utils';
 import type { PlainObject, Query } from './values';
@@ -11,16 +11,20 @@ import type { PlainObject, Query } from './values';
 export type GraphQLOperationType = 'mutation' | 'query';
 export type GraphQLTransportWsOperationType = 'subscription';
 
-export type GraphQLMatchField = 'cookies' | 'headers' | 'queries' | 'variables';
+interface GraphQLConditions {
+  cookies: PropertyMatch;
+  headers: PropertyMatch;
+  queries: QueryMatch;
+  variables: VariablesMatch;
+}
 
+export type GraphQLMatchField = keyof GraphQLConditions;
 export type GraphQLMatchCondition<Field extends GraphQLMatchField = GraphQLMatchField> =
-  Field extends 'variables' ? VariablesMatch : PropertyMatch;
+  GraphQLConditions[Field];
 
 export type GraphQLIdentifier = string | RegExp;
 
-export type GraphQLMatch = {
-  [Field in GraphQLMatchField]?: GraphQLMatchCondition<Field>;
-};
+export type GraphQLMatch = Partial<GraphQLConditions>;
 
 export interface GraphQLSettings {
   readonly delay?: number;

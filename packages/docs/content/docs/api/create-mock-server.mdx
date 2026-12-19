@@ -3,10 +3,10 @@ title: createMockServer
 description: Handle requests and WebSocket events without opening a network port.
 ---
 
-`createMockServer(config)` validates the config and returns an engine. Each engine has its own connected clients and polling state.
+`createMockServer(config)` returns an engine. The public mock factories validate their arguments when called. Each engine has its own connected clients, polling queues and generators.
 
 ```ts
-import { createMockServer, mock, rest } from 'mock-config-server';
+import { createMockServer, mock, rest } from 'mock-config-server/engine';
 
 const engine = createMockServer(mock({ configs: [rest.get('/health', { ok: true })] }));
 const response = await engine.handleRequest(new Request('http://localhost/health'));
@@ -14,6 +14,9 @@ console.log(await response.json());
 ```
 
 - `handleRequest(request, options?)` accepts a Fetch `Request` and returns a promise of a `Response`. Supply [a file reader](/docs/rest-mocking/mocking-responses/file-responses) in `options.readFile` for downloads and static assets.
+- `selectProtocol(request)` checks the handshake before upgrade. Reject on `null`, upgrade without a subprotocol on an empty string, or negotiate the returned protocol. Pass the agreed value as `transport.protocol`.
 - `handleConnection(request, transport)` accepts the WebSocket handshake request and a transport with `send` and `close` methods. Forward incoming events to the returned `onMessage`, `onClose` and `onError` callbacks.
 
-In Node.js, [`nodeAdapter(engine)`](/docs/integrations/nodejs) connects both methods to one HTTP server.
+Use `mock-config-server/engine` in browsers and workers. It exports the mock factories, comparators, engine and their types without loading the Node.js adapter. The runtime needs Fetch, Web Streams and Web Crypto.
+
+In Node.js, [`nodeAdapter(engine)`](/docs/integrations/nodejs) connects the engine to one HTTP server.

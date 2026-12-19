@@ -102,3 +102,17 @@ const page = Number(queries.page ?? '1');
 ```
 
 This keeps the mock behavior aligned with real HTTP request handling and makes type conversions explicit.
+
+## Nested objects and arrays
+
+A request for `/users?filter[id]=3&tags[]=a&tags[]=b` matches this route. The handler reads the same parsed values as the matcher. Repeated keys such as `tags=a&tags=b` also produce an array.
+
+```ts
+import { rest } from 'mock-config-server';
+
+rest.get<{ queries: { filter: { id: string }; tags: string[] } }>(
+  '/users',
+  ({ queries }) => Response.json({ id: queries.filter.id, tags: queries.tags }),
+  { match: { queries: { filter: { id: '3' }, tags: ['a', 'b'] } } }
+);
+```

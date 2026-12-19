@@ -1,16 +1,23 @@
 import type { Interceptor } from './interceptors';
-import type { BodyMatch, PropertyMatch } from './match';
+import type { BodyMatch, PropertyMatch, QueryMatch } from './match';
+import type { RequestOptions } from './server';
 import type { HttpParams } from './shared';
 import type { MaybePromise } from './utils';
 import type { Data, Query } from './values';
 
 export type RestMethod = 'delete' | 'get' | 'options' | 'patch' | 'post' | 'put';
 
-export type RestMatchField = 'body' | 'cookies' | 'headers' | 'params' | 'queries';
+interface RestConditions {
+  body: BodyMatch;
+  cookies: PropertyMatch;
+  headers: PropertyMatch;
+  params: PropertyMatch;
+  queries: QueryMatch;
+}
 
-export type RestMatchCondition<Field extends RestMatchField = RestMatchField> = Field extends 'body'
-  ? BodyMatch
-  : PropertyMatch;
+export type RestMatchField = keyof RestConditions;
+export type RestMatchCondition<Field extends RestMatchField = RestMatchField> =
+  RestConditions[Field];
 
 export type RestMatchFieldsByMethod = {
   [Method in RestMethod]: Method extends 'get' ? Exclude<RestMatchField, 'body'> : RestMatchField;
@@ -74,10 +81,10 @@ export type RestRequestConfig =
 export interface RestRequestArtifact {
   baseUrl: string;
   componentInterceptors?: Interceptor[];
-  data: RestDataResponse;
   match?: RestMatch<RestMethod>;
   method: RestMethod;
   path: RegExp | RestPathString;
   settings?: RestSettings;
   weight: number;
+  data: (params: RestParams, options?: RequestOptions) => MaybePromise<Response>;
 }

@@ -5,7 +5,9 @@ import type { GraphqlTransportWsParams, MockServerConfig } from '@/utils/types';
 import { exists, graphql, haveEntries, mock, ws } from '../../index';
 import { createMockServer } from './createMockServer';
 
-const request = new Request('http://localhost/graphql');
+const request = new Request('http://localhost/graphql', {
+  headers: { 'sec-websocket-protocol': 'graphql-transport-ws' }
+});
 const connect = (config: MockServerConfig, handshake = request) => {
   const messages: unknown[] = [];
   const events = createMockServer(config).handleConnection(handshake, {
@@ -157,7 +159,8 @@ describe('createMockServer GraphQL subscriptions', () => {
           configs: [ws.message(() => ({ raw: true }))]
         },
         { baseUrl: '/other', configs: [graphql.subscription('Users', { data: {} })] }
-      )
+      ),
+      new Request(request.url)
     );
 
     await onMessage(JSON.stringify({ type: 'ping' }));
@@ -196,10 +199,10 @@ describe('createMockServer GraphQL subscriptions', () => {
     const opened = Promise.withResolvers<void>();
     const handler = vi.fn();
     const { onMessage, onClose } = connect(
-      mock({
-        baseUrl: '/graphql',
-        configs: [ws.connection(() => opened.promise), graphql.subscription('Users', handler)]
-      })
+      mock(
+        { interceptors: [ws.request.open(() => opened.promise)] },
+        { baseUrl: '/graphql', configs: [graphql.subscription('Users', handler)] }
+      )
     );
 
     const message = onMessage(subscribe('subscription Users { users }'));

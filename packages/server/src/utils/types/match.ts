@@ -11,6 +11,15 @@ type PropertyValue = boolean | number | string | (boolean | number | string)[];
 type PropertyConditions = Record<string, Comparator<PropertyValue> | PropertyValue>;
 export type PropertyMatch = Comparator<PropertyConditions> | PropertyConditions;
 
+type QueryCondition =
+  | boolean
+  | number
+  | string
+  | QueryCondition[]
+  | { [key: string]: QueryCondition };
+type QueryConditions = Record<string, Comparator<QueryCondition> | QueryCondition>;
+export type QueryMatch = Comparator<QueryConditions> | QueryConditions;
+
 type BodyValue = string | Record<string, unknown> | unknown[];
 export type BodyMatch = BodyValue | Comparator<BodyValue>;
 

@@ -1,28 +1,36 @@
-import type { RestRequestArtifact } from '@/utils/types';
+import { isPathWithinBaseUrl } from '@/utils/helpers';
 
-import { isPathWithinBaseUrl, normalizeUrl } from '@/utils/helpers';
-
-import { compileStringPath } from '../compileStringPath/compileStringPath';
+import type { PreparedRestRoute } from '../prepareRestRequestArtifacts/prepareRestRequestArtifacts';
 
 interface MatchRestRequestArtifactsParams {
-  artifacts: RestRequestArtifact[];
+  artifacts: PreparedRestRoute[];
   meta: {
     method: string;
     path: string;
   };
 }
 
-export const matchRestRequestArtifacts = ({ artifacts, meta }: MatchRestRequestArtifactsParams) =>
-  artifacts.filter((artifact) => {
-    if (artifact.method !== meta.method) return false;
+export interface RestCandidate {
+  artifact: PreparedRestRoute;
+  captures: RegExpExecArray;
+}
 
-    if (!isPathWithinBaseUrl(meta.path, artifact.baseUrl)) return false;
+export const matchRestRequestArtifacts = ({ artifacts, meta }: MatchRestRequestArtifactsParams) => {
+  const candidates: RestCandidate[] = [];
 
-    if (artifact.path instanceof RegExp) {
-      const tail = meta.path.slice(artifact.baseUrl.length);
-      if (!tail) return false;
-      return new RegExp(artifact.path).test(tail);
-    }
+  for (const artifact of artifacts) {
+    if (artifact.method !== meta.method) continue;
+    if (!isPathWithinBaseUrl(meta.path, artifact.baseUrl)) continue;
 
-    return compileStringPath(normalizeUrl(artifact.baseUrl + artifact.path)).test(meta.path);
-  });
+    const path =
+      artifact.path instanceof RegExp ? meta.path.slice(artifact.baseUrl.length) : meta.path;
+    if (!path) continue;
+
+    // ✅ important: RegExp routes can have global or sticky flags and are reused across requests.
+    artifact.pattern.lastIndex = 0;
+    const captures = artifact.pattern.exec(path);
+    if (captures) candidates.push({ artifact, captures });
+  }
+
+  return candidates;
+};

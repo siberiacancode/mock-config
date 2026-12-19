@@ -1,4 +1,4 @@
-import type { Entries, WsConnectionMatch } from '@/utils/types';
+import type { Entries, Query, WsConnectionMatch } from '@/utils/types';
 
 import { evaluateComparator, isComparator } from '@/utils/helpers';
 
@@ -8,7 +8,7 @@ export const isConnectionRequestMatched = (
   request: {
     headers: Record<string, string>;
     cookies: Record<string, string | undefined>;
-    queries: Record<string, string | string[]>;
+    queries: Query;
   },
   match: WsConnectionMatch | undefined
 ) => {

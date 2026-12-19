@@ -166,10 +166,11 @@ describe('callResponseLogger', () => {
     expect(responseTokens).toStrictEqual(expected);
   });
 
-  it('Should log an open event stream without reading its body', async () => {
-    const response = new Response(new ReadableStream(), {
-      headers: { 'Content-Type': 'Text/Event-Stream; charset=utf-8' }
-    });
+  it.each([
+    ['Content-Type', 'Text/Event-Stream; charset=utf-8'],
+    ['Content-Disposition', 'attachment; filename="report.csv"']
+  ])('Should skip the body when logging %s %s', async (name, value) => {
+    const response = new Response(new ReadableStream(), { headers: { [name]: value } });
 
     const tokens = await callResponseLogger({
       meta,

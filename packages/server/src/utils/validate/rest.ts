@@ -15,9 +15,24 @@ import {
   routeSettings
 } from './shared';
 
-const path = z.union([pathSchema, z.instanceof(RegExp)], {
-  error: 'Expected a path starting with "/" or a regular expression'
-});
+const path = z
+  .union([pathSchema, z.instanceof(RegExp)], {
+    error: 'Expected a path starting with "/" or a regular expression'
+  })
+  .superRefine((value, context) => {
+    if (typeof value !== 'string') return;
+
+    const names = new Set<string>();
+    for (const segment of value.split('/')) {
+      if (!segment.startsWith(':')) continue;
+      const name = segment.slice(1);
+      if (names.has(name)) {
+        context.addIssue({ code: 'custom', message: `Duplicate path parameter "${name}"` });
+        return;
+      }
+      names.add(name);
+    }
+  });
 
 const body = z.union(
   [z.string(), z.record(z.string(), z.unknown()), z.array(z.unknown()), comparator],

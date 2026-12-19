@@ -23,6 +23,8 @@ Every `POST /login` request responds with the `auth` cookie set on the client.
 
 `setCookie` accepts an options object to control path, expiration, domain, and flags like `httpOnly` and `secure`.
 
+Express uses milliseconds for cookie `maxAge`. Here `maxAge` is in seconds. Use `maxAge: 60` for one minute, replacing the Express value of `60000`.
+
 ```ts
 rest.post('/login', ({ setCookie }) => {
   const response = Response.json({ ok: true });

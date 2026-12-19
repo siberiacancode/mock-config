@@ -99,3 +99,7 @@ graphql.subscription(
 ```
 
 See [Subscriptions](/docs/graphql-mocking/mocking-responses/subscriptions) for more on mocking subscription operations.
+
+## GET variables
+
+The GET query string accepts both `variables[id]=1` and a JSON-encoded `variables={"id":"1"}`. Both examples match `{ variables: { id: '1' } }`. Use JSON to preserve numbers and booleans. Bracket notation yields string values.

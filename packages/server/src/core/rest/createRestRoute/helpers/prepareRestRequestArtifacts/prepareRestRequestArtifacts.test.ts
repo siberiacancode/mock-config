@@ -8,7 +8,7 @@ const makeArtifact = (overrides: Partial<RestRequestArtifact>): RestRequestArtif
   baseUrl: '',
   method: 'get',
   path: '/users',
-  data: { ok: true },
+  data: () => Response.json({ ok: true }),
   weight: 0,
   ...overrides
 });

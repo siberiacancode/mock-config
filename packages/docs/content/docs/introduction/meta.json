@@ -2,5 +2,12 @@
   "title": "Introduction",
   "icon": "BookOpen",
   "defaultOpen": true,
-  "pages": ["what-is-mock-config-server", "getting-started", "philosophy", "comparison", "defaults"]
+  "pages": [
+    "what-is-mock-config-server",
+    "getting-started",
+    "migrating-from-express",
+    "philosophy",
+    "comparison",
+    "defaults"
+  ]
 }

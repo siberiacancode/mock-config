@@ -3,7 +3,7 @@ import { hideBin } from 'yargs/helpers';
 
 import { serverOptionsSchema } from '@/utils/validate';
 
-import type { MockServerCliArgv } from '../src';
+import type { MockServerCliArgv } from './types';
 
 import { build } from './build';
 import { init } from './init';

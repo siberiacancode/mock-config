@@ -5,7 +5,7 @@ export default defineConfig({
   pack: [
     {
       dts: { generator: 'tsrs' },
-      entry: ['index.ts', 'bin/bin.ts'],
+      entry: ['index.ts', 'src/index.ts', 'bin/bin.ts'],
       format: 'esm',
       fixedExtension: false,
       unbundle: true,

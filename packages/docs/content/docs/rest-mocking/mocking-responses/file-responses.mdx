@@ -31,6 +31,8 @@ rest.get('/report', rest.file('./files/report.pdf'), {
 
 `rest.file()` sets `Content-Disposition` to `attachment` with the original filename. The engine infers `Content-Type` from the extension. The Node adapter resolves relative paths inside the working directory and accepts explicit absolute paths for downloads.
 
+The Node.js adapter streams downloads, including files in a polling sequence. The built-in response logger skips attachment bodies so it can log the response without buffering the file. To preserve streaming in an interceptor, return the response without reading its entire body.
+
 Custom adapters can pass a reader to `engine.handleRequest(request, { readFile })`. Return a `Uint8Array` for a file or `null` for a missing file. The reader can be asynchronous. Without a reader, the engine reports that the runtime cannot read files.
 
 <Callout>
@@ -38,3 +40,29 @@ Custom adapters can pass a reader to `engine.handleRequest(request, { readFile }
   may not need `file` at all — serve them as [static files](/docs/mocking-requests/static-files)
   instead.
 </Callout>
+
+## Streaming from a custom adapter
+
+To return a `ReadableStream<Uint8Array>` from `readFile`, also provide `statFile(path)`. Return `{ size, version }` for a file and `null` if it is missing. The size is in bytes. Change the version whenever the contents change so the engine can revalidate cached responses.
+
+For example, a worker can serve a Web `File` from a static mount at `/files` with the following reader.
+
+```ts
+import { createMockServer, mock } from 'mock-config-server/engine';
+
+const engine = createMockServer(mock({ staticPath: '/files' }));
+
+function serve(request: Request, file: File, version: string) {
+  return engine.handleRequest(request, {
+    statFile: (path) => path === 'files/report.pdf' ? { size: file.size, version } : null,
+    readFile(path, range) {
+      if (path !== 'files/report.pdf') return null;
+      if (!range) return file.stream();
+
+      return file.slice(range.start, range.end + 1).stream();
+    }
+  });
+}
+```
+
+With `statFile`, the reader must respect the requested byte range. Both bounds are inclusive, while `File.slice()` excludes the end position. A byte reader without `statFile` returns the complete file and the engine slices it as needed.

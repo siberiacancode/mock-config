@@ -3,8 +3,6 @@ import path from 'node:path';
 
 import { DEFAULT } from '@/utils/constants';
 
-import { APP_PATH } from '../../src/utils/constants/appPath';
-
 interface CreateTemplateOptions {
   apiType: 'full' | 'graphql-playground' | 'graphql' | 'rest-playground' | 'rest' | 'ws';
   baseUrl: string;
@@ -36,5 +34,5 @@ export const createTemplate = (options: CreateTemplateOptions) => {
     `port: ${options.port}${baseUrl}`
   );
 
-  fs.writeFileSync(`${APP_PATH}/mock-server.config.${language}`, mockServerConfig);
+  fs.writeFileSync(`mock-server.config.${language}`, mockServerConfig);
 };

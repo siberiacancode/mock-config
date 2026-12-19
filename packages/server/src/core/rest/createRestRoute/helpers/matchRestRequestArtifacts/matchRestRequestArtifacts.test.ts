@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import type { RestRequestArtifact } from '@/utils/types';
 
+import { prepareRestRoute } from '../prepareRestRequestArtifacts/prepareRestRequestArtifacts';
 import { matchRestRequestArtifacts } from './matchRestRequestArtifacts';
 
-const makeArtifact = (overrides: Partial<RestRequestArtifact>): RestRequestArtifact => ({
-  baseUrl: '',
-  method: 'get',
-  path: '/users',
-  data: { ok: true },
-  weight: 0,
-  ...overrides
-});
+const makeArtifact = (overrides: Partial<RestRequestArtifact>) =>
+  prepareRestRoute({
+    baseUrl: '',
+    method: 'get',
+    path: '/users',
+    data: () => Response.json({ ok: true }),
+    weight: 0,
+    ...overrides
+  });
 
 describe('matchRestRequestArtifacts', () => {
   it('Should not match request path to artifact baseUrl segment', () => {

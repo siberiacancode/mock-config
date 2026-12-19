@@ -5,7 +5,6 @@ const PATTERNS = {
 };
 
 const compilePathSegment = (segment: string) => {
-  if (segment.startsWith(':')) return `(?<${segment.slice(1)}>[^/]+)`;
   if (segment === '*') return '[^/]+';
   if (segment === '**') return '.*';
 
@@ -15,5 +14,14 @@ const compilePathSegment = (segment: string) => {
     .replace(PATTERNS.ESCAPED_WILDCARD, '[^/]*');
 };
 
-export const compileStringPath = (path: string) =>
-  new RegExp(`^${path.split('/').map(compilePathSegment).join('/')}$`);
+export const compileStringPath = (path: string) => {
+  const paramNames: string[] = [];
+  const segments = path.split('/').map((segment) => {
+    if (!segment.startsWith(':')) return compilePathSegment(segment);
+
+    paramNames.push(segment.slice(1));
+    return '([^/]+)';
+  });
+
+  return { paramNames, pattern: new RegExp(`^${segments.join('/')}$`) };
+};

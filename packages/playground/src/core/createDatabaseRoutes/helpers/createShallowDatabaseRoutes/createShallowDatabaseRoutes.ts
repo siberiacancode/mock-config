@@ -1,16 +1,14 @@
 import type { IRouter } from 'express';
 import type { ParsedUrlQuery } from 'node:querystring';
 
-import type { ShallowDatabase } from '@/shared/types';
-
-import type { MemoryStorage } from '../../storages';
+import type { ShallowDatabase, Storage } from '@/shared/types';
 
 import { filter, pagination, search, sort } from '../functions';
 
 export const createShallowDatabaseRoutes = (
   router: IRouter,
   database: ShallowDatabase,
-  storage: MemoryStorage<ShallowDatabase>
+  storage: Storage
 ) => {
   Object.keys(database).forEach((key) => {
     const path = `/${key}`;

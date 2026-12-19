@@ -6,7 +6,7 @@ import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import type { DatabaseConfig, MockServerConfig } from '@/shared/types';
+import type { DatabaseConfig } from '@/shared/types';
 
 import { createTmpDir } from '@/shared/tests';
 
@@ -14,21 +14,16 @@ import { createDatabaseRoutes } from './createDatabaseRoutes';
 import { findIndexById } from './helpers';
 
 describe('createDatabaseRoutes', () => {
-  const createServer = (
-    mockServerConfig: Pick<MockServerConfig, 'baseUrl'> & { database: DatabaseConfig }
-  ) => {
+  const createServer = (database: DatabaseConfig) => {
     const server = express();
-    const routerBase = express.Router();
-    const routesWithDatabaseRoutes = createDatabaseRoutes(routerBase, mockServerConfig.database);
-
-    server.use(mockServerConfig.baseUrl ?? '/', routesWithDatabaseRoutes);
+    server.use(createDatabaseRoutes(express.Router(), database));
     return server;
   };
 
   describe('createDatabaseRoutes: routes and data successfully works when passing them by object', () => {
     const data = { profile: { name: 'John' }, users: [{ id: 1 }, { id: 2 }] };
     const routes = { '/api/profile': '/profile' } as const;
-    const server = createServer({ database: { data, routes } });
+    const server = createServer({ data, routes });
 
     it('Should overwrite routes according to routes object (but default url should work too)', async () => {
       const overwrittenUrlResponse = await request(server).get('/api/profile');
@@ -68,7 +63,7 @@ describe('createDatabaseRoutes', () => {
       const pathToRoutes = path.join(tmpDirPath, './routes.json') as `${string}.json`;
       fs.writeFileSync(pathToRoutes, JSON.stringify(routes));
 
-      server = createServer({ database: { data: pathToData, routes: pathToRoutes } });
+      server = createServer({ data: pathToData, routes: pathToRoutes });
     });
 
     afterAll(() => {
@@ -100,7 +95,7 @@ describe('createDatabaseRoutes', () => {
   describe('createDatabaseRoutes: routes /__routes and /__db', () => {
     const data = { profile: { name: 'John' }, users: [{ id: 1 }, { id: 2 }] };
     const routes = { '/api/profile': '/profile' } as const;
-    const server = createServer({ database: { data, routes } });
+    const server = createServer({ data, routes });
 
     it('Should create /__db route that return data from databaseConfig', async () => {
       const response = await request(server).get('/__db');

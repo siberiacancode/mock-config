@@ -34,3 +34,8 @@ export const createDataResponse = (data: Data, status = 200) =>
   data === undefined || STATUSES_WITHOUT_BODY.includes(status)
     ? new Response(null, { status })
     : Response.json(data, { status });
+
+export const cancelResponseBody = ({ body }: Response) => {
+  if (!body || body.locked) return;
+  void body.cancel().catch(() => {});
+};

@@ -20,20 +20,12 @@ If you need advanced route configuration, use the full [`mock-config-server`](..
 
 ## Usage
 
-You can run playground in two ways:
+### CLI
 
-1. **CLI**
-2. **Programmatic server**
-
-## Usage
-
-Binary:
-
-- `mock-playground`
-- short alias: `mp`
+Use `mock-config-playground` or its short alias `mcp`.
 
 ```text
-mock-playground <data> [options]
+mock-config-playground <data> [options]
 ```
 
 | Option         | Alias | Description                             |
@@ -44,28 +36,25 @@ mock-playground <data> [options]
 
 `<data>` is a path to a JSON file.
 
-### CLI examples
-
 ```bash
 npx mock-config-playground ./db.json --port 3000 --baseUrl /api
 ```
 
-Use `startPlaygroundServer` to listen immediately, or `createPlaygroundServer` to get an server app.
+### Programmatic server
+
+Use `startPlaygroundServer` to listen immediately or `createPlaygroundServer` to get an Express app.
 
 ```typescript
-import type { PlaygroundServerConfig } from "mock-config-playground";
+import type { PlaygroundServerConfig } from 'mock-config-playground';
 
-import {
-  createPlaygroundServer,
-  startPlaygroundServer,
-} from "mock-config-playground";
+import { createPlaygroundServer, startPlaygroundServer } from 'mock-config-playground';
 
 const config: PlaygroundServerConfig = {
   port: 3000,
-  baseUrl: "/",
+  baseUrl: '/',
   data: {
-    posts: [{ id: 1, title: "Hello" }],
-  },
+    posts: [{ id: 1, title: 'Hello' }]
+  }
 };
 
 const server = startPlaygroundServer(config);
@@ -120,17 +109,17 @@ You can provide `data` and `routes` as objects or as JSON file paths via program
 You can remap incoming URLs to real database routes with `routes`.
 
 ```typescript
-import type { PlaygroundServerConfig } from "mock-config-playground";
+import type { PlaygroundServerConfig } from 'mock-config-playground';
 
 const config: PlaygroundServerConfig = {
   data: {
-    users: [{ id: 1, name: "John" }],
-    settings: { blocked: false },
+    users: [{ id: 1, name: 'John' }],
+    settings: { blocked: false }
   },
   routes: {
-    "/api/users/:id": "/users/:id",
-    "/*/my-settings": "/settings",
-  },
+    '/api/users/:id': '/users/:id',
+    '/*/my-settings': '/settings'
+  }
 };
 ```
 

@@ -34,4 +34,4 @@ Use `status` to control the HTTP status code of the response. By default a mocke
 graphql.query('GetUsers', { errors: [{ message: 'Internal Server Error' }] }, { status: 500 });
 ```
 
-For GraphQL-level errors you typically keep the status at `200` and use the `errors` field instead — see [Error responses](/docs/graphql-mocking/error-responses).
+For GraphQL-level errors you typically keep the status at `200` and use the `errors` field instead — see [Error responses](/docs/graphql-mocking/mocking-responses/error-responses).

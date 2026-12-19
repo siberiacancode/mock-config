@@ -122,3 +122,9 @@ const userId = Number(params.id);
 ```
 
 This keeps the mock behavior aligned with real HTTP routing and makes type conversions explicit.
+
+## Parameter names and slashes
+
+For `/orders/:order-id`, use `params['order-id']`. Each name must be unique within the template. Declaring `/orders/:id/lines/:id` raises a validation error on the path argument.
+
+Internal slashes are significant. The paths `/a/b` and `/a//b` select different routes. Trailing slashes are ignored, so `/users`, `/users/` and `/users//` select the same route.

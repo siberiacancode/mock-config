@@ -3,7 +3,7 @@ import { collectFields } from '../collectFields/collectFields';
 export const parseRequestBody = async (request: Request) => {
   if (!request.body) return;
 
-  // Reading the original stream would prevent the route handler from reading it again.
+  // ✅ important: Reading the original stream would prevent the route handler from reading it again.
   const source = request.clone();
   const contentType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
 

@@ -1,8 +1,7 @@
 import type { IRouter } from 'express';
 
-import type { DatabaseConfig, NestedDatabase, ShallowDatabase } from '@/shared/types';
+import type { DatabaseConfig, Storage } from '@/shared/types';
 
-import { createStorage } from '../createStorage/createStorage';
 import {
   createNestedDatabaseRoutes,
   createRewrittenDatabaseRoutes,
@@ -11,8 +10,11 @@ import {
 } from './helpers';
 import { FileStorage, MemoryStorage } from './storages';
 
-const isVariableJsonFile = (variable: unknown): variable is `${string}.json` =>
-  typeof variable === 'string' && variable.endsWith('.json');
+const isJsonFile = (data: DatabaseConfig['data']): data is `${string}.json` =>
+  typeof data === 'string' && data.endsWith('.json');
+
+const createStorage = (data: DatabaseConfig['data']): Storage =>
+  isJsonFile(data) ? new FileStorage(data) : new MemoryStorage(data);
 
 export const createDatabaseRoutes = (router: IRouter, { data, routes }: DatabaseConfig) => {
   if (routes) {
@@ -24,10 +26,10 @@ export const createDatabaseRoutes = (router: IRouter, { data, routes }: Database
     });
   }
 
-  const storage = isVariableJsonFile(data) ? new FileStorage(data) : new MemoryStorage(data);
+  const storage = createStorage(data);
   const { shallowDatabase, nestedDatabase } = splitDatabaseByNesting(storage.read());
-  createShallowDatabaseRoutes(router, shallowDatabase, storage as MemoryStorage<ShallowDatabase>);
-  createNestedDatabaseRoutes(router, nestedDatabase, storage as MemoryStorage<NestedDatabase>);
+  createShallowDatabaseRoutes(router, shallowDatabase, storage);
+  createNestedDatabaseRoutes(router, nestedDatabase, storage);
 
   router.route('/__db').get((_request, response) => {
     response.json(storage.read());
